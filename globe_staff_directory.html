@@ -3,32 +3,35 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Globe Institutions - Staff Directory & ID Card Portal</title>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <title>The Globe School & Junior College - Staff Directory & ID Card Portal</title>
+  <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@700;900&family=Montserrat:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <style>
     :root {
-      --forest: #122d22;
-      --forest-mid: #1b4332;
-      --forest-soft: #ecf5f0;
-      --gold: #c5a059;
-      --gold-light: #e6c885;
-      --gold-soft: #fbf6eb;
+      --blue: #14369e;
+      --blue-mid: #1d4ed8;
+      --blue-deep: #0b1f66;
+      --blue-soft: #eef4ff;
+      --emerald: #10b981;
+      --emerald-dark: #059669;
+      --emerald-soft: #e6f9f0;
+      --gold: #facc15;
+      --gold-light: #fde047;
+      --gold-soft: #fef9c3;
       --bg: #ffffff;
-      --surface: #f8faf9;
-      --text: #111827;
-      --muted: #52605a;
-      --border: #d5ded9;
+      --surface: #f1f5fb;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #d7e0ee;
       --danger: #dc2626;
       --danger-bg: #fef2f2;
-      --success: #15803d;
+      --success: #059669;
       --success-bg: #dcfce7;
-      --blue: #1d4ed8;
     }
 
-    * { margin: 0; padding: 0; box-sizing: border-box; }
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
     body {
       font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
       background: var(--surface);
@@ -37,16 +40,11 @@
       width: 100%;
     }
 
-    .app-shell {
-      display: flex;
-      flex-direction: column;
-      min-height: 100vh;
-      width: 100%;
-    }
+    .app-shell { display: flex; flex-direction: column; min-height: 100vh; width: 100%; }
 
     /* TOP CORPORATE BAR */
     .topbar {
-      background: linear-gradient(135deg, var(--forest) 0%, var(--forest-mid) 75%, #21543e 100%);
+      background: linear-gradient(135deg, var(--blue) 0%, var(--blue-mid) 55%, var(--blue-deep) 100%);
       color: #fff;
       padding: 14px 20px;
       border-bottom: 4px solid var(--gold);
@@ -56,26 +54,9 @@
       flex-wrap: wrap;
       gap: 12px;
     }
-    .brand-block h1 {
-      font-family: 'Montserrat', sans-serif;
-      font-size: 19px;
-      font-weight: 800;
-      letter-spacing: 0.4px;
-    }
-    .brand-block p {
-      font-size: 11.5px;
-      color: var(--gold-light);
-      font-weight: 700;
-      margin-top: 2px;
-      letter-spacing: 0.5px;
-      text-transform: uppercase;
-    }
-    .top-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
+    .brand-block h1 { font-family: 'Merriweather', serif; font-size: 18px; font-weight: 900; letter-spacing: 0.3px; }
+    .brand-block p { font-size: 11px; color: var(--gold); font-weight: 700; margin-top: 2px; letter-spacing: 0.5px; text-transform: uppercase; }
+    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
     .btn {
       font-family: 'Montserrat', sans-serif;
@@ -96,14 +77,14 @@
       text-decoration: none;
     }
     .btn:disabled { opacity: 0.6; cursor: not-allowed; }
-    .btn-gold { background: var(--gold); color: var(--forest); border-color: var(--gold-light); }
+    .btn-gold { background: var(--gold); color: var(--blue-deep); border-color: var(--gold-light); }
     .btn-gold:hover { background: var(--gold-light); }
-    .btn-forest { background: var(--forest); color: #fff; border-color: var(--forest); }
-    .btn-forest:hover { background: var(--forest-mid); }
-    .btn-white { background: #fff; color: var(--forest); border-color: var(--border); }
-    .btn-white:hover { border-color: var(--forest); background: var(--forest-soft); }
-    .btn-glass { background: rgba(255,255,255,0.12); color: #fff; border-color: rgba(230,200,133,0.45); }
-    .btn-glass:hover { background: rgba(255,255,255,0.22); }
+    .btn-blue { background: var(--blue); color: #fff; border-color: var(--blue); }
+    .btn-blue:hover { background: var(--blue-mid); }
+    .btn-white { background: #fff; color: var(--blue-deep); border-color: var(--border); }
+    .btn-white:hover { border-color: var(--blue); background: var(--blue-soft); }
+    .btn-glass { background: rgba(255,255,255,0.14); color: #fff; border-color: rgba(250,204,21,0.45); }
+    .btn-glass:hover { background: rgba(255,255,255,0.24); }
     .btn-sm { padding: 5px 9px; font-size: 10.5px; border-radius: 6px; }
     .btn-wa { background: #16a34a; color: #fff; }
     .btn-wa:hover { background: #15803d; }
@@ -112,58 +93,31 @@
     .btn-id:hover { background: #9a3412; }
 
     /* MAIN WORKSPACE */
-    .workspace {
-      padding: 14px 18px 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      flex: 1;
-    }
+    .workspace { padding: 14px 18px 24px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
 
     /* KPI GRID */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(8, 1fr);
-      gap: 10px;
-    }
+    .kpi-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px; }
     .kpi-card {
       background: #fff;
       border: 1.5px solid var(--border);
-      border-top: 4px solid var(--forest);
+      border-top: 4px solid var(--blue);
       border-radius: 10px;
-      padding: 10px 10px;
+      padding: 10px;
       cursor: pointer;
       transition: 0.18s;
       user-select: none;
     }
-    .kpi-card:hover { transform: translateY(-2px); box-shadow: 0 5px 14px rgba(18,45,34,0.1); }
-    .kpi-card.active {
-      border-color: var(--forest);
-      box-shadow: 0 0 0 2px rgba(18,45,34,0.2);
-      background: var(--forest-soft);
-    }
-    .kpi-title {
-      font-family: 'Montserrat', sans-serif;
-      font-size: 9.5px;
-      font-weight: 800;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.3px;
-    }
-    .kpi-val {
-      font-family: 'Montserrat', sans-serif;
-      font-size: 22px;
-      font-weight: 900;
-      color: var(--forest);
-      margin-top: 3px;
-    }
+    .kpi-card:hover { transform: translateY(-2px); box-shadow: 0 5px 14px rgba(20,54,158,0.12); }
+    .kpi-card.active { border-color: var(--blue); box-shadow: 0 0 0 2px rgba(20,54,158,0.2); background: var(--blue-soft); }
+    .kpi-title { font-family: 'Montserrat', sans-serif; font-size: 9.5px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.3px; }
+    .kpi-val { font-family: 'Montserrat', sans-serif; font-size: 22px; font-weight: 900; color: var(--blue); margin-top: 3px; }
     .kpi-val.zero { color: var(--danger); }
     .kpi-c1 { border-top-color: #1d4ed8; } .kpi-c1 .kpi-val { color: #1d4ed8; }
-    .kpi-c2 { border-top-color: #15803d; } .kpi-c2 .kpi-val { color: #15803d; }
-    .kpi-c3 { border-top-color: #0f766e; } .kpi-c3 .kpi-val { color: #0f766e; }
+    .kpi-c2 { border-top-color: #10b981; } .kpi-c2 .kpi-val { color: #059669; }
+    .kpi-c3 { border-top-color: #0284c7; } .kpi-c3 .kpi-val { color: #0369a1; }
     .kpi-c4 { border-top-color: #6d28d9; } .kpi-c4 .kpi-val { color: #6d28d9; }
-    .kpi-c5 { border-top-color: #c5a059; } .kpi-c5 .kpi-val { color: #854d0e; }
-    .kpi-c6 { border-top-color: #0369a1; } .kpi-c6 .kpi-val { color: #0369a1; }
+    .kpi-c5 { border-top-color: #eab308; } .kpi-c5 .kpi-val { color: #854d0e; }
+    .kpi-c6 { border-top-color: #0f766e; } .kpi-c6 .kpi-val { color: #0f766e; }
     .kpi-c7 { border-top-color: #64748b; } .kpi-c7 .kpi-val { color: #475569; }
     .kpi-c8 { border-top-color: #dc2626; background: #fef2f2; } .kpi-c8 .kpi-val { color: #dc2626; }
 
@@ -186,18 +140,18 @@
       font-size: 12.5px;
       font-weight: 700;
       color: var(--text);
-      background: #fff;
+      background: #f9fbff;
       outline: none;
     }
-    .sel:focus, .inp:focus { border-color: var(--forest); }
+    .sel:focus, .inp:focus { border-color: var(--blue-mid); background: #fff; }
     .search-inp { flex: 1; min-width: 220px; text-transform: uppercase; }
     .sel-count {
       margin-left: auto;
       font-size: 12px;
       font-weight: 800;
-      color: var(--forest);
+      color: var(--blue-deep);
       background: var(--gold-soft);
-      border: 1px solid #e3cfa3;
+      border: 1px solid #fde047;
       padding: 6px 11px;
       border-radius: 20px;
     }
@@ -205,24 +159,18 @@
     /* TABLE */
     .table-wrap {
       background: #fff;
-      border: 1.5px solid var(--forest);
+      border: 1.5px solid var(--blue);
       border-radius: 10px;
       overflow: auto;
       max-height: calc(100vh - 265px);
       min-height: 320px;
     }
-    table {
-      width: 100%;
-      border-collapse: separate;
-      border-spacing: 0;
-      min-width: 1180px;
-      font-size: 12px;
-    }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 1180px; font-size: 12px; }
     thead th {
       position: sticky;
       top: 0;
       z-index: 10;
-      background: var(--forest);
+      background: var(--blue);
       color: #fff;
       font-family: 'Montserrat', sans-serif;
       font-size: 10px;
@@ -231,82 +179,53 @@
       letter-spacing: 0.4px;
       padding: 11px 8px;
       border-bottom: 2.5px solid var(--gold);
-      border-right: 1px solid rgba(255,255,255,0.12);
+      border-right: 1px solid rgba(255,255,255,0.14);
       text-align: left;
       white-space: nowrap;
     }
-    tbody td {
-      padding: 8px 8px;
-      border-bottom: 1px solid #e5ece8;
-      border-right: 1px solid #eef2f0;
-      vertical-align: middle;
-      font-weight: 700;
-    }
-    tbody tr:nth-child(even) td { background: #f9fbfa; }
-    tbody tr:hover td { background: var(--gold-soft); }
+    tbody td { padding: 8px; border-bottom: 1px solid #e2e8f0; border-right: 1px solid #f1f5f9; vertical-align: middle; font-weight: 700; }
+    tbody tr:nth-child(even) td { background: #f8fafd; }
+    tbody tr:hover td { background: var(--blue-soft); }
 
     .avatar {
-      width: 40px;
-      height: 46px;
-      border-radius: 6px;
+      width: 42px;
+      height: 48px;
+      border-radius: 7px;
       object-fit: cover;
-      border: 1.5px solid var(--gold);
-      background: var(--forest-soft);
+      border: 2px solid var(--gold);
+      background: var(--blue-soft);
       display: block;
+      cursor: zoom-in;
+      transition: transform 0.15s;
     }
+    .avatar:hover { transform: scale(1.1); box-shadow: 0 4px 12px rgba(20,54,158,0.28); }
     .avatar-fallback {
-      width: 40px;
-      height: 46px;
-      border-radius: 6px;
-      background: var(--forest);
-      color: var(--gold-light);
+      width: 42px;
+      height: 48px;
+      border-radius: 7px;
+      background: var(--blue);
+      color: var(--gold);
       font-family: 'Montserrat', sans-serif;
       font-size: 13px;
       font-weight: 800;
       display: flex;
       align-items: center;
       justify-content: center;
-      border: 1.5px solid var(--gold);
+      border: 2px solid var(--gold);
     }
 
-    .emp-id-txt {
-      font-family: 'Montserrat', sans-serif;
-      font-size: 11.5px;
-      font-weight: 900;
-      color: var(--forest);
-      white-space: nowrap;
-    }
-    .emp-name-txt {
-      font-weight: 800;
-      color: #0f172a;
-      font-size: 12.5px;
-    }
-    .sub-txt {
-      display: block;
-      font-size: 10.5px;
-      color: var(--muted);
-      font-weight: 600;
-      margin-top: 2px;
-    }
+    .emp-id-txt { font-family: 'Montserrat', sans-serif; font-size: 11.5px; font-weight: 900; color: var(--blue); white-space: nowrap; }
+    .emp-name-txt { font-weight: 800; color: #0f172a; font-size: 12.5px; }
+    .sub-txt { display: block; font-size: 10.5px; color: var(--muted); font-weight: 600; margin-top: 2px; }
 
-    .badge {
-      display: inline-block;
-      padding: 3px 8px;
-      border-radius: 14px;
-      font-family: 'Montserrat', sans-serif;
-      font-size: 9.5px;
-      font-weight: 800;
-      text-transform: uppercase;
-      white-space: nowrap;
-    }
-    .b-active { background: var(--success-bg); color: var(--success); border: 1px solid #86efac; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 14px; font-family: 'Montserrat', sans-serif; font-size: 9.5px; font-weight: 800; text-transform: uppercase; white-space: nowrap; }
+    .b-active { background: var(--emerald-soft); color: var(--emerald-dark); border: 1px solid #86efac; }
     .b-resigned { background: var(--danger-bg); color: var(--danger); border: 1px solid #fca5a5; }
     .b-leave { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
     .b-wing { background: #e0f2fe; color: #075985; border: 1px solid #7dd3fc; }
     .b-alert { background: #fee2e2; color: #b91c1c; border: 1px solid #f87171; margin-top: 3px; }
     .sal-zero { background: #fef2f2; color: var(--danger); padding: 3px 7px; border-radius: 5px; font-weight: 800; }
-    .sal-ok { color: var(--success); font-weight: 900; }
-
+    .sal-ok { color: var(--emerald-dark); font-weight: 900; }
     .act-group { display: flex; gap: 5px; flex-wrap: nowrap; align-items: center; }
 
     /* MODALS */
@@ -314,7 +233,7 @@
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(10, 24, 18, 0.72);
+      background: rgba(11, 31, 102, 0.72);
       backdrop-filter: blur(2px);
       z-index: 500;
       justify-content: center;
@@ -327,14 +246,14 @@
       width: 100%;
       max-width: 860px;
       border-radius: 14px;
-      border: 2px solid var(--forest);
+      border: 2px solid var(--blue);
       overflow: hidden;
       box-shadow: 0 20px 50px rgba(0,0,0,0.35);
       margin: auto;
     }
     .modal-box.sm { max-width: 560px; }
     .modal-head {
-      background: var(--forest);
+      background: var(--blue);
       color: #fff;
       padding: 14px 20px;
       border-bottom: 3px solid var(--gold);
@@ -343,387 +262,90 @@
       align-items: center;
       gap: 10px;
     }
-    .modal-head h3 {
-      font-family: 'Montserrat', sans-serif;
-      font-size: 14.5px;
-      font-weight: 800;
-      letter-spacing: 0.4px;
-      text-transform: uppercase;
-    }
-    .modal-close {
-      background: rgba(255,255,255,0.15);
-      color: #fff;
-      border: none;
-      width: 30px;
-      height: 30px;
-      border-radius: 7px;
-      font-size: 16px;
-      font-weight: 800;
-      cursor: pointer;
-    }
+    .modal-head h3 { font-family: 'Montserrat', sans-serif; font-size: 14px; font-weight: 800; letter-spacing: 0.4px; text-transform: uppercase; }
+    .modal-close { background: rgba(255,255,255,0.18); color: #fff; border: none; width: 30px; height: 30px; border-radius: 7px; font-size: 16px; font-weight: 800; cursor: pointer; }
     .modal-close:hover { background: var(--danger); }
     .modal-body { padding: 18px 20px; }
-    .modal-foot {
-      padding: 12px 20px;
-      background: var(--surface);
-      border-top: 1px solid var(--border);
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
+    .modal-foot { padding: 12px 20px; background: var(--surface); border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+
+    /* PHOTO LIGHTBOX ZOOM MODAL */
+    #photoModal { align-items: center; z-index: 900; }
+    .photo-zoom-wrap { text-align: center; background: #0f172a; padding: 16px; border-radius: 10px; }
+    .photo-zoom-wrap img { max-width: 100%; max-height: 70vh; border-radius: 8px; border: 3px solid var(--gold); display: inline-block; }
 
     /* EDIT / SETTINGS FORM */
     .f-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px 14px; }
     .f-field { display: flex; flex-direction: column; gap: 4px; }
     .f-field.span-2 { grid-column: span 2; }
-    .f-field label {
-      font-family: 'Montserrat', sans-serif;
-      font-size: 10.5px;
-      font-weight: 800;
-      color: var(--forest);
-      text-transform: uppercase;
-    }
+    .f-field label { font-family: 'Montserrat', sans-serif; font-size: 10.5px; font-weight: 800; color: var(--blue-deep); text-transform: uppercase; }
     .uc { text-transform: uppercase; }
 
     /* CORPORATE VERTICAL PVC ID CARD DESIGN */
-    .id-pair-wrap {
-      display: flex;
-      justify-content: center;
-      align-items: flex-start;
-      gap: 24px;
-      flex-wrap: wrap;
-      padding: 10px 0;
-    }
+    .id-pair-wrap { display: flex; justify-content: center; align-items: flex-start; gap: 24px; flex-wrap: wrap; padding: 10px 0; }
     .id-card {
-      width: 256px;
-      height: 406px;
-      background: #ffffff;
-      border: 2px solid var(--forest);
-      border-radius: 12px;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      position: relative;
-      box-shadow: 0 10px 26px rgba(18, 45, 34, 0.2);
-      flex-shrink: 0;
+      width: 256px; height: 406px; background: #ffffff; border: 2px solid var(--blue); border-radius: 12px;
+      overflow: hidden; display: flex; flex-direction: column; position: relative;
+      box-shadow: 0 10px 26px rgba(20, 54, 158, 0.2); flex-shrink: 0;
     }
-    .idc-top {
-      background: linear-gradient(135deg, var(--forest) 0%, var(--forest-mid) 100%);
-      color: #fff;
-      padding: 12px 10px 10px;
-      text-align: center;
-      border-bottom: 3.5px solid var(--gold);
-    }
-    .idc-inst {
-      font-family: 'Montserrat', sans-serif;
-      font-size: 12.5px;
-      font-weight: 900;
-      letter-spacing: 0.4px;
-      line-height: 1.2;
-    }
-    .idc-sub {
-      font-size: 8.5px;
-      font-weight: 700;
-      color: var(--gold-light);
-      letter-spacing: 0.8px;
-      margin-top: 2px;
-      text-transform: uppercase;
-    }
-    .idc-wing-strip {
-      background: var(--gold);
-      color: var(--forest);
-      font-family: 'Montserrat', sans-serif;
-      font-size: 9px;
-      font-weight: 900;
-      text-align: center;
-      padding: 3px 6px;
-      letter-spacing: 0.7px;
-      text-transform: uppercase;
-    }
-    .idc-front-body {
-      flex: 1;
-      padding: 10px 12px 8px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      background: radial-gradient(circle at 50% 0%, #f1f7f4 0%, #ffffff 65%);
-    }
-    .idc-photo-ring {
-      width: 96px;
-      height: 112px;
-      border-radius: 9px;
-      border: 3px solid var(--gold);
-      padding: 2px;
-      background: #fff;
-      overflow: hidden;
-      margin-bottom: 7px;
-      box-shadow: 0 4px 10px rgba(0,0,0,0.12);
-    }
-    .idc-photo-ring img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      border-radius: 6px;
-      display: block;
-    }
-    .idc-photo-initials {
-      width: 100%;
-      height: 100%;
-      border-radius: 6px;
-      background: var(--forest);
-      color: var(--gold-light);
-      font-family: 'Montserrat', sans-serif;
-      font-size: 26px;
-      font-weight: 900;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .idc-name {
-      font-family: 'Montserrat', sans-serif;
-      font-size: 13px;
-      font-weight: 900;
-      color: var(--forest);
-      line-height: 1.2;
-      text-transform: uppercase;
-      margin-bottom: 3px;
-    }
-    .idc-desig {
-      display: inline-block;
-      background: var(--forest-soft);
-      color: var(--forest-mid);
-      border: 1px solid #b7d7c5;
-      padding: 2px 9px;
-      border-radius: 12px;
-      font-family: 'Montserrat', sans-serif;
-      font-size: 9px;
-      font-weight: 800;
-      text-transform: uppercase;
-      margin-bottom: 8px;
-    }
-    .idc-info-grid {
-      width: 100%;
-      border-top: 1px dashed var(--border);
-      padding-top: 7px;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 5px 8px;
-      text-align: left;
-      font-size: 9.5px;
-    }
-    .idc-info-grid span {
-      display: block;
-      font-size: 7.5px;
-      font-weight: 800;
-      color: var(--muted);
-      text-transform: uppercase;
-    }
-    .idc-info-grid strong {
-      color: var(--text);
-      font-weight: 800;
-      font-size: 9.8px;
-    }
-    .idc-sign-bar {
-      margin-top: auto;
-      width: 100%;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      padding-top: 6px;
-    }
-    .idc-sign-box {
-      font-size: 7.5px;
-      font-weight: 800;
-      color: var(--forest);
-      border-top: 1px solid var(--forest);
-      padding-top: 2px;
-      width: 90px;
-      text-align: center;
-      text-transform: uppercase;
-    }
-    .idc-bottom-bar {
-      background: var(--forest);
-      color: var(--gold-light);
-      font-family: 'Montserrat', sans-serif;
-      font-size: 8.5px;
-      font-weight: 800;
-      text-align: center;
-      padding: 5px 8px;
-      letter-spacing: 0.6px;
-    }
+    .idc-top { background: linear-gradient(135deg, var(--blue) 0%, var(--blue-deep) 100%); color: #fff; padding: 12px 10px 10px; text-align: center; border-bottom: 3.5px solid var(--gold); }
+    .idc-inst { font-family: 'Montserrat', sans-serif; font-size: 12px; font-weight: 900; letter-spacing: 0.4px; line-height: 1.2; }
+    .idc-sub { font-size: 8.5px; font-weight: 700; color: var(--gold); letter-spacing: 0.8px; margin-top: 2px; text-transform: uppercase; }
+    .idc-wing-strip { background: var(--emerald); color: #fff; font-family: 'Montserrat', sans-serif; font-size: 9px; font-weight: 900; text-align: center; padding: 3px 6px; letter-spacing: 0.7px; text-transform: uppercase; }
+    .idc-front-body { flex: 1; padding: 10px 12px 8px; display: flex; flex-direction: column; align-items: center; text-align: center; background: radial-gradient(circle at 50% 0%, #eef4ff 0%, #ffffff 65%); }
+    .idc-photo-ring { width: 96px; height: 112px; border-radius: 9px; border: 3px solid var(--gold); padding: 2px; background: #fff; overflow: hidden; margin-bottom: 7px; box-shadow: 0 4px 10px rgba(0,0,0,0.12); cursor: zoom-in; }
+    .idc-photo-ring img { width: 100%; height: 100%; object-fit: cover; border-radius: 6px; display: block; }
+    .idc-photo-initials { width: 100%; height: 100%; border-radius: 6px; background: var(--blue); color: var(--gold); font-family: 'Montserrat', sans-serif; font-size: 26px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+    .idc-name { font-family: 'Montserrat', sans-serif; font-size: 13px; font-weight: 900; color: var(--blue-deep); line-height: 1.2; text-transform: uppercase; margin-bottom: 3px; }
+    .idc-desig { display: inline-block; background: var(--blue-soft); color: var(--blue); border: 1px solid #bfdbfe; padding: 2px 9px; border-radius: 12px; font-family: 'Montserrat', sans-serif; font-size: 9px; font-weight: 800; text-transform: uppercase; margin-bottom: 8px; }
+    .idc-info-grid { width: 100%; border-top: 1px dashed var(--border); padding-top: 7px; display: grid; grid-template-columns: 1fr 1fr; gap: 5px 8px; text-align: left; font-size: 9.5px; }
+    .idc-info-grid span { display: block; font-size: 7.5px; font-weight: 800; color: var(--muted); text-transform: uppercase; }
+    .idc-info-grid strong { color: var(--text); font-weight: 800; font-size: 9.8px; }
+    .idc-sign-bar { margin-top: auto; width: 100%; display: flex; justify-content: space-between; align-items: flex-end; padding-top: 6px; }
+    .idc-sign-box { font-size: 7.5px; font-weight: 800; color: var(--blue-deep); border-top: 1px solid var(--blue); padding-top: 2px; width: 90px; text-align: center; text-transform: uppercase; }
+    .idc-bottom-bar { background: var(--blue-deep); color: var(--gold); font-family: 'Montserrat', sans-serif; font-size: 8.5px; font-weight: 800; text-align: center; padding: 5px 8px; letter-spacing: 0.6px; }
 
     /* ID CARD BACK */
-    .idc-back-body {
-      flex: 1;
-      padding: 10px 13px 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      font-size: 9.5px;
-      text-align: left;
-    }
-    .idc-row { border-bottom: 1px solid #edf2ef; padding-bottom: 4px; }
-    .idc-row span {
-      display: block;
-      font-family: 'Montserrat', sans-serif;
-      font-size: 7.5px;
-      font-weight: 800;
-      color: var(--muted);
-      text-transform: uppercase;
-    }
-    .idc-row strong {
-      display: block;
-      font-size: 9.5px;
-      font-weight: 800;
-      color: var(--text);
-      line-height: 1.25;
-      word-break: break-word;
-    }
-    .idc-emg {
-      background: #fef2f2;
-      border: 1px solid #fecaca;
-      border-radius: 6px;
-      padding: 6px 8px;
-    }
-    .idc-emg span {
-      display: block;
-      font-family: 'Montserrat', sans-serif;
-      font-size: 7.5px;
-      font-weight: 800;
-      color: var(--danger);
-      text-transform: uppercase;
-      margin-bottom: 2px;
-    }
-    .idc-emg strong {
-      display: block;
-      font-size: 9.5px;
-      font-weight: 800;
-      color: #991b1b;
-      line-height: 1.3;
-    }
-    .idc-qr-wrap {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-top: 2px;
-      background: var(--forest-soft);
-      border: 1px solid #cde2d6;
-      border-radius: 8px;
-      padding: 6px 8px;
-    }
-    .idc-qr-wrap img {
-      width: 62px;
-      height: 62px;
-      background: #fff;
-      padding: 3px;
-      border-radius: 5px;
-      border: 1px solid var(--gold);
-      flex-shrink: 0;
-    }
-    .idc-qr-txt {
-      font-size: 8px;
-      color: var(--forest);
-      font-weight: 700;
-      line-height: 1.35;
-    }
-    .idc-inst-foot {
-      margin-top: auto;
-      text-align: center;
-      font-size: 8.5px;
-      color: var(--muted);
-      font-weight: 700;
-      line-height: 1.3;
-      border-top: 1px dashed var(--border);
-      padding-top: 5px;
-    }
-    .idc-inst-foot strong { color: var(--forest); display: block; font-size: 9px; }
+    .idc-back-body { flex: 1; padding: 10px 13px 8px; display: flex; flex-direction: column; gap: 6px; font-size: 9.5px; text-align: left; }
+    .idc-row { border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; }
+    .idc-row span { display: block; font-family: 'Montserrat', sans-serif; font-size: 7.5px; font-weight: 800; color: var(--muted); text-transform: uppercase; }
+    .idc-row strong { display: block; font-size: 9.5px; font-weight: 800; color: var(--text); line-height: 1.25; word-break: break-word; }
+    .idc-emg { background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; padding: 6px 8px; }
+    .idc-emg span { display: block; font-family: 'Montserrat', sans-serif; font-size: 7.5px; font-weight: 800; color: var(--danger); text-transform: uppercase; margin-bottom: 2px; }
+    .idc-emg strong { display: block; font-size: 9.5px; font-weight: 800; color: #991b1b; line-height: 1.3; }
+    .idc-qr-wrap { display: flex; align-items: center; gap: 10px; margin-top: 2px; background: var(--blue-soft); border: 1px solid #bfdbfe; border-radius: 8px; padding: 6px 8px; }
+    .idc-qr-wrap img { width: 62px; height: 62px; background: #fff; padding: 3px; border-radius: 5px; border: 1px solid var(--gold); flex-shrink: 0; }
+    .idc-qr-txt { font-size: 8px; color: var(--blue-deep); font-weight: 700; line-height: 1.35; }
+    .idc-inst-foot { margin-top: auto; text-align: center; font-size: 8.5px; color: var(--muted); font-weight: 700; line-height: 1.3; border-top: 1px dashed var(--border); padding-top: 5px; }
+    .idc-inst-foot strong { color: var(--blue-deep); display: block; font-size: 9px; }
 
     /* FULL A4 PROFILE STYLES */
-    .ps-header {
-      background: var(--forest);
-      color: #fff;
-      padding: 14px 18px;
-      border-bottom: 4px solid var(--gold);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-radius: 8px 8px 0 0;
-    }
-    .ps-header h2 { font-family: 'Montserrat', sans-serif; font-size: 16px; font-weight: 800; }
-    .ps-header p { font-size: 10px; color: var(--gold-light); font-weight: 700; text-transform: uppercase; }
-    .ps-top-profile {
-      display: grid;
-      grid-template-columns: 1fr 94px;
-      gap: 14px;
-      align-items: center;
-      background: var(--forest-soft);
-      border: 1px solid #c7ddd1;
-      border-radius: 8px;
-      padding: 10px 14px;
-      margin: 10px 0;
-    }
-    .ps-name { font-family: 'Montserrat', sans-serif; font-size: 16px; font-weight: 900; color: var(--forest); margin-bottom: 5px; }
+    .ps-header { background: linear-gradient(135deg, var(--blue) 0%, var(--blue-deep) 100%); color: #fff; padding: 14px 18px; border-bottom: 4px solid var(--gold); display: flex; justify-content: space-between; align-items: center; border-radius: 8px 8px 0 0; }
+    .ps-header h2 { font-family: 'Merriweather', serif; font-size: 16px; font-weight: 900; }
+    .ps-header p { font-size: 10px; color: var(--gold); font-weight: 700; text-transform: uppercase; }
+    .ps-top-profile { display: grid; grid-template-columns: 1fr 94px; gap: 14px; align-items: center; background: var(--blue-soft); border: 1px solid #bfdbfe; border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
+    .ps-name { font-family: 'Montserrat', sans-serif; font-size: 16px; font-weight: 900; color: var(--blue-deep); margin-bottom: 5px; }
     .ps-meta-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 10px; }
-    .ps-photo { width: 90px; height: 106px; object-fit: cover; border-radius: 7px; border: 2px solid var(--gold); display: block; }
-    .ps-sec-title {
-      font-family: 'Montserrat', sans-serif;
-      font-size: 10px;
-      font-weight: 800;
-      color: #fff;
-      background: var(--forest-mid);
-      padding: 4px 10px;
-      border-radius: 4px;
-      text-transform: uppercase;
-      margin: 10px 0 6px;
-    }
+    .ps-photo { width: 90px; height: 106px; object-fit: cover; border-radius: 7px; border: 2px solid var(--gold); display: block; cursor: zoom-in; }
+    .ps-sec-title { font-family: 'Montserrat', sans-serif; font-size: 10px; font-weight: 800; color: #fff; background: var(--blue); padding: 4px 10px; border-radius: 4px; text-transform: uppercase; margin: 10px 0 6px; }
     .ps-table { width: 100%; border-collapse: collapse; font-size: 11px; }
-    .ps-table td { padding: 5px 7px; border: 1px solid #d9e2dd; vertical-align: top; }
+    .ps-table td { padding: 5px 7px; border: 1px solid #d7e0ee; vertical-align: top; }
     .ps-lbl { display: block; font-family: 'Montserrat', sans-serif; font-size: 8.5px; font-weight: 800; color: var(--muted); text-transform: uppercase; margin-bottom: 1px; }
     .ps-val { display: block; font-weight: 800; color: var(--text); word-break: break-word; }
 
-    /* BULK PRINT GRID */
-    .bulk-sheet-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10mm 6mm;
-      justify-items: center;
-      padding: 4mm 0;
-    }
-
-    /* DEDICATED PRINT STAGE */
+    .bulk-sheet-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10mm 6mm; justify-items: center; padding: 4mm 0; }
     #printStage { display: none; }
 
-    /* LOADER & TOAST */
-    .loader-row td { text-align: center; padding: 40px !important; font-size: 14px; color: var(--forest); font-weight: 800; }
-    .spinner {
-      display: inline-block; width: 20px; height: 20px; border: 3px solid #cbd5e1;
-      border-top-color: var(--forest); border-radius: 50%; animation: spin 0.8s linear infinite;
-      vertical-align: middle; margin-right: 8px;
-    }
+    .loader-row td { text-align: center; padding: 40px !important; font-size: 14px; color: var(--blue); font-weight: 800; }
+    .spinner { display: inline-block; width: 20px; height: 20px; border: 3px solid #cbd5e1; border-top-color: var(--blue); border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: middle; margin-right: 8px; }
     @keyframes spin { to { transform: rotate(360deg); } }
 
     #toast {
-      display: none;
-      position: fixed;
-      bottom: 22px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: var(--forest);
-      color: #fff;
-      border: 1.5px solid var(--gold);
-      padding: 10px 20px;
-      border-radius: 28px;
-      font-size: 12.5px;
-      font-weight: 700;
-      z-index: 9999;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.28);
+      display: none; position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+      background: var(--blue-deep); color: #fff; border: 1.5px solid var(--gold); padding: 10px 20px;
+      border-radius: 28px; font-size: 12.5px; font-weight: 700; z-index: 9999; box-shadow: 0 8px 24px rgba(0,0,0,0.28);
     }
 
-    @media (max-width: 1100px) {
-      .kpi-grid { grid-template-columns: repeat(4, 1fr); }
-    }
+    @media (max-width: 1100px) { .kpi-grid { grid-template-columns: repeat(4, 1fr); } }
     @media (max-width: 680px) {
       .kpi-grid { grid-template-columns: repeat(2, 1fr); }
       .workspace { padding: 10px; }
@@ -733,34 +355,15 @@
       .ps-top-profile { grid-template-columns: 1fr; }
     }
 
-    /* CLEAN PRINT ENGINE */
     @page { size: A4 portrait; margin: 8mm; }
     @media print {
-      * {
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-      }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
       body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
       .app-shell, .modal-overlay, #toast { display: none !important; }
       #printStage { display: block !important; width: 100%; }
-      .id-card {
-        width: 58mm !important;
-        height: 92mm !important;
-        box-shadow: none !important;
-        page-break-inside: avoid;
-        break-inside: avoid;
-      }
-      .bulk-sheet-grid {
-        display: grid !important;
-        grid-template-columns: repeat(3, 58mm) !important;
-        gap: 6mm 6mm !important;
-        justify-content: center !important;
-      }
-      .id-pair-wrap {
-        display: flex !important;
-        gap: 10mm !important;
-        justify-content: center !important;
-      }
+      .id-card { width: 58mm !important; height: 92mm !important; box-shadow: none !important; page-break-inside: avoid; break-inside: avoid; }
+      .bulk-sheet-grid { display: grid !important; grid-template-columns: repeat(3, 58mm) !important; gap: 6mm !important; justify-content: center !important; }
+      .id-pair-wrap { display: flex !important; gap: 10mm !important; justify-content: center !important; }
     }
   </style>
 </head>
@@ -770,7 +373,7 @@
     <!-- TOP BAR -->
     <div class="topbar">
       <div class="brand-block">
-        <h1>🏫 GLOBE SCHOOL & GLOBE JUNIOR COLLEGE</h1>
+        <h1>THE GLOBE SCHOOL & JUNIOR COLLEGE</h1>
         <p>Staff Master Directory, Payroll Control & Official ID Card Center</p>
       </div>
       <div class="top-actions">
@@ -785,38 +388,14 @@
     <div class="workspace">
       <!-- KPI CARDS -->
       <div class="kpi-grid">
-        <div class="kpi-card kpi-c1 active" id="kpi-ALL" onclick="setQuickKpi('ALL')">
-          <div class="kpi-title">Total Staff</div>
-          <div class="kpi-val" id="kTotal">0</div>
-        </div>
-        <div class="kpi-card kpi-c2" id="kpi-ACTIVE" onclick="setQuickKpi('ACTIVE')">
-          <div class="kpi-title">Active Staff</div>
-          <div class="kpi-val" id="kActive">0</div>
-        </div>
-        <div class="kpi-card kpi-c3" id="kpi-SCHOOL" onclick="setQuickKpi('SCHOOL')">
-          <div class="kpi-title">Globe School</div>
-          <div class="kpi-val" id="kSchool">0</div>
-        </div>
-        <div class="kpi-card kpi-c4" id="kpi-COLLEGE" onclick="setQuickKpi('COLLEGE')">
-          <div class="kpi-title">Junior College</div>
-          <div class="kpi-val" id="kCollege">0</div>
-        </div>
-        <div class="kpi-card kpi-c5" id="kpi-HOSTEL" onclick="setQuickKpi('HOSTEL')">
-          <div class="kpi-title">Hostel Staff</div>
-          <div class="kpi-val" id="kHostel">0</div>
-        </div>
-        <div class="kpi-card kpi-c6" id="kpi-TRANSPORT" onclick="setQuickKpi('TRANSPORT')">
-          <div class="kpi-title">Transport (Bus)</div>
-          <div class="kpi-val" id="kTransport">0</div>
-        </div>
-        <div class="kpi-card kpi-c7" id="kpi-RESIGNED" onclick="setQuickKpi('RESIGNED')">
-          <div class="kpi-title">Resigned / Left</div>
-          <div class="kpi-val" id="kResigned">0</div>
-        </div>
-        <div class="kpi-card kpi-c8" id="kpi-DLALERT" onclick="setQuickKpi('DLALERT')">
-          <div class="kpi-title">DL Expiry Alert</div>
-          <div class="kpi-val" id="kDlAlert">0</div>
-        </div>
+        <div class="kpi-card kpi-c1 active" id="kpi-ALL" onclick="setQuickKpi('ALL')"><div class="kpi-title">Total Staff</div><div class="kpi-val" id="kTotal">0</div></div>
+        <div class="kpi-card kpi-c2" id="kpi-ACTIVE" onclick="setQuickKpi('ACTIVE')"><div class="kpi-title">Active Staff</div><div class="kpi-val" id="kActive">0</div></div>
+        <div class="kpi-card kpi-c3" id="kpi-SCHOOL" onclick="setQuickKpi('SCHOOL')"><div class="kpi-title">Globe School</div><div class="kpi-val" id="kSchool">0</div></div>
+        <div class="kpi-card kpi-c4" id="kpi-COLLEGE" onclick="setQuickKpi('COLLEGE')"><div class="kpi-title">Junior College</div><div class="kpi-val" id="kCollege">0</div></div>
+        <div class="kpi-card kpi-c5" id="kpi-HOSTEL" onclick="setQuickKpi('HOSTEL')"><div class="kpi-title">Hostel Staff</div><div class="kpi-val" id="kHostel">0</div></div>
+        <div class="kpi-card kpi-c6" id="kpi-TRANSPORT" onclick="setQuickKpi('TRANSPORT')"><div class="kpi-title">Transport (Bus)</div><div class="kpi-val" id="kTransport">0</div></div>
+        <div class="kpi-card kpi-c7" id="kpi-RESIGNED" onclick="setQuickKpi('RESIGNED')"><div class="kpi-title">Resigned / Left</div><div class="kpi-val" id="kResigned">0</div></div>
+        <div class="kpi-card kpi-c8" id="kpi-DLALERT" onclick="setQuickKpi('DLALERT')"><div class="kpi-title">DL Expiry Alert</div><div class="kpi-val" id="kDlAlert">0</div></div>
       </div>
 
       <!-- FILTER BAR -->
@@ -848,7 +427,6 @@
         </select>
 
         <input type="text" id="fSearch" class="inp search-inp" placeholder="🔍 Search Name, Emp ID, Mobile, Designation, Bus..." oninput="renderTable()">
-
         <button class="btn btn-white" onclick="resetFilters()">↺ Reset</button>
         <div class="sel-count" id="shownCount">Showing: 0 Staff</div>
       </div>
@@ -858,8 +436,8 @@
         <table>
           <thead>
             <tr>
-              <th style="width:36px; text-align:center;"><input type="checkbox" id="chkAll" onchange="toggleSelectAll(this.checked)" title="Select All Visible for Bulk ID Print"></th>
-              <th style="width:54px;">Photo</th>
+              <th style="width:36px; text-align:center;"><input type="checkbox" id="chkAll" onchange="toggleSelectAll(this.checked)" title="Select All Visible"></th>
+              <th style="width:58px;">Photo</th>
               <th>Emp ID</th>
               <th>Employee Name & Contact</th>
               <th>Wing & Category</th>
@@ -874,6 +452,25 @@
             <tr class="loader-row"><td colspan="10"><span class="spinner"></span>Loading Staff Directory from Google Sheet...</td></tr>
           </tbody>
         </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- PHOTO LIGHTBOX ZOOM MODAL -->
+  <div class="modal-overlay" id="photoModal" onclick="if(event.target===this) closeModal('photoModal')">
+    <div class="modal-box sm">
+      <div class="modal-head">
+        <h3 id="photoModalTitle">Employee Photo</h3>
+        <button class="modal-close" onclick="closeModal('photoModal')">✖</button>
+      </div>
+      <div class="modal-body">
+        <div class="photo-zoom-wrap">
+          <img id="photoModalImg" src="" referrerpolicy="no-referrer" alt="Employee Photo">
+        </div>
+      </div>
+      <div class="modal-foot">
+        <a id="photoModalDriveLink" href="#" target="_blank" class="btn btn-blue">↗ Open Original Photo</a>
+        <button class="btn btn-white" onclick="closeModal('photoModal')">Close</button>
       </div>
     </div>
   </div>
@@ -894,7 +491,7 @@
       <div class="modal-foot">
         <button class="btn btn-white" onclick="downloadIdPng('idCardFront', 'FRONT')">📥 Front PNG</button>
         <button class="btn btn-white" onclick="downloadIdPng('idCardBack', 'BACK')">📥 Back PNG</button>
-        <button class="btn btn-forest" onclick="printSingleId()">🖨️ Print / Save PDF</button>
+        <button class="btn btn-blue" onclick="printSingleId()">🖨️ Print / Save PDF</button>
         <button class="btn btn-white" onclick="closeModal('idModal')">Close</button>
       </div>
     </div>
@@ -908,10 +505,10 @@
         <button class="modal-close" onclick="closeModal('bulkIdModal')">✖</button>
       </div>
       <div class="modal-body">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px; background:var(--forest-soft); padding:10px 14px; border-radius:8px;">
-          <div style="font-size:12.5px; font-weight:800; color:var(--forest);" id="bulkInfoTxt">0 Cards Ready</div>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px; background:var(--blue-soft); padding:10px 14px; border-radius:8px;">
+          <div style="font-size:12.5px; font-weight:800; color:var(--blue-deep);" id="bulkInfoTxt">0 Cards Ready</div>
           <div style="display:flex; gap:8px; align-items:center;">
-            <label style="font-size:11.5px; font-weight:800; color:var(--forest);">PRINT SIDE:</label>
+            <label style="font-size:11.5px; font-weight:800; color:var(--blue-deep);">PRINT SIDE:</label>
             <select id="bulkSideSel" class="sel" onchange="renderBulkPreview()">
               <option value="FRONT">FRONT SIDES ONLY (9 PER A4 PAGE)</option>
               <option value="BACK">BACK SIDES ONLY (9 PER A4 PAGE)</option>
@@ -919,10 +516,10 @@
             </select>
           </div>
         </div>
-        <div id="bulkPreviewArea" style="max-height:58vh; overflow:auto; padding:8px; background:#f1f5f3; border-radius:8px;"></div>
+        <div id="bulkPreviewArea" style="max-height:58vh; overflow:auto; padding:8px; background:#e8effa; border-radius:8px;"></div>
       </div>
       <div class="modal-foot">
-        <button class="btn btn-forest" onclick="printBulkIds()">🖨️ Print / Save A4 PDF</button>
+        <button class="btn btn-blue" onclick="printBulkIds()">🖨️ Print / Save A4 PDF</button>
         <button class="btn btn-white" onclick="closeModal('bulkIdModal')">Close</button>
       </div>
     </div>
@@ -937,7 +534,7 @@
       </div>
       <div class="modal-body" id="profileContent"></div>
       <div class="modal-foot">
-        <button class="btn btn-forest" onclick="printFullProfile()">🖨️ Print / Save Full A4 PDF</button>
+        <button class="btn btn-blue" onclick="printFullProfile()">🖨️ Print / Save Full A4 PDF</button>
         <button class="btn btn-white" onclick="closeModal('profileModal')">Close</button>
       </div>
     </div>
@@ -951,19 +548,13 @@
         <button class="modal-close" onclick="closeModal('editModal')">✖</button>
       </div>
       <div class="modal-body">
-        <div style="background:var(--forest-soft); padding:10px 14px; border-radius:8px; margin-bottom:14px;">
-          <div style="font-family:'Montserrat',sans-serif; font-size:14px; font-weight:900; color:var(--forest);" id="editNameTitle">-</div>
+        <div style="background:var(--blue-soft); padding:10px 14px; border-radius:8px; margin-bottom:14px;">
+          <div style="font-family:'Montserrat',sans-serif; font-size:14px; font-weight:900; color:var(--blue-deep);" id="editNameTitle">-</div>
           <div style="font-size:11.5px; font-weight:700; color:var(--muted);" id="editIdSub">-</div>
         </div>
         <div class="f-grid">
-          <div class="f-field">
-            <label>Monthly Salary (₹)</label>
-            <input type="number" id="eSalary" class="inp" placeholder="e.g., 18000">
-          </div>
-          <div class="f-field">
-            <label>Allowed CL / Month</label>
-            <input type="number" id="eCL" class="inp" value="1">
-          </div>
+          <div class="f-field"><label>Monthly Salary (₹)</label><input type="number" id="eSalary" class="inp" placeholder="e.g., 18000"></div>
+          <div class="f-field"><label>Allowed CL / Month</label><input type="number" id="eCL" class="inp" value="1"></div>
           <div class="f-field">
             <label>Employment Status</label>
             <select id="eStatus" class="sel uc">
@@ -983,22 +574,13 @@
               <option>TRANSPORT</option>
             </select>
           </div>
-          <div class="f-field span-2">
-            <label>Designation</label>
-            <input type="text" id="eDesig" class="inp uc">
-          </div>
-          <div class="f-field">
-            <label>Assigned Bus (If Transport)</label>
-            <input type="text" id="eBus" class="inp uc" placeholder="e.g., BUS 3">
-          </div>
-          <div class="f-field">
-            <label>Hostel Block / Floor (If Hostel)</label>
-            <input type="text" id="eHostel" class="inp uc" placeholder="e.g., BOYS HOSTEL / FLOOR 1">
-          </div>
+          <div class="f-field span-2"><label>Designation</label><input type="text" id="eDesig" class="inp uc"></div>
+          <div class="f-field"><label>Assigned Bus (If Transport)</label><input type="text" id="eBus" class="inp uc" placeholder="e.g., BUS 3"></div>
+          <div class="f-field"><label>Hostel Block / Floor (If Hostel)</label><input type="text" id="eHostel" class="inp uc" placeholder="e.g., BOYS HOSTEL / FLOOR 1"></div>
         </div>
       </div>
       <div class="modal-foot">
-        <button class="btn btn-forest" id="saveEditBtn" onclick="saveStaffUpdate()">💾 Save Changes to Sheet</button>
+        <button class="btn btn-blue" id="saveEditBtn" onclick="saveStaffUpdate()">💾 Save Changes to Sheet</button>
         <button class="btn btn-white" onclick="closeModal('editModal')">Cancel</button>
       </div>
     </div>
@@ -1012,36 +594,21 @@
         <button class="modal-close" onclick="closeModal('settingsModal')">✖</button>
       </div>
       <div class="modal-body">
-        <p style="font-size:12px; color:var(--muted); font-weight:600; margin-bottom:14px;">
-          These details automatically appear on the front & back of all Staff ID Cards.
-        </p>
+        <p style="font-size:12px; color:var(--muted); font-weight:600; margin-bottom:14px;">These details automatically appear on the front & back of all Staff ID Cards.</p>
         <div class="f-grid">
-          <div class="f-field span-2">
-            <label>Institution Name (Header)</label>
-            <input type="text" id="setInstName" class="inp uc">
-          </div>
-          <div class="f-field span-2">
-            <label>Campus Address (Back Side)</label>
-            <input type="text" id="setAddress" class="inp uc" placeholder="Street, Town/City, District, AP - PIN">
-          </div>
-          <div class="f-field">
-            <label>Office Phone Number</label>
-            <input type="text" id="setPhone" class="inp uc" placeholder="e.g., 9440115828">
-          </div>
-          <div class="f-field">
-            <label>Academic Year / Validity</label>
-            <input type="text" id="setYear" class="inp uc" placeholder="e.g., 2026-27">
-          </div>
+          <div class="f-field span-2"><label>Institution Name (Header)</label><input type="text" id="setInstName" class="inp uc"></div>
+          <div class="f-field span-2"><label>Campus Address (Back Side)</label><input type="text" id="setAddress" class="inp uc" placeholder="Street, Town/City, District, AP - PIN"></div>
+          <div class="f-field"><label>Office Phone Number</label><input type="text" id="setPhone" class="inp uc" placeholder="e.g., 9440115828"></div>
+          <div class="f-field"><label>Academic Year / Validity</label><input type="text" id="setYear" class="inp uc" placeholder="e.g., 2026-27"></div>
         </div>
       </div>
       <div class="modal-foot">
-        <button class="btn btn-forest" onclick="saveSettings()">💾 Save Settings</button>
+        <button class="btn btn-blue" onclick="saveSettings()">💾 Save Settings</button>
         <button class="btn btn-white" onclick="closeModal('settingsModal')">Close</button>
       </div>
     </div>
   </div>
 
-  <!-- DEDICATED PRINT STAGE -->
   <div id="printStage"></div>
   <div id="toast"></div>
 
@@ -1056,8 +623,8 @@
     var currentModalEmp = null;
 
     var DEFAULT_SETTINGS = {
-      instName: "GLOBE SCHOOL " + AMP + " JUNIOR COLLEGE",
-      address: "ANDHRA PRADESH, INDIA",
+      instName: "THE GLOBE SCHOOL " + AMP + " JUNIOR COLLEGE",
+      address: "VISAKHAPATNAM, ANDHRA PRADESH",
       phone: "OFFICE CONTACT NOT SET",
       year: "2026-27"
     };
@@ -1093,9 +660,7 @@
         .split('"').join(AMP + "quot;");
     }
 
-    function up(s) {
-      return String(s == null ? "" : s).trim().toUpperCase();
-    }
+    function up(s) { return String(s == null ? "" : s).trim().toUpperCase(); }
 
     function todayFileStamp() {
       var d = new Date();
@@ -1141,7 +706,7 @@
       return parts[0][0] + parts[parts.length - 1][0];
     }
 
-    /* GOOGLE DRIVE PHOTO HELPERS (Auto-fallback, zero CORS block) */
+    /* GOOGLE DRIVE PHOTO HELPERS */
     function extractDriveId(url) {
       if (!url) return "";
       var s = String(url);
@@ -1149,16 +714,34 @@
       return m ? m[1] : "";
     }
 
-    function getPrimaryPhotoUrl(url) {
+    function getPrimaryPhotoUrl(url, size) {
       var id = extractDriveId(url);
-      if (id) return "https://drive.google.com/thumbnail?id=" + id + AMP + "sz=w500";
+      if (id) return "https://drive.google.com/thumbnail?id=" + id + AMP + "sz=w" + (size || 500);
       return String(url || "").trim();
     }
 
-    function getBackupPhotoUrl(url) {
+    function getBackupPhotoUrl(url, size) {
       var id = extractDriveId(url);
-      if (id) return "https://lh3.googleusercontent.com/d/" + id + "=w500";
+      if (id) return "https://lh3.googleusercontent.com/d/" + id + "=w" + (size || 500);
       return "";
+    }
+
+    function openPhotoZoom(rawUrl, fullName, empId) {
+      if (!rawUrl) return;
+      var hiRes = getPrimaryPhotoUrl(rawUrl, 1200);
+      var backup = getBackupPhotoUrl(rawUrl, 1200);
+      var img = document.getElementById("photoModalImg");
+      img.dataset.triedBackup = "";
+      img.onerror = function () {
+        if (!img.dataset.triedBackup && backup) {
+          img.dataset.triedBackup = "1";
+          img.src = backup;
+        }
+      };
+      img.src = hiRes;
+      document.getElementById("photoModalTitle").innerText = (fullName || "Employee") + (empId ? " (" + empId + ")" : "");
+      document.getElementById("photoModalDriveLink").href = rawUrl;
+      document.getElementById("photoModal").style.display = "flex";
     }
 
     function handleImgErr(imgEl, backupUrl, initials, fallbackCls, inlineStyle) {
@@ -1174,14 +757,17 @@
       if (imgEl.parentNode) imgEl.parentNode.replaceChild(div, imgEl);
     }
 
-    function buildPhotoTag(url, initials, imgCls, fallbackCls, fallbackStyle) {
-      var primary = getPrimaryPhotoUrl(url);
+    function buildPhotoTag(url, initials, imgCls, fallbackCls, fallbackStyle, fullName, empId) {
+      var primary = getPrimaryPhotoUrl(url, 500);
       if (!primary) {
         return '<div class="' + fallbackCls + '"' + (fallbackStyle ? ' style="' + fallbackStyle + '"' : '') + '>' + initials + '</div>';
       }
-      var backup = getBackupPhotoUrl(url).replace(/'/g, "");
+      var backup = getBackupPhotoUrl(url, 500).replace(/'/g, "");
       var safeStyle = (fallbackStyle || "").replace(/'/g, "");
-      return '<img src="' + esc(primary) + '" class="' + imgCls + '" referrerpolicy="no-referrer" alt="Photo" onerror="handleImgErr(this,\'' + backup + '\',\'' + initials + '\',\'' + fallbackCls + '\',\'' + safeStyle + '\')">';
+      var safeRaw = String(url || "").replace(/'/g, "");
+      var safeName = String(fullName || "").replace(/'/g, "");
+      var safeId = String(empId || "").replace(/'/g, "");
+      return '<img src="' + esc(primary) + '" class="' + imgCls + '" referrerpolicy="no-referrer" alt="Photo" title="Click to view full photo" onclick="event.stopPropagation(); openPhotoZoom(\'' + safeRaw + '\',\'' + safeName + '\',\'' + safeId + '\')" onerror="handleImgErr(this,\'' + backup + '\',\'' + initials + '\',\'' + fallbackCls + '\',\'' + safeStyle + '\')">';
     }
 
     function makeQrDataUrl(text) {
@@ -1189,21 +775,12 @@
         var tmp = document.createElement("div");
         tmp.style.display = "none";
         document.body.appendChild(tmp);
-        new QRCode(tmp, {
-          text: text,
-          width: 120,
-          height: 120,
-          colorDark: "#122d22",
-          colorLight: "#ffffff",
-          correctLevel: QRCode.CorrectLevel.M
-        });
+        new QRCode(tmp, { text: text, width: 120, height: 120, colorDark: "#0b1f66", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M });
         var canvas = tmp.querySelector("canvas");
         var url = canvas ? canvas.toDataURL("image/png") : "";
         document.body.removeChild(tmp);
         return url;
-      } catch (e) {
-        return "";
-      }
+      } catch (e) { return ""; }
     }
 
     function loadStaffData() {
@@ -1228,10 +805,7 @@
     function updateKpis() {
       var tot = staffList.length, act = 0, sch = 0, col = 0, hos = 0, trn = 0, res = 0, dl = 0;
       for (var i = 0; i < staffList.length; i++) {
-        var s = staffList[i];
-        var st = up(s.Status || "ACTIVE");
-        var w = up(s.Wing);
-        var c = up(s.Category);
+        var s = staffList[i], st = up(s.Status || "ACTIVE"), w = up(s.Wing), c = up(s.Category);
         if (st === "ACTIVE") act++;
         if (st === "RESIGNED" || st === "TERMINATED") res++;
         if (w.indexOf("SCHOOL") > -1) sch++;
@@ -1241,21 +815,14 @@
         var dlSt = getDlStatus(s);
         if (dlSt && dlSt.alert) dl++;
       }
-      setKpiVal("kTotal", tot);
-      setKpiVal("kActive", act);
-      setKpiVal("kSchool", sch);
-      setKpiVal("kCollege", col);
-      setKpiVal("kHostel", hos);
-      setKpiVal("kTransport", trn);
-      setKpiVal("kResigned", res);
-      setKpiVal("kDlAlert", dl);
+      setKpiVal("kTotal", tot); setKpiVal("kActive", act); setKpiVal("kSchool", sch); setKpiVal("kCollege", col);
+      setKpiVal("kHostel", hos); setKpiVal("kTransport", trn); setKpiVal("kResigned", res); setKpiVal("kDlAlert", dl);
     }
 
     function setKpiVal(id, num) {
       var el = document.getElementById(id);
       el.innerText = num;
-      if (num === 0) el.classList.add("zero");
-      else el.classList.remove("zero");
+      el.classList.toggle("zero", num === 0);
     }
 
     function setQuickKpi(mode) {
@@ -1282,25 +849,17 @@
       var fq = up(document.getElementById("fSearch").value);
 
       filteredList = staffList.filter(function (s) {
-        var st = up(s.Status || "ACTIVE");
-        var w = up(s.Wing);
-        var c = up(s.Category);
-
+        var st = up(s.Status || "ACTIVE"), w = up(s.Wing), c = up(s.Category);
         if (activeKpi === "ACTIVE" && st !== "ACTIVE") return false;
         if (activeKpi === "SCHOOL" && w.indexOf("SCHOOL") === -1) return false;
         if (activeKpi === "COLLEGE" && w.indexOf("COLLEGE") === -1) return false;
         if (activeKpi === "HOSTEL" && w.indexOf("HOSTEL") === -1 && c.indexOf("HOSTEL") === -1) return false;
         if (activeKpi === "TRANSPORT" && w.indexOf("TRANSPORT") === -1 && c.indexOf("TRANSPORT") === -1) return false;
         if (activeKpi === "RESIGNED" && st !== "RESIGNED" && st !== "TERMINATED") return false;
-        if (activeKpi === "DLALERT") {
-          var d = getDlStatus(s);
-          if (!d || !d.alert) return false;
-        }
-
+        if (activeKpi === "DLALERT") { var d = getDlStatus(s); if (!d || !d.alert) return false; }
         if (fw !== "ALL" && w !== fw) return false;
         if (fc !== "ALL" && c !== fc) return false;
         if (fs !== "ALL" && st !== fs) return false;
-
         if (fq) {
           var hay = up(s.EmpID + " " + s.FullName + " " + s.Mobile + " " + s.Designation + " " + s.SubjectDept + " " + s.AssignedBus + " " + s.Wing + " " + s.Category);
           if (hay.indexOf(fq) === -1) return false;
@@ -1309,7 +868,6 @@
       });
 
       document.getElementById("shownCount").innerText = "Showing: " + filteredList.length + " Staff";
-
       var tb = document.getElementById("staffTbody");
       if (!filteredList.length) {
         tb.innerHTML = '<tr><td colspan="10" style="text-align:center; padding:30px; color:var(--muted); font-weight:800;">No staff records found for the selected filter.</td></tr>';
@@ -1319,12 +877,9 @@
 
       var html = "";
       for (var i = 0; i < filteredList.length; i++) {
-        var s = filteredList[i];
-        var empId = String(s.EmpID || "");
-        var isChk = selectedIds[empId] ? " checked" : "";
+        var s = filteredList[i], empId = String(s.EmpID || ""), isChk = selectedIds[empId] ? " checked" : "";
         var mob = String(s.Mobile || "").replace(/\D/g, "").slice(-10);
-        var st = up(s.Status || "ACTIVE");
-        var stCls = st === "ACTIVE" ? "b-active" : (st === "ON LEAVE" ? "b-leave" : "b-resigned");
+        var st = up(s.Status || "ACTIVE"), stCls = st === "ACTIVE" ? "b-active" : (st === "ON LEAVE" ? "b-leave" : "b-resigned");
         var sal = Number(s.MonthlySalary) || 0;
         var salHtml = sal > 0 ? '<span class="sal-ok">₹' + sal.toLocaleString("en-IN") + '</span>' : '<span class="sal-zero">NOT SET</span>';
 
@@ -1335,9 +890,8 @@
 
         var dlSt = getDlStatus(s);
         var dlBadge = (dlSt && dlSt.alert) ? '<div><span class="badge b-alert">⚠️ ' + esc(dlSt.text) + '</span></div>' : "";
-
         var initials = getInitials(s.FullName);
-        var photoHtml = buildPhotoTag(s.PhotoURL, initials, "avatar", "avatar-fallback", "");
+        var photoHtml = buildPhotoTag(s.PhotoURL, initials, "avatar", "avatar-fallback", "", s.FullName, empId);
         var idxInMaster = staffList.indexOf(s);
 
         html += '<tr>' +
@@ -1352,9 +906,9 @@
           '<td><span class="badge ' + stCls + '">' + esc(st) + '</span></td>' +
           '<td><div class="act-group">' +
             '<button class="btn btn-id btn-sm" onclick="openSingleId(' + idxInMaster + ')" title="Generate ID Card">🪪 ID</button>' +
-            '<button class="btn btn-forest btn-sm" onclick="openProfile(' + idxInMaster + ')" title="Full Profile & A4 Print">👁️ View</button>' +
+            '<button class="btn btn-blue btn-sm" onclick="openProfile(' + idxInMaster + ')" title="Full Profile & A4 Print">👁️ View</button>' +
             '<button class="btn btn-white btn-sm" onclick="openEdit(' + idxInMaster + ')" title="Edit Salary & Status">✏️</button>' +
-            (mob.length === 10 ? '<a class="btn btn-call btn-sm" href="tel:' + mob + '" title="Call">📞</a><a class="btn btn-wa btn-sm" href="whatsapp://send?phone=91' + mob + '" title="Open directly in WhatsApp App">💬</a>' : '') +
+            (mob.length === 10 ? '<a class="btn btn-call btn-sm" href="tel:' + mob + '" title="Call">📞</a><a class="btn btn-wa btn-sm" href="https://wa.me/91' + mob + '" target="_blank" title="WhatsApp">💬</a>' : '') +
           '</div></td>' +
         '</tr>';
       }
@@ -1362,37 +916,24 @@
       updateBulkCount();
     }
 
-    function toggleOne(empId, checked) {
-      if (checked) selectedIds[empId] = true;
-      else delete selectedIds[empId];
-      updateBulkCount();
-    }
-
+    function toggleOne(empId, checked) { if (checked) selectedIds[empId] = true; else delete selectedIds[empId]; updateBulkCount(); }
     function toggleSelectAll(checked) {
       for (var i = 0; i < filteredList.length; i++) {
         var id = String(filteredList[i].EmpID || "");
-        if (checked) selectedIds[id] = true;
-        else delete selectedIds[id];
+        if (checked) selectedIds[id] = true; else delete selectedIds[id];
       }
       renderTable();
     }
-
-    function updateBulkCount() {
-      var cnt = Object.keys(selectedIds).length;
-      document.getElementById("bulkBtnCount").innerText = cnt;
-    }
+    function updateBulkCount() { document.getElementById("bulkBtnCount").innerText = Object.keys(selectedIds).length; }
 
     /* ID CARD HTML BUILDERS */
     function buildIdCardFrontHtml(emp, domId) {
       var cfg = getSettings();
       var initials = getInitials(emp.FullName);
-      var photoInner = buildPhotoTag(emp.PhotoURL, initials, "", "idc-photo-initials", "");
+      var photoInner = buildPhotoTag(emp.PhotoURL, initials, "", "idc-photo-initials", "", emp.FullName, emp.EmpID);
 
       return '<div class="id-card" ' + (domId ? 'id="' + domId + '"' : '') + '>' +
-        '<div class="idc-top">' +
-          '<div class="idc-inst">' + esc(cfg.instName) + '</div>' +
-          '<div class="idc-sub">EMPLOYEE IDENTITY CARD • ' + esc(cfg.year) + '</div>' +
-        '</div>' +
+        '<div class="idc-top"><div class="idc-inst">' + esc(cfg.instName) + '</div><div class="idc-sub">EMPLOYEE IDENTITY CARD • ' + esc(cfg.year) + '</div></div>' +
         '<div class="idc-wing-strip">' + esc(emp.Wing || "STAFF") + '</div>' +
         '<div class="idc-front-body">' +
           '<div class="idc-photo-ring">' + photoInner + '</div>' +
@@ -1404,10 +945,7 @@
             '<div><span>MOBILE</span><strong>' + esc(emp.Mobile) + '</strong></div>' +
             '<div><span>CATEGORY</span><strong>' + esc(emp.Category) + '</strong></div>' +
           '</div>' +
-          '<div class="idc-sign-bar">' +
-            '<div class="idc-sign-box">Holder Sign</div>' +
-            '<div class="idc-sign-box">Principal / Mgmt</div>' +
-          '</div>' +
+          '<div class="idc-sign-bar"><div class="idc-sign-box">Holder Sign</div><div class="idc-sign-box">Principal / Mgmt</div></div>' +
         '</div>' +
         '<div class="idc-bottom-bar">' + esc(emp.EmpID) + ' • OFFICIAL STAFF</div>' +
       '</div>';
@@ -1415,18 +953,15 @@
 
     function buildIdCardBackHtml(emp, domId) {
       var cfg = getSettings();
-      var qrPayload = "GLOBE INSTITUTIONS\nID: " + up(emp.EmpID) + "\nNAME: " + up(emp.FullName) + "\nDESIG: " + up(emp.Designation) + "\nWING: " + up(emp.Wing) + "\nBLOOD: " + up(emp.BloodGroup || "-") + "\nEMG: " + up(emp.EmergencyMobile || emp.Mobile);
+      var qrPayload = "THE GLOBE SCHOOL & COLLEGE\nID: " + up(emp.EmpID) + "\nNAME: " + up(emp.FullName) + "\nDESIG: " + up(emp.Designation) + "\nWING: " + up(emp.Wing) + "\nBLOOD: " + up(emp.BloodGroup || "-") + "\nEMG: " + up(emp.EmergencyMobile || emp.Mobile);
       var qrUrl = makeQrDataUrl(qrPayload);
-
       var roleLine = "";
       if (emp.AssignedBus) roleLine = "BUS: " + emp.AssignedBus + (emp.BusRoute ? " (" + emp.BusRoute + ")" : "");
       else if (emp.HostelBlock) roleLine = emp.HostelBlock + (emp.HostelFloor ? " - " + emp.HostelFloor : "");
       else if (emp.SubjectDept) roleLine = "DEPT: " + emp.SubjectDept;
 
       return '<div class="id-card" ' + (domId ? 'id="' + domId + '"' : '') + '>' +
-        '<div class="idc-top" style="padding:8px 10px;">' +
-          '<div class="idc-inst" style="font-size:11px;">EMERGENCY ' + AMP + ' VERIFICATION</div>' +
-        '</div>' +
+        '<div class="idc-top" style="padding:8px 10px;"><div class="idc-inst" style="font-size:11px;">EMERGENCY ' + AMP + ' VERIFICATION</div></div>' +
         '<div class="idc-back-body">' +
           '<div class="idc-row"><span>FATHER / SPOUSE NAME</span><strong>' + esc(emp.FatherSpouseName) + '</strong></div>' +
           '<div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;" class="idc-row">' +
@@ -1435,40 +970,24 @@
           '</div>' +
           (roleLine ? '<div class="idc-row"><span>ASSIGNMENT</span><strong>' + esc(roleLine) + '</strong></div>' : '') +
           '<div class="idc-row"><span>RESIDENTIAL ADDRESS</span><strong>' + esc(emp.PresentAddress) + '</strong></div>' +
-          '<div class="idc-emg">' +
-            '<span>🚨 EMERGENCY CONTACT</span>' +
-            '<strong>' + esc(emp.EmergencyName) + ' • ' + esc(emp.EmergencyMobile) + '</strong>' +
-          '</div>' +
-          '<div class="idc-qr-wrap">' +
-            (qrUrl ? '<img src="' + qrUrl + '" alt="QR">' : '') +
-            '<div class="idc-qr-txt">Scan QR to verify official employee identity. If found, kindly return to the institution office below.</div>' +
-          '</div>' +
-          '<div class="idc-inst-foot">' +
-            '<strong>' + esc(cfg.instName) + '</strong>' +
-            '<div>' + esc(cfg.address) + '</div>' +
-            '<div>OFFICE: ' + esc(cfg.phone) + '</div>' +
-          '</div>' +
+          '<div class="idc-emg"><span>🚨 EMERGENCY CONTACT</span><strong>' + esc(emp.EmergencyName) + ' • ' + esc(emp.EmergencyMobile) + '</strong></div>' +
+          '<div class="idc-qr-wrap">' + (qrUrl ? '<img src="' + qrUrl + '" alt="QR">' : '') + '<div class="idc-qr-txt">Scan QR to verify official employee identity. If found, kindly return to the institution office below.</div></div>' +
+          '<div class="idc-inst-foot"><strong>' + esc(cfg.instName) + '</strong><div>' + esc(cfg.address) + '</div><div>OFFICE: ' + esc(cfg.phone) + '</div></div>' +
         '</div>' +
-        '<div class="idc-bottom-bar">PROPERTY OF GLOBE INSTITUTIONS</div>' +
+        '<div class="idc-bottom-bar">PROPERTY OF THE GLOBE INSTITUTIONS</div>' +
       '</div>';
     }
 
     function openSingleId(idx) {
       currentModalEmp = staffList[idx];
       if (!currentModalEmp) return;
-      document.getElementById("singleIdStage").innerHTML =
-        buildIdCardFrontHtml(currentModalEmp, "idCardFront") +
-        buildIdCardBackHtml(currentModalEmp, "idCardBack");
+      document.getElementById("singleIdStage").innerHTML = buildIdCardFrontHtml(currentModalEmp, "idCardFront") + buildIdCardBackHtml(currentModalEmp, "idCardBack");
       document.getElementById("idModal").style.display = "flex";
     }
 
     function printSingleId() {
       if (!currentModalEmp) return;
-      var stage = document.getElementById("printStage");
-      stage.innerHTML = '<div class="id-pair-wrap">' +
-        buildIdCardFrontHtml(currentModalEmp) +
-        buildIdCardBackHtml(currentModalEmp) +
-      '</div>';
+      document.getElementById("printStage").innerHTML = '<div class="id-pair-wrap">' + buildIdCardFrontHtml(currentModalEmp) + buildIdCardBackHtml(currentModalEmp) + '</div>';
       setTimeout(function () { window.print(); }, 350);
     }
 
@@ -1484,21 +1003,14 @@
             a.href = canvas.toDataURL("image/png");
             a.click();
             showToast("✅ " + sideLabel + " ID PNG Downloaded!");
-          } catch (secErr) {
-            showToast("⚠️ Drive photo PNG security restriction — click Print / Save PDF for full photo.");
-          }
+          } catch (secErr) { showToast("⚠️ Drive photo PNG security restriction — click Print / Save PDF for full photo."); }
         })
-        .catch(function () {
-          showToast("⚠️ Click Print / Save PDF for guaranteed crisp output.");
-        });
+        .catch(function () { showToast("⚠️ Click Print / Save PDF for guaranteed crisp output."); });
     }
 
-    /* BULK ID CARD MODAL */
     function getBulkEmployees() {
       var keys = Object.keys(selectedIds);
-      if (keys.length > 0) {
-        return staffList.filter(function (s) { return selectedIds[String(s.EmpID || "")]; });
-      }
+      if (keys.length > 0) return staffList.filter(function (s) { return selectedIds[String(s.EmpID || "")]; });
       return filteredList;
     }
 
@@ -1528,25 +1040,21 @@
     }
 
     function printBulkIds() {
-      var list = getBulkEmployees();
-      var mode = document.getElementById("bulkSideSel").value;
-      document.getElementById("printStage").innerHTML = buildBulkCardsHtml(list, mode);
+      document.getElementById("printStage").innerHTML = buildBulkCardsHtml(getBulkEmployees(), document.getElementById("bulkSideSel").value);
       setTimeout(function () { window.print(); }, 400);
     }
 
-    /* FULL PROFILE MODAL & A4 RE-PRINT */
     function pCell(lbl, val, span) {
       return '<td colspan="' + (span || 1) + '"><span class="ps-lbl">' + lbl + '</span><span class="ps-val">' + esc(val) + '</span></td>';
     }
 
     function buildFullProfileHtml(s) {
       var initials = getInitials(s.FullName);
-      var photoTag = buildPhotoTag(s.PhotoURL, initials, "ps-photo", "avatar-fallback", "width:90px;height:106px;font-size:24px;");
-
-      return '<div style="border:1.5px solid var(--forest); border-radius:8px; overflow:hidden; background:#fff;">' +
+      var photoTag = buildPhotoTag(s.PhotoURL, initials, "ps-photo", "avatar-fallback", "width:90px;height:106px;font-size:24px;", s.FullName, s.EmpID);
+      return '<div style="border:1.5px solid var(--blue); border-radius:8px; overflow:hidden; background:#fff;">' +
         '<div class="ps-header">' +
-          '<div><h2>GLOBE SCHOOL ' + AMP + ' GLOBE JUNIOR COLLEGE</h2><p>Employee Official HR Record</p></div>' +
-          '<div style="text-align:right;"><div style="font-size:9px;color:var(--gold-light);font-weight:700;">EMPLOYEE ID</div><div style="font-family:Montserrat,sans-serif;font-size:15px;font-weight:900;">' + esc(s.EmpID) + '</div></div>' +
+          '<div><h2>THE GLOBE SCHOOL ' + AMP + ' JUNIOR COLLEGE</h2><p>Employee Official HR Record</p></div>' +
+          '<div style="text-align:right;"><div style="font-size:9px;color:var(--gold);font-weight:700;">EMPLOYEE ID</div><div style="font-family:Montserrat,sans-serif;font-size:15px;font-weight:900;">' + esc(s.EmpID) + '</div></div>' +
         '</div>' +
         '<div style="padding:12px 16px 16px;">' +
           '<div class="ps-top-profile">' +
@@ -1563,7 +1071,6 @@
             '</div>' +
             photoTag +
           '</div>' +
-
           '<div class="ps-sec-title">1. Personal, ID ' + AMP + ' Contact Details</div>' +
           '<table class="ps-table">' +
             '<tr>' + pCell("Gender", s.Gender) + pCell("DOB", fmtDate(s.DOB)) + pCell("Blood Group", s.BloodGroup) + '</tr>' +
@@ -1574,14 +1081,12 @@
             '<tr>' + pCell("Permanent Address", s.PermanentAddress, 3) + '</tr>' +
             '<tr style="background:#fef2f2;">' + pCell("Emergency Contact Person", s.EmergencyName, 2) + pCell("Emergency Mobile", s.EmergencyMobile) + '</tr>' +
           '</table>' +
-
           '<div class="ps-sec-title">2. Qualification ' + AMP + ' Assignment Details</div>' +
           '<table class="ps-table">' +
-            '<tr>' + pCell("Qualification", s.Qualification) + pCell("Prof. Qualification", s.ProfQualification) + pCell("Experience", s.ExperienceYrs) + '</tr>' +
-            '<tr>' + pCell("Subject / Dept", s.SubjectDept) + pCell("Handling Classes", s.HandlingClasses) + pCell("Previous Inst.", s.PrevInstitution) + '</tr>' +
+            '<tr>' + pCell("Qualification", s.Qualification) + pCell("Previous Inst.", s.PrevInstitution) + pCell("Experience", s.ExperienceYrs) + '</tr>' +
+            '<tr>' + pCell("Subject / Dept", s.SubjectDept) + pCell("Handling Classes", s.HandlingClasses) + pCell("Prof. Qualification", s.ProfQualification) + '</tr>' +
             '<tr>' + pCell("Assigned Bus / Route", (s.AssignedBus || "-") + (s.BusRoute ? " (" + s.BusRoute + ")" : "")) + pCell("DL No / Expiry", (s.DLNumber || "-") + (s.DLExpiry ? " / " + fmtDate(s.DLExpiry) : "")) + pCell("Hostel / Shift", (s.HostelBlock || "-") + (s.HostelFloor ? " " + s.HostelFloor : "")) + '</tr>' +
           '</table>' +
-
           '<div class="ps-sec-title">3. Bank Account Details</div>' +
           '<table class="ps-table">' +
             '<tr>' + pCell("Account Holder", s.BankHolderName) + pCell("Bank Name", s.BankName) + pCell("Branch", s.BankBranch) + '</tr>' +
@@ -1604,7 +1109,6 @@
       setTimeout(function () { window.print(); }, 300);
     }
 
-    /* EDIT SALARY / STATUS */
     function openEdit(idx) {
       currentModalEmp = staffList[idx];
       if (!currentModalEmp) return;
@@ -1623,13 +1127,10 @@
     function saveStaffUpdate() {
       if (!currentModalEmp) return;
       var btn = document.getElementById("saveEditBtn");
-      btn.disabled = true;
-      btn.innerText = "⏳ Saving...";
-
+      btn.disabled = true; btn.innerText = "⏳ Saving...";
       var hParts = up(document.getElementById("eHostel").value).split("/");
       var payload = {
-        action: "updateStaff",
-        empId: currentModalEmp.EmpID,
+        action: "updateStaff", empId: currentModalEmp.EmpID,
         monthlySalary: Number(document.getElementById("eSalary").value) || "",
         allowedCL: Number(document.getElementById("eCL").value) || 0,
         status: up(document.getElementById("eStatus").value),
@@ -1639,33 +1140,16 @@
         hostelBlock: (hParts[0] || "").trim(),
         hostelFloor: (hParts[1] || "").trim()
       };
-
-      fetch(SCRIPT_URL, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        redirect: "follow",
-        body: JSON.stringify(payload)
-      })
-      .then(function (r) { return r.json(); })
-      .then(function (res) {
-        if (res && res.ok) {
-          closeModal("editModal");
-          showToast("✅ Staff record updated!");
-          loadStaffData();
-        } else {
-          showToast("❌ " + ((res && res.error) || "Add updateStaff snippet in Code.gs first"));
-        }
-      })
-      .catch(function (err) {
-        showToast("❌ Update failed: " + err.message);
-      })
-      .finally(function () {
-        btn.disabled = false;
-        btn.innerText = "💾 Save Changes to Sheet";
-      });
+      fetch(SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, redirect: "follow", body: JSON.stringify(payload) })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          if (res && res.ok) { closeModal("editModal"); showToast("✅ Staff record updated!"); loadStaffData(); }
+          else showToast("❌ " + ((res && res.error) || "Update failed"));
+        })
+        .catch(function (err) { showToast("❌ Update failed: " + err.message); })
+        .finally(function () { btn.disabled = false; btn.innerText = "💾 Save Changes to Sheet"; });
     }
 
-    /* INSTITUTION SETTINGS */
     function openSettingsModal() {
       var cfg = getSettings();
       document.getElementById("setInstName").value = cfg.instName;
@@ -1687,11 +1171,8 @@
       showToast("✅ ID Card Institution Details Saved!");
     }
 
-    function closeModal(id) {
-      document.getElementById(id).style.display = "none";
-    }
+    function closeModal(id) { document.getElementById(id).style.display = "none"; }
 
-    /* AUTO-FITTED EXCEL EXPORTS */
     function exportJsonToExcel(rows, sheetName, filePrefix) {
       if (!rows.length) return showToast("⚠️ No data to export");
       var ws = XLSX.utils.json_to_sheet(rows);
@@ -1713,22 +1194,12 @@
     function exportFullExcel() {
       var rows = filteredList.map(function (s, idx) {
         return {
-          "S.No": idx + 1,
-          "Emp ID": s.EmpID,
-          "Full Name": s.FullName,
-          "Wing": s.Wing,
-          "Category": s.Category,
-          "Designation": s.Designation,
-          "Mobile": s.Mobile,
-          "WhatsApp": s.WhatsApp,
-          "Blood Group": s.BloodGroup,
-          "DOJ": fmtDate(s.DOJ),
-          "Qualification": s.Qualification,
-          "Subject / Dept": s.SubjectDept,
-          "Assigned Bus": s.AssignedBus,
-          "DL Expiry": fmtDate(s.DLExpiry),
-          "Hostel Block": s.HostelBlock,
-          "Monthly Salary": s.MonthlySalary,
+          "S.No": idx + 1, "Emp ID": s.EmpID, "Full Name": s.FullName, "Wing": s.Wing,
+          "Category": s.Category, "Designation": s.Designation, "Mobile": s.Mobile,
+          "WhatsApp": s.WhatsApp, "Blood Group": s.BloodGroup, "DOJ": fmtDate(s.DOJ),
+          "Qualification": s.Qualification, "Subject / Dept": s.SubjectDept,
+          "Assigned Bus": s.AssignedBus, "DL Expiry": fmtDate(s.DLExpiry),
+          "Hostel Block": s.HostelBlock, "Monthly Salary": s.MonthlySalary,
           "Status": s.Status || "ACTIVE"
         };
       });
@@ -1738,27 +1209,17 @@
     function exportBankExcel() {
       var rows = filteredList.map(function (s, idx) {
         return {
-          "S.No": idx + 1,
-          "Emp ID": s.EmpID,
-          "Employee Name": s.FullName,
-          "Wing": s.Wing,
-          "Designation": s.Designation,
-          "Monthly Salary": s.MonthlySalary || 0,
-          "Allowed CL": s.AllowedCL || 1,
-          "Account Holder Name": s.BankHolderName,
-          "Bank Name": s.BankName,
-          "Branch": s.BankBranch,
-          "Account Number": String(s.AccountNo || ""),
-          "IFSC Code": s.IFSCCode,
-          "Status": s.Status || "ACTIVE"
+          "S.No": idx + 1, "Emp ID": s.EmpID, "Employee Name": s.FullName, "Wing": s.Wing,
+          "Designation": s.Designation, "Monthly Salary": s.MonthlySalary || 0,
+          "Allowed CL": s.AllowedCL || 1, "Account Holder Name": s.BankHolderName,
+          "Bank Name": s.BankName, "Branch": s.BankBranch, "Account Number": String(s.AccountNo || ""),
+          "IFSC Code": s.IFSCCode, "Status": s.Status || "ACTIVE"
         };
       });
       exportJsonToExcel(rows, "Bank_Payroll", "Globe_Staff_Bank_Payroll");
     }
 
-    window.onload = function () {
-      loadStaffData();
-    };
+    window.onload = function () { loadStaffData(); };
   </script>
 </body>
 </html>
