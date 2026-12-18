@@ -403,7 +403,7 @@
       .ps-signs { flex-direction: row !important; margin-top: 22px !important; }
     }
 
-/* COMPACT ZERO-WASTE OVERRIDE */
+    /* COMPACT ZERO-WASTE OVERRIDE */
     .topbar { padding: 8px 14px !important; border-bottom-width: 3px !important; }
     .brand-block h1 { font-size: 15px !important; }
     .brand-block p { display: none !important; }
@@ -415,7 +415,6 @@
     .sel, .inp { padding: 6px 9px !important; font-size: 11.5px !important; }
     .sel-count { padding: 4px 9px !important; font-size: 11px !important; }
     .table-wrap { max-height: calc(100vh - 155px) !important; min-height: 420px !important; }
-
   </style>
 </head>
 <body>
@@ -428,6 +427,7 @@
         <p>Staff Master Directory, Payroll Control & Official ID Card Center</p>
       </div>
       <div class="top-actions">
+        <button class="btn btn-white" onclick="goPortalHome()">← Home</button>
         <button class="btn btn-gold" onclick="openBulkIdModal()">🪪 Bulk ID Print (<span id="bulkBtnCount">0</span>)</button>
         <button class="btn btn-glass" onclick="openSettingsModal()">⚙️ ID Card Settings</button>
         <button class="btn btn-glass" onclick="exportFullExcel()">📥 Staff Excel</button>
@@ -679,6 +679,16 @@
       phone: "OFFICE CONTACT NOT SET",
       year: "2026-27"
     };
+
+    function goPortalHome() {
+      try {
+        if (window.parent && window.parent !== window && typeof window.parent.closeModule === "function") {
+          window.parent.closeModule();
+          return;
+        }
+      } catch (e) {}
+      window.location.href = "index.html";
+    }
 
     function getSettings() {
       try {
