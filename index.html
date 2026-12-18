@@ -128,32 +128,72 @@
     .modal-close { background: rgba(255,255,255,0.18); color: #fff; border: none; width: 28px; height: 28px; border-radius: 6px; font-weight: 800; cursor: pointer; }
     .modal-body { padding: 18px; }
 
-    /* ==================== COMPACT ERP TOPBAR & QUICK NAV ==================== */
-    #dashScreen { display: none; min-height: 100vh; flex-direction: column; background: var(--bg); }
+    /* ==================== DUAL-TIER CORPORATE ERP WORKSPACE ==================== */
+    #dashScreen {
+      display: none;
+      min-height: 100vh;
+      flex-direction: column;
+      background:
+        radial-gradient(circle at 88% 12%, rgba(59, 130, 246, 0.14) 0%, transparent 38%),
+        radial-gradient(circle at 12% 92%, rgba(16, 185, 129, 0.10) 0%, transparent 36%),
+        linear-gradient(180deg, #f3f7fd 0%, #e9f0fa 52%, #f4f8fd 100%);
+    }
 
-    .topbar {
-      background: linear-gradient(135deg, var(--blue) 0%, var(--blue-deep) 100%);
-      color: #fff;
-      padding: 9px 16px;
-      border-bottom: 3px solid var(--gold);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
+    .sticky-header {
       position: sticky;
       top: 0;
       z-index: 300;
+      box-shadow: 0 8px 24px rgba(11, 31, 102, 0.18);
     }
-    .tb-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .tb-brand { font-family: 'Merriweather', serif; font-size: 15px; font-weight: 900; white-space: nowrap; }
 
-    .nav-pills { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    /* Tier 1: Institution Header */
+    .tier1-bar {
+      background: linear-gradient(90deg, #091a54 0%, #14369e 52%, #1d4ed8 100%);
+      color: #ffffff;
+      padding: 10px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .t1-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+    .t1-logo {
+      width: 38px; height: 38px; border-radius: 9px; background: #ffffff; color: var(--blue);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Montserrat', sans-serif; font-size: 20px; font-weight: 900; flex-shrink: 0;
+    }
+    .t1-title { font-family: 'Merriweather', serif; font-size: 16.5px; font-weight: 900; line-height: 1.15; white-space: nowrap; }
+    .t1-sub { font-family: 'Montserrat', sans-serif; font-size: 9.5px; font-weight: 800; color: #93c5fd; letter-spacing: 1.2px; text-transform: uppercase; }
+    .t1-divider { width: 1px; height: 26px; background: rgba(255, 255, 255, 0.26); flex-shrink: 0; }
+    .t1-motto { font-family: 'Dancing Script', cursive; font-size: 20px; font-weight: 700; color: #ffffff; white-space: nowrap; }
+
+    .t1-user-chip {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.26);
+      padding: 6px 14px; border-radius: 20px;
+      font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 800; text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    /* Tier 2: Module Pill Navigation */
+    .tier2-bar {
+      background: linear-gradient(90deg, #1b44b8 0%, #2563eb 55%, #163b9e 100%);
+      color: #ffffff;
+      padding: 8px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      border-bottom: 3px solid var(--gold);
+    }
+    .nav-pills { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
     .nav-pill {
-      background: rgba(255, 255, 255, 0.12);
-      color: #e2e8f0;
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      padding: 6px 11px;
+      background: rgba(11, 31, 102, 0.35);
+      color: #eff6ff;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      padding: 6px 13px;
       border-radius: 7px;
       font-family: 'Montserrat', sans-serif;
       font-size: 10.5px;
@@ -161,51 +201,122 @@
       text-transform: uppercase;
       cursor: pointer;
       white-space: nowrap;
+      transition: 0.15s;
     }
-    .nav-pill:hover { background: rgba(255, 255, 255, 0.22); }
-    .nav-pill.active { background: var(--gold); color: var(--blue-deep); border-color: var(--gold); }
+    .nav-pill:hover { background: rgba(255, 255, 255, 0.2); }
+    .nav-pill.active {
+      background: #ffffff;
+      color: var(--blue-deep);
+      border-color: #ffffff;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
+    }
 
-    .tb-right { display: flex; align-items: center; gap: 8px; }
+    .t2-right { display: flex; align-items: center; gap: 8px; }
     .role-pill {
-      background: rgba(16, 185, 129, 0.2); border: 1px solid var(--emerald); color: #a7f3d0;
-      padding: 5px 10px; border-radius: 16px; font-family: 'Montserrat', sans-serif; font-size: 10px; font-weight: 800; text-transform: uppercase;
+      background: rgba(11, 31, 102, 0.45); border: 1px solid rgba(255, 255, 255, 0.32); color: #ffffff;
+      padding: 5px 12px; border-radius: 7px; font-family: 'Montserrat', sans-serif; font-size: 10px; font-weight: 800; text-transform: uppercase;
+      white-space: nowrap;
     }
     .btn-logout {
-      background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.35);
-      padding: 6px 11px; border-radius: 7px; font-family: 'Montserrat', sans-serif; font-size: 10px; font-weight: 800; text-transform: uppercase; cursor: pointer;
+      background: rgba(255, 255, 255, 0.14); color: #fff; border: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 6px 12px; border-radius: 7px; font-family: 'Montserrat', sans-serif; font-size: 10px; font-weight: 800; text-transform: uppercase; cursor: pointer;
     }
     .btn-logout:hover { background: var(--danger); border-color: var(--danger); }
 
-    /* DASHBOARD CARDS */
-    .dash-body { max-width: 1200px; width: 100%; margin: 0 auto; padding: 24px 18px 40px; }
-    .sec-head { font-family: 'Montserrat', sans-serif; font-size: 13px; font-weight: 900; color: var(--blue); text-transform: uppercase; margin: 8px 0 14px; padding-left: 11px; border-left: 4px solid var(--emerald); }
-    .mod-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-bottom: 28px; }
-    .mod-card {
-      background: #fff; border: 1.5px solid var(--border); border-top: 4px solid var(--blue);
-      border-radius: 14px; padding: 18px; color: var(--text); display: flex; flex-direction: column; gap: 8px;
-      box-shadow: 0 4px 14px rgba(20, 54, 158, 0.06); transition: 0.2s; cursor: pointer; text-align: left;
+    /* DASHBOARD CARDS (HORIZONTAL ICON-LEFT LAYOUT) */
+    .dash-body { max-width: 1320px; width: 100%; margin: 0 auto; padding: 22px 22px 34px; flex: 1; }
+    .sec-head {
+      display: flex; align-items: center; gap: 8px;
+      font-family: 'Montserrat', sans-serif; font-size: 13px; font-weight: 900; color: var(--blue-deep);
+      text-transform: uppercase; letter-spacing: 0.5px; margin: 4px 0 14px;
+      padding-left: 10px; border-left: 4px solid var(--emerald);
     }
-    .mod-card:hover { transform: translateY(-3px); border-color: var(--emerald); }
-    .mod-card.soon { opacity: 0.6; border-top-color: #94a3b8; cursor: default; pointer-events: none; }
-    .mod-icon { font-size: 28px; }
-    .mod-name { font-family: 'Montserrat', sans-serif; font-size: 14.5px; font-weight: 900; color: var(--blue); }
-    .mod-desc { font-size: 12px; color: var(--muted); font-weight: 600; line-height: 1.45; }
-    .mod-tag { margin-top: auto; padding-top: 6px; font-family: 'Montserrat', sans-serif; font-size: 10.5px; font-weight: 800; color: var(--emerald-dark); text-transform: uppercase; }
-    .mod-card.soon .mod-tag { color: #64748b; }
+    .mod-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .mod-card {
+      background: #ffffff;
+      border: 1.5px solid #dce6f5;
+      border-radius: 14px;
+      padding: 16px 16px 14px;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 8px 20px rgba(20, 54, 158, 0.07);
+      transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s;
+      cursor: pointer;
+      text-align: left;
+      position: relative;
+      overflow: hidden;
+    }
+    .mod-card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 4px;
+      background: var(--card-accent, var(--blue-mid));
+    }
+    .mod-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 14px 28px rgba(20, 54, 158, 0.14);
+      border-color: #93c5fd;
+    }
+    .mod-card.soon { opacity: 0.92; cursor: default; pointer-events: none; }
+
+    .mod-top { display: flex; align-items: flex-start; gap: 13px; }
+    .mod-icon-box {
+      width: 52px; height: 52px; border-radius: 13px;
+      background: var(--card-tint, var(--blue-soft));
+      border: 1px solid rgba(20, 54, 158, 0.12);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 26px; flex-shrink: 0;
+    }
+    .mod-name { font-family: 'Montserrat', sans-serif; font-size: 13.5px; font-weight: 900; color: var(--blue-deep); line-height: 1.25; }
+    .mod-desc { font-size: 11.5px; color: var(--muted); font-weight: 600; line-height: 1.4; margin-top: 4px; }
+
+    .mod-action-btn {
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      text-align: center;
+      background: linear-gradient(135deg, var(--blue-mid) 0%, var(--blue) 100%);
+      color: #ffffff;
+    }
+    .mod-card.soon .mod-action-btn {
+      background: #e2e8f0;
+      color: #475569;
+    }
 
     /* FULL-BLEED ZERO-MARGIN VIEWER */
-    #moduleViewer {
-      display: none;
-      width: 100%;
-      flex: 1;
-      background: #ffffff;
+    #moduleViewer { display: none; width: 100%; flex: 1; background: #ffffff; }
+    #moduleFrame { width: 100%; height: calc(100vh - 96px); border: none; display: block; }
+
+    /* Footer */
+    .erp-footer {
+      margin-top: auto;
+      background: linear-gradient(90deg, #091a54 0%, #14369e 55%, #0b1f66 100%);
+      color: #dbeafe;
+      padding: 11px 22px;
+      border-top: 3px solid var(--gold);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 700;
     }
-    #moduleFrame {
-      width: 100%;
-      height: calc(100vh - 48px);
-      border: none;
-      display: block;
-    }
+    .erp-footer .motto { font-family: 'Dancing Script', cursive; font-size: 18px; color: #ffffff; }
 
     @media (max-width: 1020px), (hover: none) and (pointer: coarse) {
       #loginScreen { grid-template-columns: 1fr !important; }
@@ -219,8 +330,12 @@
       .brand-foot { display: none; }
       .auth-panel { padding: 44px 14px 32px; }
       .auth-card { padding: 42px 18px 24px; }
+      .t1-divider, .t1-motto { display: none; }
+      .tier1-bar, .tier2-bar { padding: 8px 12px; }
+      .t1-title { font-size: 14px; }
       .nav-pills { overflow-x: auto; max-width: 100%; padding-bottom: 2px; }
-      #moduleFrame { height: calc(100vh - 82px); }
+      .dash-body { padding: 14px 12px 24px; }
+      #moduleFrame { height: calc(100vh - 130px); }
     }
   </style>
 </head>
@@ -325,30 +440,48 @@
     </div>
   </div>
 
-  <!-- ==================== ERP WORKSPACE ==================== -->
+  <!-- ==================== DUAL-TIER ERP WORKSPACE ==================== -->
   <div id="dashScreen">
-    <div class="topbar">
-      <div class="tb-left">
-        <span class="tb-brand">The Globe ERP</span>
-        <div class="nav-pills" id="topNavPills"></div>
+    <div class="sticky-header">
+      <div class="tier1-bar">
+        <div class="t1-left">
+          <div class="t1-logo">G</div>
+          <div>
+            <div class="t1-title">The Globe</div>
+            <div class="t1-sub">School & Junior College</div>
+          </div>
+          <div class="t1-divider"></div>
+          <div class="t1-motto">Educate • Empower • Excel</div>
+        </div>
+        <div class="t1-user-chip" id="userChip">👤 USER</div>
       </div>
-      <div class="tb-right">
-        <span class="role-pill" id="userBadge">USER</span>
-        <button type="button" class="btn-logout" onclick="doLogout()">Logout</button>
+
+      <div class="tier2-bar">
+        <div class="nav-pills" id="topNavPills"></div>
+        <div class="t2-right">
+          <span class="role-pill" id="userBadge">ROLE</span>
+          <button type="button" class="btn-logout" onclick="doLogout()">↪ Logout</button>
+        </div>
       </div>
     </div>
 
     <div class="dash-body" id="dashHome">
-      <div class="sec-head">Active Modules (Ready to Use)</div>
+      <div class="sec-head">⚡ Active Modules (Ready to Use)</div>
       <div class="mod-grid" id="activeModules"></div>
 
-      <div class="sec-head" id="upcomingTitle">Upcoming Modules (Next Phase)</div>
+      <div class="sec-head" id="upcomingTitle">🗓️ Upcoming Modules (Next Phase)</div>
       <div class="mod-grid" id="upcomingModules"></div>
     </div>
 
     <div id="moduleViewer">
       <iframe id="moduleFrame" allow="camera; geolocation; microphone"></iframe>
     </div>
+
+    <footer class="erp-footer">
+      <span>🌐 The Globe School & Junior College</span>
+      <span>📍 Visakhapatnam, Andhra Pradesh</span>
+      <span class="motto">Building a Better Tomorrow...</span>
+    </footer>
   </div>
 
   <script>
@@ -358,16 +491,16 @@
     var currentFile = "";
 
     var ALL_MODULES = [
-      { id: "staff_reg", icon: "📝", short: "Staff Form", name: "Employee Registration Form", desc: "Add new Teaching, Non-Teaching, Hostel & Bus staff with photo.", file: "globe_staff_form.html", roles: ["MANAGEMENT", "PRINCIPAL", "ACCOUNTANT", "ADMIN"], live: true },
-      { id: "staff_dir", icon: "🪪", short: "Directory", name: "Staff Directory & ID Cards", desc: "View all staff, edit salaries/status, print PVC ID cards & export Excel.", file: "globe_staff_directory.html", roles: ["MANAGEMENT", "PRINCIPAL", "ACCOUNTANT", "ADMIN"], live: true },
-      { id: "staff_pay", icon: "💰", short: "Payroll", name: "Staff Attendance & Payroll", desc: "Daily staff attendance, Month/Overall reports, LOP & printable payslips.", file: "globe_staff_attendance_payroll.html", roles: ["MANAGEMENT", "PRINCIPAL", "ACCOUNTANT", "ADMIN"], live: true },
-      { id: "self_att", icon: "📸", short: "GPS Selfie", name: "Self GPS & Face Attendance", desc: "Mark your daily Punch-In & Punch-Out with campus GPS and live selfie.", file: "globe_staff_self_attendance.html", roles: ["MANAGEMENT", "PRINCIPAL", "ACCOUNTANT", "WARDEN", "TRANSPORT", "TEACHER", "STAFF"], live: true },
-      { id: "stu_adm", icon: "🎓", short: "Admissions", name: "Student Admission & ID Cards", desc: "LKG-10th & Inter (MPC/BiPC/CEC/MEC) admission, photo, Bus & Hostel.", file: "#", roles: ["MANAGEMENT", "PRINCIPAL", "ACCOUNTANT", "ADMIN"], live: false },
-      { id: "stu_fee", icon: "🧾", short: "Fees", name: "Fee Collection & Defaulters", desc: "Tuition, Bus & Hostel fee receipts, pending dues & WhatsApp reminders.", file: "#", roles: ["MANAGEMENT", "ACCOUNTANT", "ADMIN"], live: false },
-      { id: "stu_att", icon: "📅", short: "Stu Att", name: "Student Daily Attendance", desc: "Class-wise daily attendance marking with parent WhatsApp alerts.", file: "#", roles: ["MANAGEMENT", "PRINCIPAL", "TEACHER"], live: false },
-      { id: "exp_book", icon: "📊", short: "Expenses", name: "Daily Expenditure & Day Book", desc: "School, College, Bus diesel & Hostel mess expenses vs Fee income.", file: "#", roles: ["MANAGEMENT", "ACCOUNTANT"], live: false },
-      { id: "hostel_mod", icon: "🏠", short: "Hostel", name: "Boys & Girls Hostel Manager", desc: "3-floor room occupancy, warden roll-call & student outing gate-pass.", file: "#", roles: ["MANAGEMENT", "PRINCIPAL", "WARDEN"], live: false },
-      { id: "bus_mod", icon: "🚌", short: "Buses", name: "8 School Buses & Transport", desc: "Bus routes, driver details, diesel log, Insurance & FC expiry alerts.", file: "#", roles: ["MANAGEMENT", "TRANSPORT"], live: false }
+      { id: "staff_reg", icon: "📝", short: "Staff Form", accent: "#2563eb", tint: "#dbeafe", name: "Employee Registration Form", desc: "Add new Teaching, Non-Teaching, Hostel & Bus staff with photo.", file: "globe_staff_form.html", roles: ["MANAGEMENT", "PRINCIPAL", "ACCOUNTANT", "ADMIN"], live: true },
+      { id: "staff_dir", icon: "🪪", short: "Directory", accent: "#0284c7", tint: "#e0f2fe", name: "Staff Directory & ID Cards", desc: "View all staff, edit salaries/status, print PVC ID cards & export Excel.", file: "globe_staff_directory.html", roles: ["MANAGEMENT", "PRINCIPAL", "ACCOUNTANT", "ADMIN"], live: true },
+      { id: "staff_pay", icon: "💰", short: "Payroll", accent: "#f59e0b", tint: "#fef3c7", name: "Staff Attendance & Payroll", desc: "Daily staff attendance, Month/Overall reports, LOP & printable payslips.", file: "globe_staff_attendance_payroll.html", roles: ["MANAGEMENT", "PRINCIPAL", "ACCOUNTANT", "ADMIN"], live: true },
+      { id: "self_att", icon: "📸", short: "GPS Selfie", accent: "#0ea5e9", tint: "#e0f2fe", name: "Self GPS & Face Attendance", desc: "Mark your daily Punch-In & Punch-Out with campus GPS and live selfie.", file: "globe_staff_self_attendance.html", roles: ["MANAGEMENT", "PRINCIPAL", "ACCOUNTANT", "WARDEN", "TRANSPORT", "TEACHER", "STAFF"], live: true },
+      { id: "stu_adm", icon: "🎓", short: "Admissions", accent: "#1d4ed8", tint: "#dbeafe", name: "Student Admission & ID Cards", desc: "LKG–10th & Inter (MPC/BiPC/CEC/MEC) admission, photo, Bus & Hostel.", file: "#", roles: ["MANAGEMENT", "PRINCIPAL", "ACCOUNTANT", "ADMIN"], live: false },
+      { id: "stu_fee", icon: "🧾", short: "Fees", accent: "#10b981", tint: "#d1fae5", name: "Fee Collection & Defaulters", desc: "Tuition, Bus & Hostel fee receipts, pending dues & WhatsApp reminders.", file: "#", roles: ["MANAGEMENT", "ACCOUNTANT", "ADMIN"], live: false },
+      { id: "stu_att", icon: "📅", short: "Stu Att", accent: "#3b82f6", tint: "#eff6ff", name: "Student Daily Attendance", desc: "Class-wise daily attendance marking with parent WhatsApp alerts.", file: "#", roles: ["MANAGEMENT", "PRINCIPAL", "TEACHER"], live: false },
+      { id: "exp_book", icon: "📊", short: "Expenses", accent: "#9333ea", tint: "#f3e8ff", name: "Daily Expenditure & Day Book", desc: "School, College, Bus diesel & Hostel mess expenses vs Fee income.", file: "#", roles: ["MANAGEMENT", "ACCOUNTANT"], live: false },
+      { id: "hostel_mod", icon: "🏠", short: "Hostel", accent: "#ea580c", tint: "#ffedd5", name: "Boys & Girls Hostel Manager", desc: "3-floor room occupancy, warden roll-call & student outing gate-pass.", file: "#", roles: ["MANAGEMENT", "PRINCIPAL", "WARDEN"], live: false },
+      { id: "bus_mod", icon: "🚌", short: "Buses", accent: "#eab308", tint: "#fef9c3", name: "8 School Buses & Transport", desc: "Bus routes, driver details, diesel log, Insurance & FC expiry alerts.", file: "#", roles: ["MANAGEMENT", "TRANSPORT"], live: false }
     ];
 
     function toggleVis(id, btn) {
@@ -449,7 +582,8 @@
       currentUser = user;
       document.getElementById("loginScreen").style.display = "none";
       document.getElementById("dashScreen").style.display = "flex";
-      document.getElementById("userBadge").innerText = user.name + " (" + user.role + ")";
+      document.getElementById("userChip").innerText = "👤 " + user.name;
+      document.getElementById("userBadge").innerText = user.role;
 
       var navHtml = '<button type="button" class="nav-pill active" id="pill_HOME" onclick="closeModule()">🏠 Home</button>';
       var activeHtml = "", soonHtml = "";
@@ -460,19 +594,21 @@
         if (m.live) {
           navHtml += '<button type="button" class="nav-pill" id="pill_' + m.id + '" onclick="openModule(\'' + m.file + '\',\'' + m.id + '\')">' + m.icon + ' ' + m.short + '</button>';
           activeHtml +=
-            '<button type="button" class="mod-card" onclick="openModule(\'' + m.file + '\',\'' + m.id + '\')">' +
-              '<div class="mod-icon">' + m.icon + '</div>' +
-              '<div class="mod-name">' + m.name + '</div>' +
-              '<div class="mod-desc">' + m.desc + '</div>' +
-              '<div class="mod-tag">● Open Module ➔</div>' +
+            '<button type="button" class="mod-card" style="--card-accent:' + m.accent + ';--card-tint:' + m.tint + ';" onclick="openModule(\'' + m.file + '\',\'' + m.id + '\')">' +
+              '<div class="mod-top">' +
+                '<div class="mod-icon-box">' + m.icon + '</div>' +
+                '<div><div class="mod-name">' + m.name + '</div><div class="mod-desc">' + m.desc + '</div></div>' +
+              '</div>' +
+              '<div class="mod-action-btn">→ Open Module</div>' +
             '</button>';
         } else {
           soonHtml +=
-            '<div class="mod-card soon">' +
-              '<div class="mod-icon">' + m.icon + '</div>' +
-              '<div class="mod-name">' + m.name + '</div>' +
-              '<div class="mod-desc">' + m.desc + '</div>' +
-              '<div class="mod-tag">⏳ Coming Next</div>' +
+            '<div class="mod-card soon" style="--card-accent:' + m.accent + ';--card-tint:' + m.tint + ';">' +
+              '<div class="mod-top">' +
+                '<div class="mod-icon-box">' + m.icon + '</div>' +
+                '<div><div class="mod-name">' + m.name + '</div><div class="mod-desc">' + m.desc + '</div></div>' +
+              '</div>' +
+              '<div class="mod-action-btn">→ Coming Next</div>' +
             '</div>';
         }
       }
@@ -480,7 +616,7 @@
       document.getElementById("topNavPills").innerHTML = navHtml;
       document.getElementById("activeModules").innerHTML = activeHtml;
       document.getElementById("upcomingModules").innerHTML = soonHtml;
-      document.getElementById("upcomingTitle").style.display = soonHtml ? "block" : "none";
+      document.getElementById("upcomingTitle").style.display = soonHtml ? "flex" : "none";
       closeModule();
     }
 
