@@ -326,6 +326,12 @@
       return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
     }
 
+    function cleanPunchTime(val) {
+      var s = String(val || "").trim();
+      if (!s || s.indexOf("1899-") === 0 || s.indexOf("1899/") === 0) return "MARKED";
+      return s;
+    }
+
     function cacheTodayState(empId) {
       try {
         sessionStorage.setItem("globeAtt_" + (empId || "") + "_" + todayKey(), JSON.stringify(todayPunchState));
@@ -340,8 +346,8 @@
           todayPunchState = {
             hasIn: !!parsed.hasIn,
             hasOut: !!parsed.hasOut,
-            inTime: parsed.inTime || "",
-            outTime: parsed.outTime || "",
+            inTime: cleanPunchTime(parsed.inTime || ""),
+            outTime: cleanPunchTime(parsed.outTime || ""),
             logs: Array.isArray(parsed.logs) ? parsed.logs : []
           };
         } else {
@@ -380,17 +386,24 @@
     function applyLogsToState(logs) {
       var list = Array.isArray(logs) ? logs : [];
       var hasIn = false, hasOut = false, inTime = "", outTime = "";
+      var cleaned = [];
       for (var i = 0; i < list.length; i++) {
         var t = String(list[i].PunchType || "").toUpperCase();
-        if (t === "PUNCH IN") { hasIn = true; inTime = list[i].PunchTime || inTime; }
-        if (t === "PUNCH OUT") { hasOut = true; outTime = list[i].PunchTime || outTime; }
+        var pt = cleanPunchTime(list[i].PunchTime || "");
+        cleaned.push({
+          PunchType: t,
+          PunchTime: pt,
+          DistanceMeters: list[i].DistanceMeters
+        });
+        if (t === "PUNCH IN") { hasIn = true; inTime = pt; }
+        if (t === "PUNCH OUT") { hasOut = true; outTime = pt; }
       }
       todayPunchState = {
         hasIn: hasIn || todayPunchState.hasIn,
         hasOut: hasOut || todayPunchState.hasOut,
-        inTime: inTime || todayPunchState.inTime,
-        outTime: outTime || todayPunchState.outTime,
-        logs: list.length ? list : todayPunchState.logs
+        inTime: (inTime && inTime !== "MARKED") ? inTime : (todayPunchState.inTime || inTime),
+        outTime: (outTime && outTime !== "MARKED") ? outTime : (todayPunchState.outTime || outTime),
+        logs: cleaned.length ? cleaned : todayPunchState.logs
       };
     }
 
@@ -402,12 +415,12 @@
       var list = todayPunchState.logs || [];
       if (list.length) {
         el.innerHTML = list.map(function (l) {
-          return '<div class="log-item"><span>' + l.PunchType + '</span><span style="color:var(--success);">' + l.PunchTime + ' (' + (l.DistanceMeters || 0) + 'm)</span></div>';
+          return '<div class="log-item"><span>' + l.PunchType + '</span><span style="color:var(--success);">' + cleanPunchTime(l.PunchTime) + ' (' + (l.DistanceMeters || 0) + 'm)</span></div>';
         }).join("");
       } else {
         var parts = [];
-        if (todayPunchState.hasIn) parts.push('<div class="log-item"><span>PUNCH IN</span><span style="color:var(--success);">' + (todayPunchState.inTime || "MARKED") + '</span></div>');
-        if (todayPunchState.hasOut) parts.push('<div class="log-item"><span>PUNCH OUT</span><span style="color:var(--success);">' + (todayPunchState.outTime || "MARKED") + '</span></div>');
+        if (todayPunchState.hasIn) parts.push('<div class="log-item"><span>PUNCH IN</span><span style="color:var(--success);">' + cleanPunchTime(todayPunchState.inTime || "MARKED") + '</span></div>');
+        if (todayPunchState.hasOut) parts.push('<div class="log-item"><span>PUNCH OUT</span><span style="color:var(--success);">' + cleanPunchTime(todayPunchState.outTime || "MARKED") + '</span></div>');
         el.innerHTML = parts.length ? parts.join("") : "No punch recorded yet today.";
       }
       updatePunchButtons();
@@ -528,24 +541,24 @@
         function (pos) {
           curGPS.lat = pos.coords.latitude;
           curGPS.lng = pos.coords.longitude;
-          // Inside checkGPS() success callback
-    var acc = Math.round(pos.coords.accuracy || 0);
-    var maxRad = Number(campusCfg.radius || 50);
-    curGPS.dist = calcDist(curGPS.lat, curGPS.lng, Number(campusCfg.lat), Number(campusCfg.lng));
-    var accurateEnough = acc > 0 && acc <= 60;
-    curGPS.inside = accurateEnough && (curGPS.dist <= maxRad);
+          var acc = Math.round(pos.coords.accuracy || 0);
+          var maxRad = Number(campusCfg.radius || 50);
 
-    if (curGPS.inside) {
-      box.className = "status-box st-ok";
-      box.innerText = "✅ Inside Campus (" + curGPS.dist + "m / Max " + maxRad + "m • ±" + acc + "m). Ready to Punch!";
-    } else if (!accurateEnough) {
-      box.className = "status-box st-warn";
-      box.innerText = "⚠️ Weak GPS (±" + acc + "m). Need ±60m or better inside " + maxRad + "m.";
-    } else {
-      box.className = "status-box st-err";
-      box.innerText = "❌ Outside Campus! " + curGPS.dist + "m away (Max: " + maxRad + "m • ±" + acc + "m).";
-    }
-    updatePunchButtons();
+          curGPS.dist = calcDist(curGPS.lat, curGPS.lng, Number(campusCfg.lat), Number(campusCfg.lng));
+          var accurateEnough = acc > 0 && acc <= 60;
+          curGPS.inside = accurateEnough && (curGPS.dist <= maxRad);
+
+          if (curGPS.inside) {
+            box.className = "status-box st-ok";
+            box.innerText = "✅ Inside Campus (" + curGPS.dist + "m / Max " + maxRad + "m • ±" + acc + "m). Ready to Punch!";
+          } else if (!accurateEnough) {
+            box.className = "status-box st-warn";
+            box.innerText = "⚠️ Weak GPS (±" + acc + "m). Need ±60m or better inside " + maxRad + "m.";
+          } else {
+            box.className = "status-box st-err";
+            box.innerText = "❌ Outside Campus! " + curGPS.dist + "m away (Max: " + maxRad + "m • GPS ±" + acc + "m). Move to open area & Refresh.";
+          }
+          updatePunchButtons();
         },
         function () {
           curGPS.inside = false;
@@ -567,32 +580,29 @@
       stopCamera();
       hint.innerText = "Starting front camera...";
 
-      navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: "user" } },
-        audio: false
-      })
-      .then(function (stream) {
-        videoStream = stream;
-        video.srcObject = stream;
-        video.setAttribute("playsinline", "");
-        video.muted = true;
-        video.style.display = "block";
-        document.getElementById("capturedImg").style.display = "none";
-        document.getElementById("faceGuide").style.display = "block";
-
-        var p = video.play();
-        if (p && typeof p.catch === "function") {
-          p.catch(function () {
-            hint.innerText = "Tap video once to start preview";
-            video.onclick = function () { video.play(); };
-          });
-        }
-        hint.innerText = "Align your face inside the circle";
-      })
-      .catch(function (err) {
-        hint.innerText = "Camera error: " + (err && err.name ? err.name : "Permission denied");
-      });
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "user" }, width: { ideal: 480 }, height: { ideal: 640 } }, audio: false })
+        .then(function (stream) {
+          videoStream = stream;
+          video.srcObject = stream;
+          video.setAttribute("playsinline", "");
+          video.muted = true;
+          video.style.display = "block";
+          document.getElementById("capturedImg").style.display = "none";
+          document.getElementById("faceGuide").style.display = "block";
+          var p = video.play();
+          if (p && typeof p.catch === "function") {
+            p.catch(function () {
+              hint.innerText = "Tap video once to start preview";
+              video.onclick = function () { video.play(); };
+            });
+          }
+          hint.innerText = "Align your face inside the circle";
+        })
+        .catch(function (err) {
+          hint.innerText = "Camera error: " + (err && err.name ? err.name : "Permission denied");
+        });
     }
+
     function stopCamera() {
       if (videoStream) {
         videoStream.getTracks().forEach(function (t) { t.stop(); });
@@ -615,13 +625,13 @@
       ctx.setTransform(1, 0, 0, 1, 0, 0);
 
       ctx.fillStyle = "rgba(11, 31, 102, 0.88)";
-      ctx.fillRect(0, canvas.height - 92, canvas.width, 92);
+      ctx.fillRect(0, canvas.height - 108, canvas.width, 108);
       ctx.fillStyle = "#facc15";
       ctx.font = "bold 16px sans-serif";
-      ctx.fillText((curEmp.empId || "") + " - " + String(curEmp.fullName || "").slice(0, 24), 14, canvas.height - 56);
+      ctx.fillText((curEmp.empId || "") + " - " + String(curEmp.fullName || "").slice(0, 24), 14, canvas.height - 68);
       ctx.fillStyle = "#ffffff";
       ctx.font = "bold 14px sans-serif";
-      ctx.fillText(new Date().toLocaleString("en-IN") + " | Dist: " + curGPS.dist + "m", 14, canvas.height - 24);
+      ctx.fillText(new Date().toLocaleString("en-IN") + " | Dist: " + curGPS.dist + "m", 14, canvas.height - 32);
 
       var dataUrl = canvas.toDataURL("image/jpeg", 0.8);
       capturedBase64 = dataUrl.split(",")[1];
@@ -656,14 +666,14 @@
       bIn.disabled = !gpsAndSelfieOk || todayPunchState.hasIn;
       bOut.disabled = !gpsAndSelfieOk || !todayPunchState.hasIn || todayPunchState.hasOut;
 
-      bIn.innerText = todayPunchState.hasIn ? "✓ Punched In (" + (todayPunchState.inTime || "Done") + ")" : "✅ Punch In";
-      bOut.innerText = todayPunchState.hasOut ? "✓ Punched Out (" + (todayPunchState.outTime || "Done") + ")" : "🚪 Punch Out";
+      bIn.innerText = todayPunchState.hasIn ? "✓ Punched In (" + cleanPunchTime(todayPunchState.inTime || "Done") + ")" : "✅ Punch In";
+      bOut.innerText = todayPunchState.hasOut ? "✓ Punched Out (" + cleanPunchTime(todayPunchState.outTime || "Done") + ")" : "🚪 Punch Out";
     }
 
     function submitPunch(punchType) {
       if (punchType === "PUNCH IN" && todayPunchState.hasIn) return showToast("⚠️ Punch In already marked today!");
       if (punchType === "PUNCH OUT" && (!todayPunchState.hasIn || todayPunchState.hasOut)) return showToast("⚠️ Punch Out not available!");
-      if (!curGPS.inside) return showToast("❌ You must be within 50m of campus!");
+      if (!curGPS.inside) return showToast("❌ You must be within 50m with ±60m GPS accuracy!");
       if (!capturedBase64) return showToast("⚠️ Capture live selfie first!");
 
       var bIn = document.getElementById("btnPunchIn");
@@ -690,7 +700,7 @@
       .then(function (r) { return r.json(); })
       .then(function (res) {
         if (res && res.ok) {
-          var pTime = res.punchTime || new Date().toLocaleTimeString("en-IN");
+          var pTime = cleanPunchTime(res.punchTime || new Date().toLocaleTimeString("en-IN"));
           var distVal = res.distance != null ? res.distance : curGPS.dist;
           if (punchType === "PUNCH IN") {
             todayPunchState.hasIn = true;
@@ -704,7 +714,14 @@
           cacheTodayState(curEmp.empId);
           renderTodayLogs(todayPunchState.logs);
           showToast("✅ " + punchType + " Marked at " + pTime + "!");
-          retakeSelfie();
+
+          stopCamera();
+          capturedBase64 = "";
+          document.getElementById("camVideo").style.display = "none";
+          document.getElementById("faceGuide").style.display = "none";
+          document.getElementById("capBtn").style.display = "none";
+          document.getElementById("retakeBtn").style.display = "none";
+          document.getElementById("camHint").innerText = "✅ Punch Saved • Camera Off";
         } else {
           showToast("❌ " + ((res && res.error) || "Failed"));
           updatePunchButtons();
@@ -717,14 +734,11 @@
     }
 
     function logoutEmp() {
-      // Inside submitPunch() res.ok branch (replace retakeSelfie();)
-    stopCamera();
-    capturedBase64 = "";
-    document.getElementById("camVideo").style.display = "none";
-    document.getElementById("faceGuide").style.display = "none";
-    document.getElementById("capBtn").style.display = "none";
-    document.getElementById("retakeBtn").style.display = "none";
-    document.getElementById("camHint").innerText = "✅ Punch Saved • Camera Off";
+      stopCamera();
+      curEmp = null;
+      capturedBase64 = "";
+      document.getElementById("attSection").style.display = "none";
+      document.getElementById("loginWrap").style.display = "block";
     }
 
     function openCampusModal() { document.getElementById("campusModal").style.display = "flex"; }
