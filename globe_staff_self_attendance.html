@@ -141,7 +141,7 @@
       border-radius: 50%; pointer-events: none;
     }
     .cam-overlay-txt {
-      position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
+      position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
       background: rgba(11, 31, 102, 0.88); color: var(--gold); padding: 5px 12px;
       border-radius: 20px; font-family: 'Montserrat', sans-serif; font-size: 10.5px; font-weight: 800; white-space: nowrap;
     }
@@ -362,6 +362,21 @@
       return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
     }
 
+    function applyCampusConfig(cfg) {
+      if (!cfg) return;
+      var lat = Number(cfg.lat);
+      var lng = Number(cfg.lng);
+      var rad = Number(cfg.radius);
+      if (!isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0) {
+        campusCfg.lat = lat;
+        campusCfg.lng = lng;
+      }
+      if (!isNaN(rad) && rad > 0) {
+        campusCfg.radius = rad;
+      }
+      if (cfg.campusName) campusCfg.campusName = cfg.campusName;
+    }
+
     function applyLogsToState(logs) {
       var list = Array.isArray(logs) ? logs : [];
       var hasIn = false, hasOut = false, inTime = "", outTime = "";
@@ -400,14 +415,7 @@
 
     function activateEmployeeSession(emp, logs, cfg, isPortalSession) {
       curEmp = emp;
-      if (cfg && cfg.lat !== "" && cfg.lng !== "" && cfg.lat != null && cfg.lng != null) {
-        campusCfg = {
-          lat: Number(cfg.lat),
-          lng: Number(cfg.lng),
-          radius: Number(cfg.radius || 50),
-          campusName: cfg.campusName || campusCfg.campusName
-        };
-      }
+      applyCampusConfig(cfg);
       loadCachedTodayState(emp.empId);
       document.getElementById("eName").innerText = emp.fullName || emp.name || "Employee";
       document.getElementById("eSub").innerText = (emp.empId || emp.id || "-") + " • " + (emp.wing || "GLOBE") + " • " + (emp.designation || emp.role || "STAFF");
@@ -453,7 +461,7 @@
         .then(function (r) { return r.json(); })
         .then(function (res) {
           if (res && res.ok) {
-            if (res.config && res.config.lat !== "" && res.config.lng !== "") campusCfg = res.config;
+            if (res.config) applyCampusConfig(res.config);
             if (res.todayLogs && res.todayLogs.length) renderTodayLogs(res.todayLogs);
             checkGPS();
           }
@@ -585,14 +593,14 @@
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
 
-      ctx.fillStyle = "rgba(11, 31, 102, 0.86)";
-      ctx.fillRect(0, canvas.height - 76, canvas.width, 76);
+      ctx.fillStyle = "rgba(11, 31, 102, 0.88)";
+      ctx.fillRect(0, canvas.height - 92, canvas.width, 92);
       ctx.fillStyle = "#facc15";
       ctx.font = "bold 16px sans-serif";
-      ctx.fillText((curEmp.empId || "") + " - " + String(curEmp.fullName || "").slice(0, 24), 14, canvas.height - 46);
+      ctx.fillText((curEmp.empId || "") + " - " + String(curEmp.fullName || "").slice(0, 24), 14, canvas.height - 56);
       ctx.fillStyle = "#ffffff";
       ctx.font = "bold 14px sans-serif";
-      ctx.fillText(new Date().toLocaleString("en-IN") + " | Dist: " + curGPS.dist + "m", 14, canvas.height - 18);
+      ctx.fillText(new Date().toLocaleString("en-IN") + " | Dist: " + curGPS.dist + "m", 14, canvas.height - 24);
 
       var dataUrl = canvas.toDataURL("image/jpeg", 0.8);
       capturedBase64 = dataUrl.split(",")[1];
@@ -723,9 +731,9 @@
           .then(function (r) { return r.json(); })
           .then(function (res) {
             if (res && res.ok) {
-              campusCfg = res.config || campusCfg;
+              applyCampusConfig(res.config);
               closeCampusModal();
-              showToast("✅ Campus GPS Locked! Radius: " + rad + "m");
+              showToast("✅ Campus GPS Locked! Radius: " + campusCfg.radius + "m");
               if (curEmp) checkGPS();
             } else {
               showToast("❌ " + ((res && res.error) || "Failed"));
