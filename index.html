@@ -622,16 +622,18 @@
 
     function openModule(file, modId) {
       currentFile = file;
+      document.querySelector(".sticky-header").style.display = "none";
+      document.querySelector(".erp-footer").style.display = "none";
       document.getElementById("dashHome").style.display = "none";
       document.getElementById("moduleViewer").style.display = "block";
+      document.getElementById("moduleFrame").style.height = "100vh";
       document.getElementById("moduleFrame").src = file;
-      document.querySelectorAll(".nav-pill").forEach(function (el) { el.classList.remove("active"); });
-      var p = document.getElementById("pill_" + modId);
-      if (p) p.classList.add("active");
     }
 
     function closeModule() {
       currentFile = "";
+      document.querySelector(".sticky-header").style.display = "";
+      document.querySelector(".erp-footer").style.display = "";
       document.getElementById("moduleViewer").style.display = "none";
       document.getElementById("moduleFrame").src = "";
       document.getElementById("dashHome").style.display = "block";
