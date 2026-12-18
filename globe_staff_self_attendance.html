@@ -103,7 +103,7 @@
 
     .status-box {
       border-radius: 10px; padding: 11px 14px; font-size: 12.5px; font-weight: 800;
-      margin-bottom: 12px; display: flex; align-items: center; gap: 8px; line-height: 1.35;
+      margin-bottom: 12px; display: flex; align-items: center; gap: 8px; line-height: 1.4;
     }
     .st-ok { background: var(--success-bg); color: var(--success); border: 1.5px solid #86efac; }
     .st-err { background: var(--danger-bg); color: var(--danger); border: 1.5px solid #fca5a5; }
@@ -169,7 +169,7 @@
   <div class="topbar">
     <div class="tb-brand">
       <h1>THE GLOBE SCHOOL & JUNIOR COLLEGE</h1>
-      <p>GPS Geofence (50m) & Live Selfie Attendance</p>
+      <p>GPS Geofence & Live Selfie Attendance</p>
     </div>
     <div class="tb-actions">
       <button type="button" class="btn btn-white" onclick="goPortalHome()">← Home</button>
@@ -225,7 +225,7 @@
           </div>
 
           <div>
-            <div class="sec-title">📍 Campus Geofence (50m) & Punch</div>
+            <div class="sec-title">📍 Campus Geofence & Punch</div>
             <div id="gpsBox" class="status-box st-warn">📍 Checking Campus GPS Location...</div>
             <button type="button" class="btn btn-white btn-full" style="margin-bottom:14px;" onclick="checkGPS()">🔄 Refresh GPS Location</button>
 
@@ -256,7 +256,7 @@
       </div>
       <div class="field">
         <label>Allowed Radius (Meters)</label>
-        <input type="number" id="admRadius" class="inp" value="50">
+        <input type="number" id="admRadius" class="inp" value="150">
       </div>
       <button type="button" class="btn btn-blue btn-full" id="saveLocBtn" onclick="saveCurrentAsCampus()">📍 Lock My Current Location as Campus</button>
     </div>
@@ -267,8 +267,8 @@
   <script>
     var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx0ita_SccSbDP8W9B6DfAzNG6vuKZBUxCsh4YcYWfKXuXR3NTDecMpvuFnAxXbv1Hc/exec";
     var curEmp = null;
-    var campusCfg = { lat: 17.73717198, lng: 83.33795866, radius: 50, campusName: "GLOBE SCHOOL & JUNIOR COLLEGE" };
-    var curGPS = { lat: null, lng: null, dist: 0, inside: false };
+    var campusCfg = { lat: 17.73717198, lng: 83.33795866, radius: 150, campusName: "GLOBE SCHOOL & JUNIOR COLLEGE" };
+    var curGPS = { lat: null, lng: null, acc: 0, dist: 0, inside: false };
     var videoStream = null;
     var capturedBase64 = "";
     var todayPunchState = { hasIn: false, hasOut: false, inTime: "", outTime: "", logs: [] };
@@ -330,8 +330,12 @@
     }
 
     function calcDist(lat1, lon1, lat2, lon2) {
-      var R = 6371000, dLat = (lat2 - lat1) * Math.PI / 180, dLon = (lon2 - lon1) * Math.PI / 180;
-      var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      var R = 6371000;
+      var toRad = function (v) { return (Number(v) * Math.PI) / 180; };
+      var dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
+      var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
       return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
     }
 
@@ -341,6 +345,14 @@
       if (!isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0) { campusCfg.lat = lat; campusCfg.lng = lng; }
       if (!isNaN(rad) && rad > 0) campusCfg.radius = rad;
       if (cfg.campusName) campusCfg.campusName = cfg.campusName;
+      try { sessionStorage.setItem("globeCampusCfg", JSON.stringify(campusCfg)); } catch (e) {}
+    }
+
+    function loadCachedCampusConfig() {
+      try {
+        var raw = sessionStorage.getItem("globeCampusCfg");
+        if (raw) applyCampusConfig(JSON.parse(raw));
+      } catch (e) {}
     }
 
     function applyLogsToState(logs) {
@@ -396,6 +408,7 @@
     }
 
     function tryAutoPortalSession() {
+      loadCachedCampusConfig();
       try {
         var raw = sessionStorage.getItem("globeSession");
         if (!raw) { document.getElementById("loginWrap").style.display = "block"; return; }
@@ -448,18 +461,35 @@
       if (!navigator.geolocation) { box.className = "status-box st-err"; box.innerText = "❌ GPS not supported."; return; }
       navigator.geolocation.getCurrentPosition(
         function (pos) {
-          curGPS.lat = pos.coords.latitude; curGPS.lng = pos.coords.longitude;
+          curGPS.lat = pos.coords.latitude;
+          curGPS.lng = pos.coords.longitude;
           var acc = Math.round(pos.coords.accuracy || 0);
-          var maxRad = Number(campusCfg.radius || 50);
+          curGPS.acc = acc;
+          var maxRad = Number(campusCfg.radius || 150);
           curGPS.dist = calcDist(curGPS.lat, curGPS.lng, Number(campusCfg.lat), Number(campusCfg.lng));
-          var accurateEnough = acc > 0 && acc <= 60;
+
+          var accurateEnough = acc === 0 || acc <= 150;
           curGPS.inside = accurateEnough && (curGPS.dist <= maxRad);
-          if (curGPS.inside) { box.className = "status-box st-ok"; box.innerText = "✅ Inside Campus (" + curGPS.dist + "m / Max " + maxRad + "m • ±" + acc + "m). Ready!"; }
-          else if (!accurateEnough) { box.className = "status-box st-warn"; box.innerText = "⚠️ Weak GPS (±" + acc + "m). Need ±60m or better."; }
-          else { box.className = "status-box st-err"; box.innerText = "❌ Outside Campus! " + curGPS.dist + "m away (Max " + maxRad + "m • ±" + acc + "m)."; }
+
+          var coordsInfo = " (" + curGPS.lat.toFixed(5) + ", " + curGPS.lng.toFixed(5) + ")";
+          if (curGPS.inside) {
+            box.className = "status-box st-ok";
+            box.innerText = "✅ Inside Campus: " + curGPS.dist + "m / Max " + maxRad + "m (±" + acc + "m)" + coordsInfo;
+          } else if (!accurateEnough) {
+            box.className = "status-box st-warn";
+            box.innerText = "⚠️ Weak GPS (±" + acc + "m). Need ±150m or better" + coordsInfo;
+          } else {
+            box.className = "status-box st-err";
+            box.innerText = "❌ Outside Campus: " + curGPS.dist + "m away (Max " + maxRad + "m • ±" + acc + "m)" + coordsInfo;
+          }
           updatePunchButtons();
         },
-        function () { curGPS.inside = false; box.className = "status-box st-err"; box.innerText = "❌ Location Denied / GPS Off."; updatePunchButtons(); },
+        function (err) {
+          curGPS.inside = false;
+          box.className = "status-box st-err";
+          box.innerText = "❌ Location Denied / GPS Off (" + (err && err.message ? err.message : "Error") + ").";
+          updatePunchButtons();
+        },
         { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
       );
     }
@@ -539,13 +569,25 @@
     function submitPunch(punchType) {
       if (punchType === "PUNCH IN" && todayPunchState.hasIn) return showToast("⚠️ Already Punched In!");
       if (punchType === "PUNCH OUT" && (!todayPunchState.hasIn || todayPunchState.hasOut)) return showToast("⚠️ Punch Out not available!");
-      if (!curGPS.inside) return showToast("❌ Need 50m & ±60m GPS!");
+      if (!curGPS.inside) return showToast("❌ Outside allowed campus radius!");
       if (!capturedBase64) return showToast("⚠️ Capture selfie first!");
       document.getElementById("btnPunchIn").disabled = true;
       document.getElementById("btnPunchOut").disabled = true;
       fetch(SCRIPT_URL, {
         method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, redirect: "follow",
-        body: JSON.stringify({ action: "selfPunch", empId: curEmp.empId, fullName: curEmp.fullName, wing: curEmp.wing, designation: curEmp.designation, punchType: punchType, lat: curGPS.lat, lng: curGPS.lng, selfieBase64: capturedBase64 })
+        body: JSON.stringify({
+          action: "selfPunch",
+          empId: curEmp.empId,
+          fullName: curEmp.fullName,
+          wing: curEmp.wing,
+          designation: curEmp.designation,
+          punchType: punchType,
+          lat: curGPS.lat,
+          lng: curGPS.lng,
+          accuracyMeters: curGPS.acc,
+          distanceMeters: curGPS.dist,
+          selfieBase64: capturedBase64
+        })
       })
       .then(function (r) { return r.json(); })
       .then(function (res) {
@@ -569,11 +611,14 @@
     }
 
     function logoutEmp() { stopCamera(); curEmp = null; capturedBase64 = ""; document.getElementById("attSection").style.display = "none"; document.getElementById("loginWrap").style.display = "block"; }
-    function openCampusModal() { document.getElementById("campusModal").style.display = "flex"; }
+    function openCampusModal() {
+      document.getElementById("admRadius").value = campusCfg.radius || 150;
+      document.getElementById("campusModal").style.display = "flex";
+    }
     function closeCampusModal() { document.getElementById("campusModal").style.display = "none"; }
 
     function saveCurrentAsCampus() {
-      var pass = document.getElementById("admPass").value, rad = Number(document.getElementById("admRadius").value) || 50;
+      var pass = document.getElementById("admPass").value, rad = Number(document.getElementById("admRadius").value) || 150;
       if (!pass) return showToast("⚠️ Enter Admin Password");
       var btn = document.getElementById("saveLocBtn"); btn.disabled = true;
       navigator.geolocation.getCurrentPosition(function (pos) {
