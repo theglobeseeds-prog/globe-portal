@@ -20,6 +20,8 @@
       --gold: #facc15;
       --gold-light: #fde047;
       --gold-soft: #fef9c3;
+      --amber: #b45309;
+      --amber-soft: #fffbeb;
       --bg: #ffffff;
       --surface: #f1f5fb;
       --text: #0f172a;
@@ -165,8 +167,8 @@
       max-height: calc(100vh - 265px);
       min-height: 320px;
     }
-    table { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 1180px; font-size: 12px; }
-    thead th {
+    table.dir-tbl { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 1180px; font-size: 12px; }
+    table.dir-tbl thead th {
       position: sticky;
       top: 0;
       z-index: 10;
@@ -183,35 +185,19 @@
       text-align: left;
       white-space: nowrap;
     }
-    tbody td { padding: 8px; border-bottom: 1px solid #e2e8f0; border-right: 1px solid #f1f5f9; vertical-align: middle; font-weight: 700; }
-    tbody tr:nth-child(even) td { background: #f8fafd; }
-    tbody tr:hover td { background: var(--blue-soft); }
+    table.dir-tbl tbody td { padding: 8px; border-bottom: 1px solid #e2e8f0; border-right: 1px solid #f1f5f9; vertical-align: middle; font-weight: 700; }
+    table.dir-tbl tbody tr:nth-child(even) td { background: #f8fafd; }
+    table.dir-tbl tbody tr:hover td { background: var(--blue-soft); }
 
     .avatar {
-      width: 42px;
-      height: 48px;
-      border-radius: 7px;
-      object-fit: cover;
-      border: 2px solid var(--gold);
-      background: var(--blue-soft);
-      display: block;
-      cursor: zoom-in;
-      transition: transform 0.15s;
+      width: 42px; height: 48px; border-radius: 7px; object-fit: cover; border: 2px solid var(--gold);
+      background: var(--blue-soft); display: block; cursor: zoom-in; transition: transform 0.15s;
     }
     .avatar:hover { transform: scale(1.1); box-shadow: 0 4px 12px rgba(20,54,158,0.28); }
     .avatar-fallback {
-      width: 42px;
-      height: 48px;
-      border-radius: 7px;
-      background: var(--blue);
-      color: var(--gold);
-      font-family: 'Montserrat', sans-serif;
-      font-size: 13px;
-      font-weight: 800;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border: 2px solid var(--gold);
+      width: 42px; height: 48px; border-radius: 7px; background: var(--blue); color: var(--gold);
+      font-family: 'Montserrat', sans-serif; font-size: 13px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center; border: 2px solid var(--gold);
     }
 
     .emp-id-txt { font-family: 'Montserrat', sans-serif; font-size: 11.5px; font-weight: 900; color: var(--blue); white-space: nowrap; }
@@ -230,43 +216,24 @@
 
     /* MODALS */
     .modal-overlay {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(11, 31, 102, 0.72);
-      backdrop-filter: blur(2px);
-      z-index: 500;
-      justify-content: center;
-      align-items: flex-start;
-      padding: 20px 14px;
-      overflow-y: auto;
+      display: none; position: fixed; inset: 0; background: rgba(11, 31, 102, 0.72);
+      backdrop-filter: blur(2px); z-index: 500; justify-content: center; align-items: flex-start;
+      padding: 18px 14px; overflow-y: auto;
     }
     .modal-box {
-      background: #fff;
-      width: 100%;
-      max-width: 860px;
-      border-radius: 14px;
-      border: 2px solid var(--blue);
-      overflow: hidden;
-      box-shadow: 0 20px 50px rgba(0,0,0,0.35);
-      margin: auto;
+      background: #fff; width: 100%; max-width: 900px; border-radius: 14px;
+      border: 2px solid var(--blue); overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.35); margin: auto;
     }
     .modal-box.sm { max-width: 560px; }
     .modal-head {
-      background: var(--blue);
-      color: #fff;
-      padding: 14px 20px;
-      border-bottom: 3px solid var(--gold);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
+      background: var(--blue); color: #fff; padding: 12px 20px; border-bottom: 3px solid var(--gold);
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
     }
-    .modal-head h3 { font-family: 'Montserrat', sans-serif; font-size: 14px; font-weight: 800; letter-spacing: 0.4px; text-transform: uppercase; }
+    .modal-head h3 { font-family: 'Montserrat', sans-serif; font-size: 13.5px; font-weight: 800; letter-spacing: 0.4px; text-transform: uppercase; }
     .modal-close { background: rgba(255,255,255,0.18); color: #fff; border: none; width: 30px; height: 30px; border-radius: 7px; font-size: 16px; font-weight: 800; cursor: pointer; }
     .modal-close:hover { background: var(--danger); }
-    .modal-body { padding: 18px 20px; }
-    .modal-foot { padding: 12px 20px; background: var(--surface); border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+    .modal-body { padding: 16px 18px; }
+    .modal-foot { padding: 11px 20px; background: var(--surface); border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 
     /* PHOTO LIGHTBOX ZOOM MODAL */
     #photoModal { align-items: center; z-index: 900; }
@@ -303,8 +270,6 @@
     .idc-sign-bar { margin-top: auto; width: 100%; display: flex; justify-content: space-between; align-items: flex-end; padding-top: 6px; }
     .idc-sign-box { font-size: 7.5px; font-weight: 800; color: var(--blue-deep); border-top: 1px solid var(--blue); padding-top: 2px; width: 90px; text-align: center; text-transform: uppercase; }
     .idc-bottom-bar { background: var(--blue-deep); color: var(--gold); font-family: 'Montserrat', sans-serif; font-size: 8.5px; font-weight: 800; text-align: center; padding: 5px 8px; letter-spacing: 0.6px; }
-
-    /* ID CARD BACK */
     .idc-back-body { flex: 1; padding: 10px 13px 8px; display: flex; flex-direction: column; gap: 6px; font-size: 9.5px; text-align: left; }
     .idc-row { border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; }
     .idc-row span { display: block; font-family: 'Montserrat', sans-serif; font-size: 7.5px; font-weight: 800; color: var(--muted); text-transform: uppercase; }
@@ -318,19 +283,85 @@
     .idc-inst-foot { margin-top: auto; text-align: center; font-size: 8.5px; color: var(--muted); font-weight: 700; line-height: 1.3; border-top: 1px dashed var(--border); padding-top: 5px; }
     .idc-inst-foot strong { color: var(--blue-deep); display: block; font-size: 9px; }
 
-    /* FULL A4 PROFILE STYLES */
-    .ps-header { background: linear-gradient(135deg, var(--blue) 0%, var(--blue-deep) 100%); color: #fff; padding: 14px 18px; border-bottom: 4px solid var(--gold); display: flex; justify-content: space-between; align-items: center; border-radius: 8px 8px 0 0; }
+    /* COLOR-CODED FULL A4 HR PROFILE (ZERO CLIPPING) */
+    .ps-card { border: 2px solid var(--blue); border-radius: 10px; overflow: hidden; background: #fff; width: 100%; }
+    .ps-header {
+      background: linear-gradient(135deg, var(--blue) 0%, var(--blue-deep) 100%);
+      color: #fff; padding: 13px 18px; border-bottom: 4px solid var(--gold);
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    }
     .ps-header h2 { font-family: 'Merriweather', serif; font-size: 16px; font-weight: 900; }
-    .ps-header p { font-size: 10px; color: var(--gold); font-weight: 700; text-transform: uppercase; }
-    .ps-top-profile { display: grid; grid-template-columns: 1fr 94px; gap: 14px; align-items: center; background: var(--blue-soft); border: 1px solid #bfdbfe; border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
-    .ps-name { font-family: 'Montserrat', sans-serif; font-size: 16px; font-weight: 900; color: var(--blue-deep); margin-bottom: 5px; }
-    .ps-meta-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 10px; }
-    .ps-photo { width: 90px; height: 106px; object-fit: cover; border-radius: 7px; border: 2px solid var(--gold); display: block; cursor: zoom-in; }
-    .ps-sec-title { font-family: 'Montserrat', sans-serif; font-size: 10px; font-weight: 800; color: #fff; background: var(--blue); padding: 4px 10px; border-radius: 4px; text-transform: uppercase; margin: 10px 0 6px; }
-    .ps-table { width: 100%; border-collapse: collapse; font-size: 11px; }
-    .ps-table td { padding: 5px 7px; border: 1px solid #d7e0ee; vertical-align: top; }
-    .ps-lbl { display: block; font-family: 'Montserrat', sans-serif; font-size: 8.5px; font-weight: 800; color: var(--muted); text-transform: uppercase; margin-bottom: 1px; }
-    .ps-val { display: block; font-weight: 800; color: var(--text); word-break: break-word; }
+    .ps-header p { font-size: 10px; color: var(--gold); font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; margin-top: 2px; }
+    .ps-body { padding: 12px 14px 16px; }
+
+    .ps-top-profile {
+      display: grid; grid-template-columns: 1fr 96px; gap: 14px; align-items: center;
+      background: linear-gradient(135deg, #eef4ff 0%, #f8fbff 100%);
+      border: 1.5px solid #bfdbfe; border-left: 5px solid var(--blue);
+      border-radius: 9px; padding: 11px 14px; margin-bottom: 12px;
+    }
+    .ps-name { font-family: 'Montserrat', sans-serif; font-size: 17px; font-weight: 900; color: var(--blue-deep); margin-bottom: 7px; }
+    .ps-meta-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px 12px; }
+    .ps-photo { width: 92px; height: 108px; object-fit: cover; border-radius: 8px; border: 2.5px solid var(--gold); display: block; cursor: zoom-in; background: #fff; }
+
+    .ps-sec-title {
+      font-family: 'Montserrat', sans-serif; font-size: 10.5px; font-weight: 800; color: #fff;
+      padding: 6px 12px; border-radius: 6px 6px 0 0; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 12px;
+    }
+    .ps-sec-blue { background: linear-gradient(90deg, #14369e 0%, #1d4ed8 100%); }
+    .ps-sec-green { background: linear-gradient(90deg, #047857 0%, #10b981 100%); }
+    .ps-sec-amber { background: linear-gradient(90deg, #b45309 0%, #d97706 100%); }
+
+    .ps-table {
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: collapse;
+      font-size: 11px;
+      border: 1.5px solid #cbd5e1;
+      border-top: none;
+    }
+    .ps-table td {
+      padding: 6px 9px;
+      border: 1px solid #dbe4f0;
+      vertical-align: top;
+      word-wrap: break-word;
+      overflow-wrap: anywhere;
+    }
+    .ps-lbl {
+      display: block;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 8.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      margin-bottom: 2px;
+    }
+    .ps-val { display: block; font-weight: 800; color: var(--text); line-height: 1.3; }
+
+    /* Section Tints */
+    .ps-tbl-blue .ps-lbl { color: #1d4ed8; }
+    .ps-tbl-blue td { background: #ffffff; }
+    .ps-tbl-blue tr:nth-child(even) td { background: #f8fbff; }
+
+    .ps-tbl-green .ps-lbl { color: #047857; }
+    .ps-tbl-green td { background: #ffffff; }
+    .ps-tbl-green tr:nth-child(even) td { background: #f0fdf7; }
+
+    .ps-tbl-amber .ps-lbl { color: #b45309; }
+    .ps-tbl-amber td { background: #ffffff; }
+    .ps-tbl-amber tr:nth-child(even) td { background: #fffbeb; }
+
+    .ps-emg-row td { background: #fef2f2 !important; border-color: #fecaca !important; }
+    .ps-emg-row .ps-lbl { color: #dc2626 !important; }
+    .ps-emg-row .ps-val { color: #991b1b !important; }
+
+    .ps-signs {
+      margin-top: 26px; display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; padding: 0 8px;
+    }
+    .ps-sign-line {
+      width: 210px; border-top: 1.5px solid var(--blue); padding-top: 5px; text-align: center;
+      font-family: 'Montserrat', sans-serif; font-size: 9.5px; font-weight: 800; color: var(--blue-deep); text-transform: uppercase;
+    }
 
     .bulk-sheet-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10mm 6mm; justify-items: center; padding: 4mm 0; }
     #printStage { display: none; }
@@ -353,6 +384,8 @@
       .f-field.span-2 { grid-column: span 1; }
       .ps-meta-grid { grid-template-columns: 1fr 1fr; }
       .ps-top-profile { grid-template-columns: 1fr; }
+      .ps-table td { padding: 5px 6px; font-size: 10px; }
+      .ps-signs { flex-direction: column; align-items: center; gap: 24px; }
     }
 
     @page { size: A4 portrait; margin: 8mm; }
@@ -364,6 +397,10 @@
       .id-card { width: 58mm !important; height: 92mm !important; box-shadow: none !important; page-break-inside: avoid; break-inside: avoid; }
       .bulk-sheet-grid { display: grid !important; grid-template-columns: repeat(3, 58mm) !important; gap: 6mm !important; justify-content: center !important; }
       .id-pair-wrap { display: flex !important; gap: 10mm !important; justify-content: center !important; }
+      .ps-card { border-width: 1.5px !important; }
+      .ps-table { font-size: 10px !important; }
+      .ps-table td { padding: 4.5px 7px !important; }
+      .ps-signs { flex-direction: row !important; margin-top: 22px !important; }
     }
   </style>
 </head>
@@ -433,7 +470,7 @@
 
       <!-- DIRECTORY TABLE -->
       <div class="table-wrap">
-        <table>
+        <table class="dir-tbl">
           <thead>
             <tr>
               <th style="width:36px; text-align:center;"><input type="checkbox" id="chkAll" onchange="toggleSelectAll(this.checked)" title="Select All Visible"></th>
@@ -706,7 +743,6 @@
       return parts[0][0] + parts[parts.length - 1][0];
     }
 
-    /* GOOGLE DRIVE PHOTO HELPERS */
     function extractDriveId(url) {
       if (!url) return "";
       var s = String(url);
@@ -733,10 +769,7 @@
       var img = document.getElementById("photoModalImg");
       img.dataset.triedBackup = "";
       img.onerror = function () {
-        if (!img.dataset.triedBackup && backup) {
-          img.dataset.triedBackup = "1";
-          img.src = backup;
-        }
+        if (!img.dataset.triedBackup && backup) { img.dataset.triedBackup = "1"; img.src = backup; }
       };
       img.src = hiRes;
       document.getElementById("photoModalTitle").innerText = (fullName || "Employee") + (empId ? " (" + empId + ")" : "");
@@ -745,11 +778,7 @@
     }
 
     function handleImgErr(imgEl, backupUrl, initials, fallbackCls, inlineStyle) {
-      if (!imgEl.dataset.triedBackup && backupUrl) {
-        imgEl.dataset.triedBackup = "1";
-        imgEl.src = backupUrl;
-        return;
-      }
+      if (!imgEl.dataset.triedBackup && backupUrl) { imgEl.dataset.triedBackup = "1"; imgEl.src = backupUrl; return; }
       var div = document.createElement("div");
       div.className = fallbackCls;
       if (inlineStyle) div.setAttribute("style", inlineStyle);
@@ -759,9 +788,7 @@
 
     function buildPhotoTag(url, initials, imgCls, fallbackCls, fallbackStyle, fullName, empId) {
       var primary = getPrimaryPhotoUrl(url, 500);
-      if (!primary) {
-        return '<div class="' + fallbackCls + '"' + (fallbackStyle ? ' style="' + fallbackStyle + '"' : '') + '>' + initials + '</div>';
-      }
+      if (!primary) return '<div class="' + fallbackCls + '"' + (fallbackStyle ? ' style="' + fallbackStyle + '"' : '') + '>' + initials + '</div>';
       var backup = getBackupPhotoUrl(url, 500).replace(/'/g, "");
       var safeStyle = (fallbackStyle || "").replace(/'/g, "");
       var safeRaw = String(url || "").replace(/'/g, "");
@@ -926,12 +953,10 @@
     }
     function updateBulkCount() { document.getElementById("bulkBtnCount").innerText = Object.keys(selectedIds).length; }
 
-    /* ID CARD HTML BUILDERS */
     function buildIdCardFrontHtml(emp, domId) {
       var cfg = getSettings();
       var initials = getInitials(emp.FullName);
       var photoInner = buildPhotoTag(emp.PhotoURL, initials, "", "idc-photo-initials", "", emp.FullName, emp.EmpID);
-
       return '<div class="id-card" ' + (domId ? 'id="' + domId + '"' : '') + '>' +
         '<div class="idc-top"><div class="idc-inst">' + esc(cfg.instName) + '</div><div class="idc-sub">EMPLOYEE IDENTITY CARD • ' + esc(cfg.year) + '</div></div>' +
         '<div class="idc-wing-strip">' + esc(emp.Wing || "STAFF") + '</div>' +
@@ -1048,50 +1073,69 @@
       return '<td colspan="' + (span || 1) + '"><span class="ps-lbl">' + lbl + '</span><span class="ps-val">' + esc(val) + '</span></td>';
     }
 
+    /* FULL COLOR-CODED A4 PROFILE (ALL FORM FIELDS INCLUDED, ZERO CLIPPING) */
     function buildFullProfileHtml(s) {
       var initials = getInitials(s.FullName);
-      var photoTag = buildPhotoTag(s.PhotoURL, initials, "ps-photo", "avatar-fallback", "width:90px;height:106px;font-size:24px;", s.FullName, s.EmpID);
-      return '<div style="border:1.5px solid var(--blue); border-radius:8px; overflow:hidden; background:#fff;">' +
+      var photoTag = buildPhotoTag(s.PhotoURL, initials, "ps-photo", "avatar-fallback", "width:92px;height:108px;font-size:24px;", s.FullName, s.EmpID);
+      var st = up(s.Status || "ACTIVE");
+      var stBadge = st === "ACTIVE" ? "b-active" : (st === "ON LEAVE" ? "b-leave" : "b-resigned");
+      var salText = Number(s.MonthlySalary) > 0 ? "₹" + Number(s.MonthlySalary).toLocaleString("en-IN") : "NOT SET";
+      var expText = s.ExperienceYrs || s.Experience || s.TotalExperience || "-";
+
+      return '<div class="ps-card">' +
         '<div class="ps-header">' +
-          '<div><h2>THE GLOBE SCHOOL ' + AMP + ' JUNIOR COLLEGE</h2><p>Employee Official HR Record</p></div>' +
-          '<div style="text-align:right;"><div style="font-size:9px;color:var(--gold);font-weight:700;">EMPLOYEE ID</div><div style="font-family:Montserrat,sans-serif;font-size:15px;font-weight:900;">' + esc(s.EmpID) + '</div></div>' +
+          '<div><h2>THE GLOBE SCHOOL ' + AMP + ' JUNIOR COLLEGE</h2><p>Employee Official HR Record & Complete Profile</p></div>' +
+          '<div style="text-align:right;"><div style="font-size:9px;color:#bfdbfe;font-weight:700;text-transform:uppercase;">EMPLOYEE ID</div><div style="font-family:Montserrat,sans-serif;font-size:16px;font-weight:900;color:var(--gold);">' + esc(s.EmpID) + '</div></div>' +
         '</div>' +
-        '<div style="padding:12px 16px 16px;">' +
+        '<div class="ps-body">' +
           '<div class="ps-top-profile">' +
             '<div>' +
               '<div class="ps-name">' + esc(s.FullName) + '</div>' +
               '<div class="ps-meta-grid">' +
-                '<div><span class="ps-lbl">Wing</span><span class="ps-val">' + esc(s.Wing) + '</span></div>' +
-                '<div><span class="ps-lbl">Category</span><span class="ps-val">' + esc(s.Category) + '</span></div>' +
-                '<div><span class="ps-lbl">Designation</span><span class="ps-val">' + esc(s.Designation) + '</span></div>' +
-                '<div><span class="ps-lbl">Date of Joining</span><span class="ps-val">' + esc(fmtDate(s.DOJ)) + '</span></div>' +
-                '<div><span class="ps-lbl">Status</span><span class="ps-val">' + esc(s.Status || "ACTIVE") + '</span></div>' +
-                '<div><span class="ps-lbl">Monthly Salary</span><span class="ps-val">' + (Number(s.MonthlySalary) > 0 ? "₹" + Number(s.MonthlySalary).toLocaleString("en-IN") : "NOT SET") + '</span></div>' +
+                '<div><span class="ps-lbl" style="color:var(--blue);">Institution Wing</span><span class="ps-val">' + esc(s.Wing) + '</span></div>' +
+                '<div><span class="ps-lbl" style="color:var(--blue);">Staff Category</span><span class="ps-val">' + esc(s.Category) + '</span></div>' +
+                '<div><span class="ps-lbl" style="color:var(--blue);">Designation</span><span class="ps-val">' + esc(s.Designation) + '</span></div>' +
+                '<div><span class="ps-lbl" style="color:var(--blue);">Date of Joining</span><span class="ps-val">' + esc(fmtDate(s.DOJ)) + '</span></div>' +
+                '<div><span class="ps-lbl" style="color:var(--blue);">Status</span><span class="badge ' + stBadge + '">' + esc(st) + '</span></div>' +
+                '<div><span class="ps-lbl" style="color:var(--blue);">Monthly Salary</span><span class="ps-val" style="color:' + (Number(s.MonthlySalary) > 0 ? "#059669" : "#dc2626") + ';">' + esc(salText) + '</span></div>' +
               '</div>' +
             '</div>' +
             photoTag +
           '</div>' +
-          '<div class="ps-sec-title">1. Personal, ID ' + AMP + ' Contact Details</div>' +
-          '<table class="ps-table">' +
-            '<tr>' + pCell("Gender", s.Gender) + pCell("DOB", fmtDate(s.DOB)) + pCell("Blood Group", s.BloodGroup) + '</tr>' +
+
+          '<div class="ps-sec-title ps-sec-blue">1. Personal, ID ' + AMP + ' Contact Details</div>' +
+          '<table class="ps-table ps-tbl-blue">' +
+            '<colgroup><col style="width:33.33%"><col style="width:33.33%"><col style="width:33.34%"></colgroup>' +
+            '<tr>' + pCell("Gender", s.Gender) + pCell("Date of Birth", fmtDate(s.DOB)) + pCell("Blood Group", s.BloodGroup) + '</tr>' +
             '<tr>' + pCell("Marital Status", s.MaritalStatus) + pCell("Father / Spouse Name", s.FatherSpouseName, 2) + '</tr>' +
-            '<tr>' + pCell("Mobile", s.Mobile) + pCell("WhatsApp", s.WhatsApp) + pCell("Email", s.Email) + '</tr>' +
+            '<tr>' + pCell("Mobile Number", s.Mobile) + pCell("WhatsApp Number", s.WhatsApp) + pCell("Email ID", s.Email) + '</tr>' +
             '<tr>' + pCell("Aadhaar Number", s.AadhaarNo) + pCell("PAN Number", s.PANNo, 2) + '</tr>' +
             '<tr>' + pCell("Present Address", s.PresentAddress, 3) + '</tr>' +
             '<tr>' + pCell("Permanent Address", s.PermanentAddress, 3) + '</tr>' +
-            '<tr style="background:#fef2f2;">' + pCell("Emergency Contact Person", s.EmergencyName, 2) + pCell("Emergency Mobile", s.EmergencyMobile) + '</tr>' +
+            '<tr class="ps-emg-row">' + pCell("🚨 Emergency Contact Person", s.EmergencyName, 2) + pCell("🚨 Emergency Mobile", s.EmergencyMobile) + '</tr>' +
           '</table>' +
-          '<div class="ps-sec-title">2. Qualification ' + AMP + ' Assignment Details</div>' +
-          '<table class="ps-table">' +
-            '<tr>' + pCell("Qualification", s.Qualification) + pCell("Previous Inst.", s.PrevInstitution) + pCell("Experience", s.ExperienceYrs) + '</tr>' +
-            '<tr>' + pCell("Subject / Dept", s.SubjectDept) + pCell("Handling Classes", s.HandlingClasses) + pCell("Prof. Qualification", s.ProfQualification) + '</tr>' +
-            '<tr>' + pCell("Assigned Bus / Route", (s.AssignedBus || "-") + (s.BusRoute ? " (" + s.BusRoute + ")" : "")) + pCell("DL No / Expiry", (s.DLNumber || "-") + (s.DLExpiry ? " / " + fmtDate(s.DLExpiry) : "")) + pCell("Hostel / Shift", (s.HostelBlock || "-") + (s.HostelFloor ? " " + s.HostelFloor : "")) + '</tr>' +
+
+          '<div class="ps-sec-title ps-sec-green">2. Qualification, Experience ' + AMP + ' Assignment Details</div>' +
+          '<table class="ps-table ps-tbl-green">' +
+            '<colgroup><col style="width:33.33%"><col style="width:33.33%"><col style="width:33.34%"></colgroup>' +
+            '<tr>' + pCell("Employment Type", s.EmploymentType) + pCell("Highest Qualification", s.Qualification) + pCell("Professional Qual.", s.ProfQualification) + '</tr>' +
+            '<tr>' + pCell("Previous Institution", s.PrevInstitution, 2) + pCell("Total Experience", expText) + '</tr>' +
+            '<tr>' + pCell("Main Subject / Dept", s.SubjectDept) + pCell("Handling Classes", s.HandlingClasses) + pCell("Allowed CL / Month", s.AllowedCL !== "" && s.AllowedCL != null ? s.AllowedCL : "1") + '</tr>' +
+            '<tr>' + pCell("Assigned Bus / Route", (s.AssignedBus || "-") + (s.BusRoute ? " (" + s.BusRoute + ")" : "")) + pCell("DL Number / Expiry", (s.DLNumber || "-") + (s.DLExpiry ? " / " + fmtDate(s.DLExpiry) : "")) + pCell("Badge Number", s.BadgeNo) + '</tr>' +
+            '<tr>' + pCell("Hostel Block", s.HostelBlock) + pCell("Assigned Floor", s.HostelFloor) + pCell("Duty Shift", s.DutyShift) + '</tr>' +
           '</table>' +
-          '<div class="ps-sec-title">3. Bank Account Details</div>' +
-          '<table class="ps-table">' +
-            '<tr>' + pCell("Account Holder", s.BankHolderName) + pCell("Bank Name", s.BankName) + pCell("Branch", s.BankBranch) + '</tr>' +
+
+          '<div class="ps-sec-title ps-sec-amber">3. Bank Account Details (For Salary Credit)</div>' +
+          '<table class="ps-table ps-tbl-amber">' +
+            '<colgroup><col style="width:33.33%"><col style="width:33.33%"><col style="width:33.34%"></colgroup>' +
+            '<tr>' + pCell("Account Holder Name", s.BankHolderName) + pCell("Bank Name", s.BankName) + pCell("Branch Name", s.BankBranch) + '</tr>' +
             '<tr>' + pCell("Account Number", s.AccountNo, 2) + pCell("IFSC Code", s.IFSCCode) + '</tr>' +
           '</table>' +
+
+          '<div class="ps-signs">' +
+            '<div class="ps-sign-line">Employee Signature</div>' +
+            '<div class="ps-sign-line">Principal / Management Verification</div>' +
+          '</div>' +
         '</div>' +
       '</div>';
     }
@@ -1197,9 +1241,11 @@
           "S.No": idx + 1, "Emp ID": s.EmpID, "Full Name": s.FullName, "Wing": s.Wing,
           "Category": s.Category, "Designation": s.Designation, "Mobile": s.Mobile,
           "WhatsApp": s.WhatsApp, "Blood Group": s.BloodGroup, "DOJ": fmtDate(s.DOJ),
-          "Qualification": s.Qualification, "Subject / Dept": s.SubjectDept,
-          "Assigned Bus": s.AssignedBus, "DL Expiry": fmtDate(s.DLExpiry),
+          "Employment Type": s.EmploymentType, "Qualification": s.Qualification,
+          "Previous Inst": s.PrevInstitution, "Total Experience": s.ExperienceYrs,
+          "Subject / Dept": s.SubjectDept, "Assigned Bus": s.AssignedBus, "DL Expiry": fmtDate(s.DLExpiry),
           "Hostel Block": s.HostelBlock, "Monthly Salary": s.MonthlySalary,
+          "Bank Name": s.BankName, "Branch": s.BankBranch, "Account No": String(s.AccountNo || ""), "IFSC Code": s.IFSCCode,
           "Status": s.Status || "ACTIVE"
         };
       });
