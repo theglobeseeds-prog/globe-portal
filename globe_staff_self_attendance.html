@@ -528,20 +528,24 @@
         function (pos) {
           curGPS.lat = pos.coords.latitude;
           curGPS.lng = pos.coords.longitude;
-          var acc = Math.round(pos.coords.accuracy || 0);
-          var maxRad = Number(campusCfg.radius || 50);
+          // Inside checkGPS() success callback
+    var acc = Math.round(pos.coords.accuracy || 0);
+    var maxRad = Number(campusCfg.radius || 50);
+    curGPS.dist = calcDist(curGPS.lat, curGPS.lng, Number(campusCfg.lat), Number(campusCfg.lng));
+    var accurateEnough = acc > 0 && acc <= 60;
+    curGPS.inside = accurateEnough && (curGPS.dist <= maxRad);
 
-          curGPS.dist = calcDist(curGPS.lat, curGPS.lng, Number(campusCfg.lat), Number(campusCfg.lng));
-          curGPS.inside = curGPS.dist <= maxRad;
-
-          if (curGPS.inside) {
-            box.className = "status-box st-ok";
-            box.innerText = "✅ Inside Campus (" + curGPS.dist + "m / Max " + maxRad + "m • ±" + acc + "m). Ready to Punch!";
-          } else {
-            box.className = "status-box st-err";
-            box.innerText = "❌ Outside Campus! " + curGPS.dist + "m away (Max: " + maxRad + "m • GPS ±" + acc + "m). Move to open area & Refresh.";
-          }
-          updatePunchButtons();
+    if (curGPS.inside) {
+      box.className = "status-box st-ok";
+      box.innerText = "✅ Inside Campus (" + curGPS.dist + "m / Max " + maxRad + "m • ±" + acc + "m). Ready to Punch!";
+    } else if (!accurateEnough) {
+      box.className = "status-box st-warn";
+      box.innerText = "⚠️ Weak GPS (±" + acc + "m). Need ±60m or better inside " + maxRad + "m.";
+    } else {
+      box.className = "status-box st-err";
+      box.innerText = "❌ Outside Campus! " + curGPS.dist + "m away (Max: " + maxRad + "m • ±" + acc + "m).";
+    }
+    updatePunchButtons();
         },
         function () {
           curGPS.inside = false;
@@ -713,11 +717,14 @@
     }
 
     function logoutEmp() {
-      stopCamera();
-      curEmp = null;
-      capturedBase64 = "";
-      document.getElementById("attSection").style.display = "none";
-      document.getElementById("loginWrap").style.display = "block";
+      // Inside submitPunch() res.ok branch (replace retakeSelfie();)
+    stopCamera();
+    capturedBase64 = "";
+    document.getElementById("camVideo").style.display = "none";
+    document.getElementById("faceGuide").style.display = "none";
+    document.getElementById("capBtn").style.display = "none";
+    document.getElementById("retakeBtn").style.display = "none";
+    document.getElementById("camHint").innerText = "✅ Punch Saved • Camera Off";
     }
 
     function openCampusModal() { document.getElementById("campusModal").style.display = "flex"; }
