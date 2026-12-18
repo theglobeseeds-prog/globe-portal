@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <title>The Globe School & Junior College - Official ERP Portal</title>
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Merriweather:wght@700;900&family=Montserrat:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --blue: #14369e;
+      --blue-mid: #1d4ed8;
+      --blue-deep: #0b1f66;
+      --blue-soft: #eef4ff;
+      --gold: #facc15;
+      --gold-deep: #eab308;
+      --emerald: #10b981;
+      --emerald-dark: #059669;
+      --emerald-soft: #e6f9f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #d7e0ee;
+      --bg: #f1f5fb;
+      --danger: #dc2626;
+    }
+
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ==================== FULL-SCREEN SPLIT LOGIN ==================== */
+    #loginScreen {
+      min-height: 100vh;
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+    }
+
+    /* LEFT BRAND SHOWCASE PANEL */
+    .brand-panel {
+      background: linear-gradient(135deg, #103299 0%, #1741b8 48%, #0a1f63 100%);
+      color: #ffffff;
+      padding: 34px 44px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+    .brand-panel::before {
+      content: "";
+      position: absolute;
+      width: 520px;
+      height: 520px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(59, 130, 246, 0.35) 0%, rgba(59, 130, 246, 0) 70%);
+      top: -160px;
+      right: -140px;
+      pointer-events: none;
+    }
+    .brand-panel::after {
+      content: "";
+      position: absolute;
+      width: 440px;
+      height: 440px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(250, 204, 21, 0.12) 0%, rgba(250, 204, 21, 0) 70%);
+      bottom: -150px;
+      left: -100px;
+      pointer-events: none;
+    }
+
+    .brand-top {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      position: relative;
+      z-index: 2;
+    }
+    .brand-mark {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      background: #ffffff;
+      color: var(--blue);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 26px;
+      font-weight: 900;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.24);
+      flex-shrink: 0;
+    }
+    .brand-name { font-family: 'Merriweather', serif; font-size: 24px; font-weight: 900; line-height: 1.1; }
+    .brand-sub {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      color: #93c5fd;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+      margin-top: 3px;
+    }
+
+    .brand-center {
+      position: relative;
+      z-index: 2;
+      margin: 18px 0;
+    }
+
+    /* BIG FOUNDERS PORTRAIT + HERO HEADING */
+    .hero-row {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      margin-bottom: 22px;
+    }
+    .founders-circle {
+      width: 228px;
+      height: 228px;
+      border-radius: 50%;
+      border: 6px solid var(--gold);
+      padding: 4px;
+      background: #ffffff;
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.35), 0 0 0 6px rgba(250, 204, 21, 0.22);
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .founders-circle img {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      object-position: top center;
+      display: block;
+    }
+    .founders-fallback {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--blue);
+      padding: 14px;
+      line-height: 1.4;
+    }
+
+    .pill-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      padding: 7px 16px;
+      border-radius: 30px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 14px;
+    }
+
+    .hero-heading {
+      font-family: 'Merriweather', serif;
+      font-size: 40px;
+      font-weight: 900;
+      line-height: 1.18;
+      letter-spacing: -0.4px;
+    }
+    .hero-heading span { color: var(--gold); }
+    .gold-arc {
+      width: 210px;
+      height: 6px;
+      background: linear-gradient(90deg, var(--gold) 0%, rgba(250, 204, 21, 0) 100%);
+      border-radius: 10px;
+      margin-top: 12px;
+    }
+
+    .hero-desc {
+      font-size: 14.5px;
+      line-height: 1.55;
+      color: #dbeafe;
+      max-width: 600px;
+      font-weight: 500;
+      margin-bottom: 22px;
+    }
+
+    /* 3 ICON STATS CARDS */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      max-width: 620px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(8px);
+      border-radius: 14px;
+      padding: 14px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .stat-ic { font-size: 26px; flex-shrink: 0; }
+    .stat-num { font-family: 'Montserrat', sans-serif; font-size: 22px; font-weight: 900; color: #ffffff; line-height: 1.1; }
+    .stat-num.green { color: #34d399; }
+    .stat-lbl {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 9px;
+      font-weight: 800;
+      color: #cbd5e1;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-top: 3px;
+    }
+
+    .tagline-script {
+      font-family: 'Dancing Script', cursive;
+      font-size: 28px;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: 0.5px;
+      display: inline-block;
+      border-bottom: 2.5px solid var(--gold);
+      padding-bottom: 2px;
+    }
+
+    .brand-foot {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.16);
+      font-size: 12px;
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+
+    /* RIGHT FLOATING AUTH CARD PANEL */
+    .auth-panel {
+      background: linear-gradient(160deg, #f8fbff 0%, #eaf1fc 55%, #dce8fa 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 46px 28px 34px;
+      position: relative;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 440px;
+      background: #ffffff;
+      border-radius: 22px;
+      padding: 44px 30px 26px;
+      box-shadow: 0 20px 50px rgba(20, 54, 158, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      position: relative;
+    }
+
+    .lock-badge {
+      position: absolute;
+      top: -32px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--blue-mid) 0%, var(--blue) 100%);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      border: 5px solid #ffffff;
+      box-shadow: 0 8px 20px rgba(20, 54, 158, 0.3);
+    }
+
+    .auth-head { text-align: center; margin-bottom: 18px; }
+    .auth-head h2 { font-family: 'Montserrat', sans-serif; font-size: 25px; font-weight: 900; color: var(--blue-deep); }
+    .auth-head p { font-size: 12.5px; color: var(--muted); font-weight: 600; margin-top: 3px; }
+
+    /* GREEN NEW STAFF BANNER */
+    .reg-box {
+      background: var(--emerald-soft);
+      border: 1.5px solid #a7f3d0;
+      border-radius: 14px;
+      padding: 11px 13px;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+    .reg-circle {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--emerald);
+      color: #ffffff;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 8.5px;
+      font-weight: 900;
+      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.15;
+      flex-shrink: 0;
+    }
+    .reg-text { flex: 1; }
+    .reg-text strong {
+      display: block;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 11.5px;
+      font-weight: 900;
+      color: #064e3b;
+      text-transform: uppercase;
+    }
+    .reg-text span { display: block; font-size: 11px; color: #047857; font-weight: 600; margin-top: 1px; }
+    .btn-reg {
+      background: var(--emerald);
+      color: #ffffff;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 9px 12px;
+      border-radius: 8px;
+      text-decoration: none;
+      white-space: nowrap;
+      box-shadow: 0 4px 10px rgba(16, 185, 129, 0.3);
+    }
+    .btn-reg:hover { background: var(--emerald-dark); }
+
+    /* PILL MODE TABS */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--blue-soft);
+      padding: 5px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+    .mode-btn {
+      padding: 10px 8px;
+      border-radius: 9px;
+      border: none;
+      background: transparent;
+      color: var(--blue);
+      font-family: 'Montserrat', sans-serif;
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .mode-btn.active {
+      background: linear-gradient(135deg, var(--blue-mid) 0%, var(--blue) 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(20, 54, 158, 0.28);
+    }
+
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .field label {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--blue-deep);
+      text-transform: uppercase;
+    }
+    .inp-wrap { position: relative; display: flex; align-items: center; }
+    .inp-ic { position: absolute; left: 13px; font-size: 15px; opacity: 0.65; pointer-events: none; }
+    .inp {
+      width: 100%;
+      min-height: 46px;
+      padding: 11px 38px 11px 38px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      outline: none;
+      background: #f9fbff;
+    }
+    .inp.no-ic { padding-left: 14px; padding-right: 14px; }
+    .inp:focus { border-color: var(--blue-mid); background: #ffffff; box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12); }
+    .uc { text-transform: uppercase; }
+    .eye-btn {
+      position: absolute;
+      right: 10px;
+      background: none;
+      border: none;
+      font-size: 16px;
+      cursor: pointer;
+      opacity: 0.65;
+      padding: 4px;
+    }
+
+    .err-box {
+      display: none;
+      background: #fef2f2;
+      border: 1.5px solid #fca5a5;
+      color: var(--danger);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+    .ok-box {
+      display: none;
+      background: var(--emerald-soft);
+      border: 1.5px solid #86efac;
+      color: var(--emerald-dark);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+
+    .btn-login {
+      width: 100%;
+      min-height: 50px;
+      background: linear-gradient(135deg, var(--blue-mid) 0%, var(--blue) 100%);
+      color: #ffffff;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 13.5px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      border: none;
+      border-radius: 11px;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(20, 54, 158, 0.3);
+    }
+    .btn-login:hover { filter: brightness(1.06); }
+    .btn-login:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    .pin-link-wrap { text-align: center; margin-top: 12px; }
+    .pin-link {
+      background: none;
+      border: none;
+      color: var(--blue);
+      font-family: 'Montserrat', sans-serif;
+      font-size: 11.5px;
+      font-weight: 800;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+    .auth-foot { margin-top: 16px; text-align: center; font-size: 11px; color: var(--muted); font-weight: 600; }
+
+    /* PIN MODAL */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 31, 102, 0.72);
+      z-index: 900;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-card {
+      background: #fff;
+      width: 100%;
+      max-width: 410px;
+      border-radius: 16px;
+      border: 2px solid var(--blue);
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    }
+    .modal-head {
+      background: var(--blue);
+      color: #fff;
+      padding: 14px 18px;
+      border-bottom: 3px solid var(--gold);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-head h3 { font-family: 'Montserrat', sans-serif; font-size: 13.5px; font-weight: 800; text-transform: uppercase; }
+    .modal-close { background: rgba(255,255,255,0.18); color: #fff; border: none; width: 28px; height: 28px; border-radius: 6px; font-weight: 800; cursor: pointer; }
+    .modal-body { padding: 18px; }
+
+    /* ==================== ROLE-BASED DASHBOARD ==================== */
+    #dashScreen { display: none; min-height: 100vh; flex-direction: column; background: var(--bg); }
+    .topbar {
+      background: linear-gradient(135deg, var(--blue) 0%, var(--blue-deep) 100%);
+      color: #fff;
+      padding: 15px 22px;
+      border-bottom: 4px solid var(--gold);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .tb-title h1 { font-family: 'Merriweather', serif; font-size: 18px; font-weight: 900; }
+    .tb-title p { font-size: 11px; color: #93c5fd; font-weight: 700; text-transform: uppercase; margin-top: 2px; }
+    .tb-user { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .role-pill {
+      background: rgba(250, 204, 21, 0.18);
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+    .btn-logout {
+      background: rgba(255,255,255,0.14);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.35);
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .btn-logout:hover { background: var(--danger); border-color: var(--danger); }
+
+    .dash-body { max-width: 1160px; width: 100%; margin: 0 auto; padding: 22px 16px 40px; }
+    .sec-head {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--blue);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin: 8px 0 14px;
+      padding-left: 11px;
+      border-left: 4px solid var(--emerald);
+    }
+    .mod-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-bottom: 26px; }
+    .mod-card {
+      background: #fff;
+      border: 1.5px solid var(--border);
+      border-top: 4px solid var(--blue);
+      border-radius: 14px;
+      padding: 18px;
+      text-decoration: none;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 4px 14px rgba(20, 54, 158, 0.06);
+      transition: 0.2s;
+    }
+    .mod-card:hover { transform: translateY(-3px); border-color: var(--emerald); box-shadow: 0 10px 24px rgba(20, 54, 158, 0.14); }
+    .mod-card.soon { opacity: 0.6; border-top-color: #94a3b8; cursor: default; pointer-events: none; }
+    .mod-icon { font-size: 28px; }
+    .mod-name { font-family: 'Montserrat', sans-serif; font-size: 14.5px; font-weight: 900; color: var(--blue); }
+    .mod-desc { font-size: 12px; color: var(--muted); font-weight: 600; line-height: 1.45; }
+    .mod-tag { margin-top: auto; padding-top: 6px; font-family: 'Montserrat', sans-serif; font-size: 10.5px; font-weight: 800; color: var(--emerald-dark); text-transform: uppercase; }
+    .mod-card.soon .mod-tag { color: #64748b; }
+
+    /* MOBILE APP-GRADE RESPONSIVE */
+    @media (max-width: 1020px), (hover: none) and (pointer: coarse) {
+      #loginScreen { grid-template-columns: 1fr !important; }
+      .brand-panel { padding: 24px 18px 26px; text-align: center; }
+      .brand-top { justify-content: center; }
+      .hero-row { flex-direction: column; gap: 16px; margin-bottom: 14px; }
+      .founders-circle { width: 175px; height: 175px; }
+      .hero-heading { font-size: 28px; }
+      .gold-arc { margin: 10px auto 0; }
+      .hero-desc { font-size: 13px; margin: 0 auto 16px; }
+      .stats-row { grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 auto 16px; }
+      .stat-card { flex-direction: column; text-align: center; padding: 10px 6px; gap: 4px; }
+      .stat-ic { font-size: 20px; }
+      .stat-num { font-size: 17px; }
+      .brand-foot { display: none; }
+      .auth-panel { padding: 48px 14px 36px; }
+      .auth-card { padding: 42px 20px 24px; }
+      .reg-box { flex-wrap: wrap; justify-content: center; text-align: center; }
+      .btn-reg { width: 100%; text-align: center; padding: 11px; }
+      .inp { font-size: 16px; min-height: 50px; }
+      .btn-login { min-height: 52px; font-size: 14.5px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== FULL-SCREEN SPLIT LOGIN ==================== -->
+  <div id="loginScreen">
+    <!-- LEFT PANEL -->
+    <div class="brand-panel">
+      <div class="brand-top">
+        <div class="brand-mark">G</div>
+        <div>
+          <div class="brand-name">The Globe</div>
+          <div class="brand-sub">School & Junior College</div>
+        </div>
+      </div>
+
+      <div class="brand-center">
+        <div class="hero-row">
+          <div class="founders-circle">
+            <img src="founders.webp" alt="Founders" onerror="this.outerHTML='<div class=founders-fallback>THE GLOBE<br>FOUNDERS<br>(founders.webp)</div>'">
+          </div>
+          <div>
+            <div class="pill-tag">🎓 Official ERP Portal | 2026–2027</div>
+            <h1 class="hero-heading">Shaping <span>Leaders</span><br>of Tomorrow</h1>
+            <div class="gold-arc"></div>
+          </div>
+        </div>
+
+        <p class="hero-desc">
+          Founded by Mr. B.V. Rao in Visakhapatnam. Unified digital portal for Management, Principal, Teaching, Non-Teaching, Hostel & Transport operations.
+        </p>
+
+        <div class="stats-row">
+          <div class="stat-card">
+            <div class="stat-ic">👥</div>
+            <div><div class="stat-num">25+</div><div class="stat-lbl">Years Excellence</div></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-ic">🎓</div>
+            <div><div class="stat-num green">100%</div><div class="stat-lbl">Pass Rate</div></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-ic">🏆</div>
+            <div><div class="stat-num">360°</div><div class="stat-lbl">Campus ERP</div></div>
+          </div>
+        </div>
+
+        <div class="tagline-script">Educate • Empower • Excel</div>
+      </div>
+
+      <div class="brand-foot">
+        <span>🏛️ The Globe School & Junior College • Visakhapatnam</span>
+        <span>theglobeschool.in</span>
+      </div>
+    </div>
+
+    <!-- RIGHT FLOATING LOGIN PANEL -->
+    <div class="auth-panel">
+      <div class="auth-card">
+        <div class="lock-badge">🔒</div>
+
+        <div class="auth-head">
+          <h2>Portal Sign In</h2>
+          <p>Access your role-based dashboard & daily reports</p>
+        </div>
+
+        <div class="reg-box">
+          <div class="reg-circle">NEW<br>STAFF</div>
+          <div class="reg-text">
+            <strong>New Staff Registration</strong>
+            <span>Submit details & get portal access</span>
+          </div>
+          <a href="globe_staff_form.html" class="btn-reg">Register Now →</a>
+        </div>
+
+        <div class="mode-tabs">
+          <button type="button" class="mode-btn active" id="tabAdmin" onclick="setLoginMode('ADMIN')">🏛️ Office / Admin</button>
+          <button type="button" class="mode-btn" id="tabStaff" onclick="setLoginMode('STAFF')">👤 Staff Login</button>
+        </div>
+
+        <!-- OFFICE / ADMIN LOGIN -->
+        <div id="adminForm">
+          <div class="field">
+            <label>User ID</label>
+            <div class="inp-wrap">
+              <span class="inp-ic">👤</span>
+              <input type="text" id="aUser" class="inp" placeholder="admin / principal / accounts / warden">
+            </div>
+          </div>
+          <div class="field">
+            <label>Password</label>
+            <div class="inp-wrap">
+              <span class="inp-ic">🔒</span>
+              <input type="password" id="aPass" class="inp" placeholder="Enter password" onkeydown="if(event.key==='Enter') doLogin()">
+              <button type="button" class="eye-btn" onclick="toggleVis('aPass', this)" title="Show/Hide">👁️</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- STAFF LOGIN -->
+        <div id="staffForm" style="display:none;">
+          <div class="field">
+            <label>Employee ID</label>
+            <div class="inp-wrap">
+              <span class="inp-ic">🪪</span>
+              <input type="text" id="sEmpId" class="inp uc" placeholder="e.g., GLB-EMP-001">
+            </div>
+          </div>
+          <div class="field">
+            <label>4-Digit PIN (or Mobile No)</label>
+            <div class="inp-wrap">
+              <span class="inp-ic">🔑</span>
+              <input type="password" inputmode="numeric" id="sPin" class="inp" maxlength="10" placeholder="Enter 4-digit PIN or Mobile" oninput="this.value=this.value.replace(/\D/g,'')" onkeydown="if(event.key==='Enter') doLogin()">
+              <button type="button" class="eye-btn" onclick="toggleVis('sPin', this)" title="Show/Hide">👁️</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="loginErr" class="err-box"></div>
+        <button type="button" class="btn-login" id="loginBtn" onclick="doLogin()">🔐 Sign In to Portal</button>
+
+        <div class="pin-link-wrap" id="pinLinkWrap" style="display:none;">
+          <button type="button" class="pin-link" onclick="openPinModal()">🔑 First Time? Set / Change 4-Digit PIN</button>
+        </div>
+
+        <div class="auth-foot">The Globe School & Junior College – Authorized Access Only</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SET / CHANGE 4-DIGIT PIN MODAL ==================== -->
+  <div class="modal-overlay" id="pinModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>🔑 Set / Change 4-Digit Login PIN</h3>
+        <button type="button" class="modal-close" onclick="closePinModal()">✖</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label>Employee ID</label>
+          <input type="text" id="pEmpId" class="inp no-ic uc" placeholder="e.g., GLB-EMP-001">
+        </div>
+        <div class="field">
+          <label>Registered 10-Digit Mobile (Verification)</label>
+          <input type="tel" id="pMobile" class="inp no-ic" maxlength="10" placeholder="10-digit mobile number" oninput="this.value=this.value.replace(/\D/g,'')">
+        </div>
+        <div class="field">
+          <label>New 4-Digit PIN</label>
+          <input type="password" inputmode="numeric" id="pNewPin" class="inp no-ic" maxlength="4" placeholder="Enter 4 digits (e.g., 1234)" oninput="this.value=this.value.replace(/\D/g,'')">
+        </div>
+        <div class="field">
+          <label>Confirm 4-Digit PIN</label>
+          <input type="password" inputmode="numeric" id="pConfirmPin" class="inp no-ic" maxlength="4" placeholder="Re-enter 4 digits" oninput="this.value=this.value.replace(/\D/g,'')">
+        </div>
+        <div id="pinErr" class="err-box"></div>
+        <div id="pinOk" class="ok-box"></div>
+        <button type="button" class="btn-login" id="savePinBtn" onclick="saveStaffPin()">💾 Save My 4-Digit PIN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ROLE-BASED DASHBOARD ==================== -->
+  <div id="dashScreen">
+    <div class="topbar">
+      <div class="tb-title">
+        <h1>The Globe School & Junior College</h1>
+        <p id="welcomeSub">Official Management Dashboard</p>
+      </div>
+      <div class="tb-user">
+        <span class="role-pill" id="userBadge">USER</span>
+        <button type="button" class="btn-logout" onclick="doLogout()">Logout</button>
+      </div>
+    </div>
+
+    <div class="dash-body">
+      <div class="sec-head">Active Modules (Ready to Use)</div>
+      <div class="mod-grid" id="activeModules"></div>
+
+      <div class="sec-head" id="upcomingTitle">Upcoming Modules (Next Phase)</div>
+      <div class="mod-grid" id="upcomingModules"></div>
+    </div>
+  </div>
+
+  <script>
+    var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx8mdy5OJSEbjco4nY3T61CsObphmQtoSniEOmECGLG_UL358cMas-YQcJ64XhMfc5_/exec";
+    var loginMode = "ADMIN";
+
+    var ALL_MODULES = [
+      { id: "staff_reg", icon: "📝", name: "Employee Registration Form", desc: "Add new Teaching, Non-Teaching, Hostel & Bus staff with photo.", file: "globe_staff_form.html", roles: ["MANAGEMENT", "PRINCIPAL", "ACCOUNTANT", "ADMIN"], live: true },
+      { id: "staff_dir", icon: "🪪", name: "Staff Directory & ID Cards", desc: "View all staff, edit salaries/status, print PVC ID cards & export Excel.", file: "globe_staff_directory.html", roles: ["MANAGEMENT", "PRINCIPAL", "ACCOUNTANT", "ADMIN"], live: true },
+      { id: "staff_pay", icon: "💰", name: "Staff Attendance & Payroll", desc: "Daily staff attendance, Month/Overall reports, LOP & printable payslips.", file: "globe_staff_attendance_payroll.html", roles: ["MANAGEMENT", "PRINCIPAL", "ACCOUNTANT", "ADMIN"], live: true },
+      { id: "self_att", icon: "📸", name: "Self GPS & Face Attendance", desc: "Mark your daily Punch-In & Punch-Out with campus GPS and live selfie.", file: "globe_staff_self_attendance.html", roles: ["MANAGEMENT", "PRINCIPAL", "ACCOUNTANT", "WARDEN", "TRANSPORT", "TEACHER", "STAFF"], live: true },
+      { id: "stu_adm", icon: "🎓", name: "Student Admission & ID Cards", desc: "LKG-10th & Inter (MPC/BiPC/CEC/MEC) admission, photo, Bus & Hostel.", file: "#", roles: ["MANAGEMENT", "PRINCIPAL", "ACCOUNTANT", "ADMIN"], live: false },
+      { id: "stu_fee", icon: "🧾", name: "Fee Collection & Defaulters", desc: "Tuition, Bus & Hostel fee receipts, pending dues & WhatsApp reminders.", file: "#", roles: ["MANAGEMENT", "ACCOUNTANT", "ADMIN"], live: false },
+      { id: "stu_att", icon: "📅", name: "Student Daily Attendance", desc: "Class-wise daily attendance marking with parent WhatsApp alerts.", file: "#", roles: ["MANAGEMENT", "PRINCIPAL", "TEACHER"], live: false },
+      { id: "exp_book", icon: "📊", name: "Daily Expenditure & Day Book", desc: "School, College, Bus diesel & Hostel mess expenses vs Fee income.", file: "#", roles: ["MANAGEMENT", "ACCOUNTANT"], live: false },
+      { id: "hostel_mod", icon: "🏠", name: "Boys & Girls Hostel Manager", desc: "3-floor room occupancy, warden roll-call & student outing gate-pass.", file: "#", roles: ["MANAGEMENT", "PRINCIPAL", "WARDEN"], live: false },
+      { id: "bus_mod", icon: "🚌", name: "8 School Buses & Transport", desc: "Bus routes, driver details, diesel log, Insurance & FC expiry alerts.", file: "#", roles: ["MANAGEMENT", "TRANSPORT"], live: false }
+    ];
+
+    function toggleVis(id, btn) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      el.type = el.type === "password" ? "text" : "password";
+      btn.innerText = el.type === "password" ? "👁️" : "🙈";
+    }
+
+    function setLoginMode(mode) {
+      loginMode = mode;
+      document.getElementById("tabAdmin").classList.toggle("active", mode === "ADMIN");
+      document.getElementById("tabStaff").classList.toggle("active", mode === "STAFF");
+      document.getElementById("adminForm").style.display = mode === "ADMIN" ? "block" : "none";
+      document.getElementById("staffForm").style.display = mode === "STAFF" ? "block" : "none";
+      document.getElementById("pinLinkWrap").style.display = mode === "STAFF" ? "block" : "none";
+      document.getElementById("loginErr").style.display = "none";
+    }
+
+    function showErr(msg) {
+      var box = document.getElementById("loginErr");
+      box.innerText = msg;
+      box.style.display = msg ? "block" : "none";
+    }
+
+    function doLogin() {
+      showErr("");
+      var btn = document.getElementById("loginBtn");
+      var payload = null;
+
+      if (loginMode === "ADMIN") {
+        var u = (document.getElementById("aUser").value || "").trim();
+        var p = (document.getElementById("aPass").value || "").trim();
+        if (!u || !p) return showErr("⚠️ Enter User ID and Password.");
+        payload = { action: "login", userId: u, password: p };
+      } else {
+        var empId = (document.getElementById("sEmpId").value || "").trim().toUpperCase();
+        var pinOrMob = (document.getElementById("sPin").value || "").replace(/\D/g, "");
+        if (!empId || (pinOrMob.length !== 4 && pinOrMob.length !== 10)) {
+          return showErr("⚠️ Enter valid Emp ID & 4-Digit PIN (or 10-digit Mobile).");
+        }
+        payload = { action: "empLogin", empId: empId, mobile: pinOrMob, pin: pinOrMob };
+      }
+
+      btn.disabled = true;
+      btn.innerText = "⏳ Signing In...";
+
+      fetch(SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        redirect: "follow",
+        body: JSON.stringify(payload)
+      })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (res && res.ok) {
+          var sessionUser = loginMode === "ADMIN"
+            ? { name: res.user.name, role: String(res.user.role || "ADMIN").toUpperCase(), id: res.user.userId }
+            : { name: res.employee.fullName, role: "STAFF", id: res.employee.empId, desig: res.employee.designation };
+          sessionStorage.setItem("globeSession", JSON.stringify(sessionUser));
+          openDashboard(sessionUser);
+        } else {
+          showErr("❌ " + ((res && res.error) || "Invalid login credentials"));
+        }
+      })
+      .catch(function (err) { showErr("❌ Network error: " + err.message); })
+      .finally(function () { btn.disabled = false; btn.innerText = "🔐 Sign In to Portal"; });
+    }
+
+    /* 4-DIGIT PIN MODAL */
+    function openPinModal() {
+      document.getElementById("pinErr").style.display = "none";
+      document.getElementById("pinOk").style.display = "none";
+      document.getElementById("pEmpId").value = (document.getElementById("sEmpId").value || "").trim().toUpperCase();
+      document.getElementById("pinModal").style.display = "flex";
+    }
+    function closePinModal() { document.getElementById("pinModal").style.display = "none"; }
+
+    function saveStaffPin() {
+      var err = document.getElementById("pinErr");
+      var ok = document.getElementById("pinOk");
+      err.style.display = "none"; ok.style.display = "none";
+
+      var empId = (document.getElementById("pEmpId").value || "").trim().toUpperCase();
+      var mob = (document.getElementById("pMobile").value || "").replace(/\D/g, "");
+      var p1 = (document.getElementById("pNewPin").value || "").replace(/\D/g, "");
+      var p2 = (document.getElementById("pConfirmPin").value || "").replace(/\D/g, "");
+
+      if (!empId || mob.length !== 10) { err.innerText = "⚠️ Enter valid Emp ID & 10-digit registered mobile."; err.style.display = "block"; return; }
+      if (p1.length !== 4) { err.innerText = "⚠️ PIN must be exactly 4 digits."; err.style.display = "block"; return; }
+      if (p1 !== p2) { err.innerText = "⚠️ Both PIN fields do not match."; err.style.display = "block"; return; }
+
+      var btn = document.getElementById("savePinBtn");
+      btn.disabled = true; btn.innerText = "⏳ Saving PIN...";
+
+      fetch(SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        redirect: "follow",
+        body: JSON.stringify({ action: "setStaffPin", empId: empId, mobile: mob, pin: p1 })
+      })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (res && res.ok) {
+          ok.innerText = "✅ 4-Digit PIN saved! You can now sign in with your PIN.";
+          ok.style.display = "block";
+          setTimeout(function () { closePinModal(); }, 1800);
+        } else {
+          err.innerText = "❌ " + ((res && res.error) || "Could not set PIN");
+          err.style.display = "block";
+        }
+      })
+      .catch(function (e) { err.innerText = "❌ Network error: " + e.message; err.style.display = "block"; })
+      .finally(function () { btn.disabled = false; btn.innerText = "💾 Save My 4-Digit PIN"; });
+    }
+
+    function openDashboard(user) {
+      document.getElementById("loginScreen").style.display = "none";
+      document.getElementById("dashScreen").style.display = "flex";
+      document.getElementById("userBadge").innerText = user.name + " (" + user.role + ")";
+      document.getElementById("welcomeSub").innerText = "Welcome, " + user.name + " • Role: " + user.role;
+
+      var activeHtml = "", soonHtml = "";
+      for (var i = 0; i < ALL_MODULES.length; i++) {
+        var m = ALL_MODULES[i];
+        if (m.roles.indexOf(user.role) === -1) continue;
+        var card =
+          '<a class="mod-card' + (m.live ? '' : ' soon') + '" href="' + m.file + '">' +
+            '<div class="mod-icon">' + m.icon + '</div>' +
+            '<div class="mod-name">' + m.name + '</div>' +
+            '<div class="mod-desc">' + m.desc + '</div>' +
+            '<div class="mod-tag">' + (m.live ? '● Open Module ➔' : '⏳ Coming Next') + '</div>' +
+          '</a>';
+        if (m.live) activeHtml += card;
+        else soonHtml += card;
+      }
+      document.getElementById("activeModules").innerHTML = activeHtml;
+      document.getElementById("upcomingModules").innerHTML = soonHtml;
+      document.getElementById("upcomingTitle").style.display = soonHtml ? "block" : "none";
+    }
+
+    function doLogout() {
+      sessionStorage.removeItem("globeSession");
+      document.getElementById("dashScreen").style.display = "none";
+      document.getElementById("loginScreen").style.display = "grid";
+    }
+
+    window.onload = function () {
+      try {
+        var saved = sessionStorage.getItem("globeSession");
+        if (saved) openDashboard(JSON.parse(saved));
+      } catch (e) {}
+    };
+  </script>
+</body>
+</html>
