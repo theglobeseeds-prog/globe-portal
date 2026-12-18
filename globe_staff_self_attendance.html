@@ -267,7 +267,7 @@
   <script>
     var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx0ita_SccSbDP8W9B6DfAzNG6vuKZBUxCsh4YcYWfKXuXR3NTDecMpvuFnAxXbv1Hc/exec";
     var curEmp = null;
-    var campusCfg = { lat: 17.73717198, lng: 83.33795866, radius: 150, campusName: "GLOBE SCHOOL & JUNIOR COLLEGE" };
+   var campusCfg = { lat: 17.816766, lng: 83.374565, radius: 50, campusName: "GLOBE SCHOOL & JUNIOR COLLEGE" };
     var curGPS = { lat: null, lng: null, acc: 0, dist: 0, inside: false };
     var videoStream = null;
     var capturedBase64 = "";
@@ -339,10 +339,21 @@
       return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
     }
 
+    var SCHOOL_LOCKED_CFG = {
+      lat: 17.73717198,
+      lng: 83.33795866,
+      radius: 50,
+      campusName: "GLOBE SCHOOL & JUNIOR COLLEGE"
+    };
+
     function applyCampusConfig(cfg) {
       if (!cfg) return;
       var lat = Number(cfg.lat), lng = Number(cfg.lng), rad = Number(cfg.radius);
-      if (!isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0) { campusCfg.lat = lat; campusCfg.lng = lng; }
+      // Ignore empty/zero or accidental same-as-user drift unless explicitly set via setCampusLocation
+      if (!isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0) {
+        campusCfg.lat = lat;
+        campusCfg.lng = lng;
+      }
       if (!isNaN(rad) && rad > 0) campusCfg.radius = rad;
       if (cfg.campusName) campusCfg.campusName = cfg.campusName;
       try { sessionStorage.setItem("globeCampusCfg", JSON.stringify(campusCfg)); } catch (e) {}
