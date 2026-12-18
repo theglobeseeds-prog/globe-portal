@@ -77,6 +77,12 @@
       font-weight: 500;
       line-height: 1.4;
     }
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
     .caps-badge {
       background: rgba(16, 185, 129, 0.2);
       border: 1px solid var(--emerald);
@@ -564,7 +570,8 @@
       body { padding: 10px 10px 36px; }
       .hero { padding: 18px 16px; border-radius: 14px; margin-bottom: 14px; }
       .hero h1 { font-size: 19px; }
-      .caps-badge { font-size: 10.5px; padding: 7px 12px; width: 100%; text-align: center; }
+      .hero-actions { width: 100%; justify-content: space-between; }
+      .caps-badge { font-size: 10.5px; padding: 7px 12px; flex: 1; text-align: center; }
       .card { padding: 16px 14px; border-radius: 14px; margin-bottom: 14px; }
       .sec-sub { display: none; }
       .photo-layout { grid-template-columns: 1fr !important; gap: 18px; }
@@ -616,7 +623,10 @@
         <h1>THE GLOBE SCHOOL & JUNIOR COLLEGE</h1>
         <p>Official Employee Self-Registration Form (Teaching, Non-Teaching, Hostel & Transport Staff)</p>
       </div>
-      <div class="caps-badge">Auto Capital Letters Enabled</div>
+      <div class="hero-actions">
+        <div class="caps-badge">Auto Capital Letters Enabled</div>
+        <button type="button" class="btn btn-outline" style="min-height:40px; padding:8px 16px; font-size:12px;" onclick="goPortalHome()">← Home</button>
+      </div>
     </div>
 
     <!-- REGISTRATION FORM -->
@@ -975,6 +985,7 @@
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button type="button" class="btn btn-primary" onclick="window.print()">🖨️ Print / Save Full PDF</button>
           <button type="button" class="btn btn-outline" onclick="newRegistration()">➕ New Employee</button>
+          <button type="button" class="btn btn-outline" onclick="goPortalHome()">← Home</button>
         </div>
       </div>
 
@@ -997,6 +1008,7 @@
       <div class="no-print" style="margin-top:16px; display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
         <button type="button" class="btn btn-primary" onclick="window.print()">🖨️ Print / Save Full PDF</button>
         <button type="button" class="btn btn-outline" onclick="newRegistration()">➕ Register Another Employee</button>
+        <button type="button" class="btn btn-outline" onclick="goPortalHome()">← Home</button>
       </div>
     </div>
 
@@ -1010,6 +1022,16 @@
     var AMP = String.fromCharCode(38);
     var compressedPhotoBase64 = "";
     var compressedPhotoPreview = "";
+
+    function goPortalHome() {
+      try {
+        if (window.parent && window.parent !== window && typeof window.parent.closeModule === "function") {
+          window.parent.closeModule();
+          return;
+        }
+      } catch (e) {}
+      window.location.href = "index.html";
+    }
 
     function showToast(msg) {
       var t = document.getElementById("toast");
