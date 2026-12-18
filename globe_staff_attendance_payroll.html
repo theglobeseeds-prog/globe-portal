@@ -58,14 +58,14 @@
     .tb-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
     .wrap { max-width: 960px; margin: 0 auto; width: 100%; padding: 0 14px; }
-    .login-wrap { max-width: 480px; margin: 0 auto; }
+    .login-wrap { max-width: 480px; margin: 0 auto; display: none; }
 
     .card {
       background: var(--card);
       border: 1.5px solid var(--border);
       border-top: 4px solid var(--blue);
       border-radius: 16px;
-      padding: 20px 20px;
+      padding: 20px;
       margin-bottom: 16px;
       box-shadow: 0 8px 24px rgba(20, 54, 158, 0.07);
     }
@@ -183,7 +183,7 @@
   <div class="topbar">
     <div class="tb-brand">
       <h1>THE GLOBE SCHOOL & JUNIOR COLLEGE</h1>
-      <p>GPS Geofence & Live Selfie Attendance</p>
+      <p>GPS Geofence (50m) & Live Selfie Attendance</p>
     </div>
     <div class="tb-actions">
       <button type="button" class="btn btn-white" onclick="goPortalHome()">← Home</button>
@@ -193,7 +193,7 @@
   </div>
 
   <div class="wrap">
-    <!-- STEP 1: EMPLOYEE LOGIN (SHOWN ONLY WHEN NO PORTAL SESSION) -->
+    <!-- FALLBACK LOGIN (SHOWN ONLY IF OPENED DIRECTLY WITHOUT PORTAL LOGIN) -->
     <div class="login-wrap" id="loginWrap">
       <div class="card" id="loginCard">
         <div class="sec-title">🔐 Employee Login</div>
@@ -214,7 +214,7 @@
       </div>
     </div>
 
-    <!-- STEP 2: GPS + LIVE SELFIE ATTENDANCE -->
+    <!-- MAIN GPS + LIVE SELFIE ATTENDANCE -->
     <div id="attSection" style="display:none;">
       <div class="card">
         <div class="emp-strip">
@@ -242,7 +242,7 @@
           </div>
 
           <div>
-            <div class="sec-title">📍 Campus Geofence & Punch</div>
+            <div class="sec-title">📍 Campus Geofence (50m) & Punch</div>
             <div id="gpsBox" class="status-box st-warn">📍 Checking Campus GPS Location...</div>
             <button type="button" class="btn btn-white btn-full" style="margin-bottom:14px;" onclick="checkGPS()">🔄 Refresh GPS Location</button>
 
@@ -277,7 +277,7 @@
       </div>
       <div class="field">
         <label>Allowed Radius (Meters)</label>
-        <input type="number" id="admRadius" class="inp" value="150">
+        <input type="number" id="admRadius" class="inp" value="50">
       </div>
       <button type="button" class="btn btn-blue btn-full" id="saveLocBtn" onclick="saveCurrentAsCampus()">📍 Lock My Current Location as Campus</button>
     </div>
@@ -289,7 +289,13 @@
     var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx0ita_SccSbDP8W9B6DfAzNG6vuKZBUxCsh4YcYWfKXuXR3NTDecMpvuFnAxXbv1Hc/exec";
 
     var curEmp = null;
-    var campusCfg = { lat: "", lng: "", radius: 150, campusName: "THE GLOBE SCHOOL" };
+    // Direct defaults matching your Campus_Config Google Sheet (50m radius)
+    var campusCfg = {
+      lat: 17.73717198,
+      lng: 83.33795866,
+      radius: 50,
+      campusName: "GLOBE SCHOOL & JUNIOR COLLEGE"
+    };
     var curGPS = { lat: null, lng: null, dist: 0, inside: false };
     var videoStream = null;
     var capturedBase64 = "";
@@ -332,10 +338,17 @@
 
     function activateEmployeeSession(emp, logs, cfg, isPortalSession) {
       curEmp = emp;
-      campusCfg = cfg || campusCfg;
+      if (cfg && cfg.lat !== "" && cfg.lng !== "") {
+        campusCfg = {
+          lat: Number(cfg.lat),
+          lng: Number(cfg.lng),
+          radius: Number(cfg.radius || 50),
+          campusName: cfg.campusName || campusCfg.campusName
+        };
+      }
       document.getElementById("eName").innerText = emp.fullName || emp.name || "Employee";
       document.getElementById("eSub").innerText = (emp.empId || emp.id || "-") + " • " + (emp.wing || "GLOBE") + " • " + (emp.designation || emp.role || "STAFF");
-      document.getElementById("sessionTag").innerText = isPortalSession ? "PORTAL SESSION" : "SELF LOGIN";
+      document.getElementById("sessionTag").innerText = isPortalSession ? "PORTAL ACTIVE" : "SELF LOGIN";
       document.getElementById("topLogoutBtn").style.display = isPortalSession ? "none" : "inline-flex";
       renderTodayLogs(logs || []);
       document.getElementById("loginWrap").style.display = "none";
@@ -347,34 +360,29 @@
     function tryAutoPortalSession() {
       try {
         var raw = sessionStorage.getItem("globeSession");
-        if (!raw) return;
-        var sess = JSON.parse(raw);
-        if (!sess || !sess.id) return;
-
-        // If logged in as STAFF with Emp ID, sync today's logs & campus config without asking login again
-        if (sess.role === "STAFF") {
-          fetch(SCRIPT_URL, {
-            method: "POST",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            redirect: "follow",
-            body: JSON.stringify({ action: "empLogin", empId: sess.id, sessionCheck: true })
-          })
-          .then(function (r) { return r.json(); })
-          .then(function (res) {
-            if (res && res.ok && res.employee) {
-              activateEmployeeSession(res.employee, res.todayLogs, res.config, true);
-            } else {
-              activateEmployeeSession({ empId: sess.id, fullName: sess.name, designation: sess.desig || "STAFF", wing: "THE GLOBE" }, [], null, true);
-            }
-          })
-          .catch(function () {
-            activateEmployeeSession({ empId: sess.id, fullName: sess.name, designation: sess.desig || "STAFF", wing: "THE GLOBE" }, [], null, true);
-          });
-        } else {
-          // Management / Admin / Principal logged in on main portal: open directly in attendance workspace
-          activateEmployeeSession({ empId: sess.id || sess.role, fullName: sess.name || sess.role, designation: sess.role, wing: "MANAGEMENT" }, [], null, true);
+        if (!raw) {
+          document.getElementById("loginWrap").style.display = "block";
+          return;
         }
-      } catch (e) {}
+        var sess = JSON.parse(raw);
+        if (!sess || !sess.id) {
+          document.getElementById("loginWrap").style.display = "block";
+          return;
+        }
+        activateEmployeeSession(
+          {
+            empId: sess.id,
+            fullName: sess.name || sess.role || "STAFF",
+            designation: sess.desig || sess.role || "STAFF",
+            wing: sess.role === "STAFF" ? "GLOBE SCHOOL & COLLEGE" : "MANAGEMENT"
+          },
+          [],
+          campusCfg,
+          true
+        );
+      } catch (e) {
+        document.getElementById("loginWrap").style.display = "block";
+      }
     }
 
     function doEmpLogin() {
@@ -444,22 +452,17 @@
         function (pos) {
           curGPS.lat = pos.coords.latitude;
           curGPS.lng = pos.coords.longitude;
+          var maxRad = Number(campusCfg.radius || 50);
 
-          if (campusCfg.lat === "" || campusCfg.lng === "") {
-            curGPS.dist = 0;
-            curGPS.inside = true;
-            box.className = "status-box st-warn";
-            box.innerText = "⚠️ Campus GPS not locked yet (Testing Mode Active).";
+          curGPS.dist = calcDist(curGPS.lat, curGPS.lng, Number(campusCfg.lat), Number(campusCfg.lng));
+          curGPS.inside = curGPS.dist <= maxRad;
+
+          if (curGPS.inside) {
+            box.className = "status-box st-ok";
+            box.innerText = "✅ Inside Campus (" + curGPS.dist + "m / Max " + maxRad + "m). Ready to Punch!";
           } else {
-            curGPS.dist = calcDist(curGPS.lat, curGPS.lng, Number(campusCfg.lat), Number(campusCfg.lng));
-            curGPS.inside = curGPS.dist <= Number(campusCfg.radius || 150);
-            if (curGPS.inside) {
-              box.className = "status-box st-ok";
-              box.innerText = "✅ Inside Campus (" + curGPS.dist + "m away). Ready to Punch!";
-            } else {
-              box.className = "status-box st-err";
-              box.innerText = "❌ Outside Campus! You are " + curGPS.dist + "m away (Max: " + campusCfg.radius + "m).";
-            }
+            box.className = "status-box st-err";
+            box.innerText = "❌ Outside Campus! You are " + curGPS.dist + "m away (Max: " + maxRad + "m).";
           }
           updatePunchButtons();
         },
@@ -520,7 +523,7 @@
       ctx.fillText((curEmp.empId || "") + " - " + String(curEmp.fullName || "").slice(0, 24), 14, canvas.height - 46);
       ctx.fillStyle = "#ffffff";
       ctx.font = "bold 14px sans-serif";
-      ctx.fillText(new Date().toLocaleString("en-IN") + " | Campus Dist: " + curGPS.dist + "m", 14, canvas.height - 18);
+      ctx.fillText(new Date().toLocaleString("en-IN") + " | Dist: " + curGPS.dist + "m", 14, canvas.height - 18);
 
       var dataUrl = canvas.toDataURL("image/jpeg", 0.8);
       capturedBase64 = dataUrl.split(",")[1];
@@ -554,7 +557,7 @@
     }
 
     function submitPunch(punchType) {
-      if (!curGPS.inside) return showToast("❌ You must be inside campus!");
+      if (!curGPS.inside) return showToast("❌ You must be within 50m of campus!");
       if (!capturedBase64) return showToast("⚠️ Capture live selfie first!");
 
       var bIn = document.getElementById("btnPunchIn");
@@ -610,7 +613,7 @@
 
     function saveCurrentAsCampus() {
       var pass = document.getElementById("admPass").value;
-      var rad = Number(document.getElementById("admRadius").value) || 150;
+      var rad = Number(document.getElementById("admRadius").value) || 50;
       if (!pass) return showToast("⚠️ Enter Admin Password");
 
       var btn = document.getElementById("saveLocBtn");
