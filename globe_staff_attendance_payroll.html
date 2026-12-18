@@ -1,4 +1,443 @@
-function checkGPS() {
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>The Globe School & Junior College - Employee Self Attendance</title>
+  <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@700;900&family=Montserrat:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --blue: #14369e;
+      --blue-mid: #1d4ed8;
+      --blue-deep: #0b1f66;
+      --blue-soft: #eef4ff;
+      --emerald: #10b981;
+      --emerald-dark: #059669;
+      --emerald-soft: #e6f9f0;
+      --gold: #facc15;
+      --gold-light: #fde047;
+      --gold-soft: #fef9c3;
+      --bg: #f1f5fb;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #d7e0ee;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --success: #059669;
+      --success-bg: #dcfce7;
+    }
+
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
+      background:
+        radial-gradient(circle at 88% 10%, rgba(59, 130, 246, 0.14) 0%, transparent 40%),
+        linear-gradient(180deg, #e8effa 0%, #f4f7fc 55%, #eef3fb 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 0 0 36px;
+    }
+
+    /* TOP CORPORATE BAR */
+    .topbar {
+      background: linear-gradient(135deg, var(--blue) 0%, var(--blue-mid) 55%, var(--blue-deep) 100%);
+      color: #fff;
+      padding: 12px 18px;
+      border-bottom: 4px solid var(--gold);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      box-shadow: 0 6px 20px rgba(11, 31, 102, 0.18);
+      margin-bottom: 18px;
+    }
+    .tb-brand h1 { font-family: 'Merriweather', serif; font-size: 17px; font-weight: 900; line-height: 1.2; }
+    .tb-brand p { font-family: 'Montserrat', sans-serif; font-size: 10px; font-weight: 800; color: var(--gold); letter-spacing: 0.7px; text-transform: uppercase; margin-top: 2px; }
+    .tb-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .wrap { max-width: 960px; margin: 0 auto; width: 100%; padding: 0 14px; }
+    .login-wrap { max-width: 480px; margin: 0 auto; display: none; }
+
+    .card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-top: 4px solid var(--blue);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 8px 24px rgba(20, 54, 158, 0.07);
+    }
+
+    .sec-title {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 13.5px;
+      font-weight: 900;
+      color: var(--blue-deep);
+      text-transform: uppercase;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-left: 10px;
+      border-left: 4px solid var(--emerald);
+    }
+
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .field label { font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 800; color: var(--blue-deep); text-transform: uppercase; }
+    .inp {
+      width: 100%; padding: 12px 14px; min-height: 48px; border: 1.5px solid var(--border);
+      border-radius: 10px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 15px;
+      font-weight: 700; color: var(--text); background: #f9fbff; outline: none;
+    }
+    .inp:focus { border-color: var(--blue-mid); background: #fff; box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14); }
+    .uc { text-transform: uppercase; }
+
+    .btn {
+      font-family: 'Montserrat', sans-serif; font-size: 12px; font-weight: 800;
+      letter-spacing: 0.4px; text-transform: uppercase; padding: 11px 16px; min-height: 44px;
+      border-radius: 9px; border: 1.5px solid transparent; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      transition: 0.18s; text-decoration: none; white-space: nowrap;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-full { width: 100%; min-height: 50px; font-size: 13px; }
+    .btn-blue { background: linear-gradient(135deg, var(--blue-mid) 0%, var(--blue) 100%); color: #fff; }
+    .btn-gold { background: var(--gold); color: var(--blue-deep); border-color: var(--gold-light); }
+    .btn-green { background: var(--emerald-dark); color: #fff; }
+    .btn-red { background: var(--danger); color: #fff; }
+    .btn-white { background: #fff; color: var(--blue-deep); border-color: var(--border); }
+    .btn-white:hover { background: var(--blue-soft); border-color: var(--blue); }
+    .btn-glass { background: rgba(255,255,255,0.14); color: #fff; border-color: rgba(250,204,21,0.45); }
+    .btn-glass:hover { background: rgba(255,255,255,0.24); }
+
+    .status-box {
+      border-radius: 10px; padding: 11px 14px; font-size: 12.5px; font-weight: 800;
+      margin-bottom: 12px; display: flex; align-items: center; gap: 8px; line-height: 1.35;
+    }
+    .st-ok { background: var(--success-bg); color: var(--success); border: 1.5px solid #86efac; }
+    .st-err { background: var(--danger-bg); color: var(--danger); border: 1.5px solid #fca5a5; }
+    .st-warn { background: var(--gold-soft); color: #854d0e; border: 1.5px solid var(--gold); }
+
+    .emp-strip {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      background: var(--blue-soft); border: 1.5px solid #bfdbfe; border-left: 5px solid var(--blue);
+      border-radius: 12px; padding: 12px 14px; margin-bottom: 14px;
+    }
+    .emp-name { font-family: 'Montserrat', sans-serif; font-size: 15px; font-weight: 900; color: var(--blue-deep); }
+    .emp-sub { font-size: 12px; font-weight: 700; color: var(--muted); margin-top: 2px; }
+
+    .att-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 16px; align-items: start; }
+
+    .cam-wrap {
+      position: relative; width: 100%; aspect-ratio: 3 / 4; max-height: 380px;
+      background: #0b1f66; border-radius: 14px; overflow: hidden; border: 3px solid var(--gold);
+      margin-bottom: 12px; display: flex; align-items: center; justify-content: center;
+    }
+    .cam-wrap video, .cam-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .cam-wrap video { transform: scaleX(-1); }
+    .face-guide {
+      position: absolute; width: 58%; height: 62%; border: 2.5px dashed rgba(250, 204, 21, 0.9);
+      border-radius: 50%; pointer-events: none;
+    }
+    .cam-overlay-txt {
+      position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
+      background: rgba(11, 31, 102, 0.88); color: var(--gold); padding: 5px 12px;
+      border-radius: 20px; font-family: 'Montserrat', sans-serif; font-size: 10.5px; font-weight: 800; white-space: nowrap;
+    }
+
+    .punch-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+
+    .log-item {
+      display: flex; justify-content: space-between; align-items: center; padding: 10px 12px;
+      border-radius: 9px; background: var(--emerald-soft); border: 1px solid #a7f3d0;
+      font-size: 12.5px; font-weight: 800; margin-bottom: 8px;
+    }
+
+    .admin-link { text-align: center; margin-top: 12px; }
+    .admin-link button { background: none; border: none; color: var(--blue); font-size: 12px; font-weight: 800; text-decoration: underline; cursor: pointer; }
+
+    .modal {
+      display: none; position: fixed; inset: 0; background: rgba(11, 31, 102, 0.78);
+      z-index: 900; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-card {
+      background: #fff; width: 100%; max-width: 420px; border-radius: 14px;
+      border: 2px solid var(--blue); border-top: 4px solid var(--gold); padding: 18px;
+    }
+
+    #toast {
+      display: none; position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: var(--blue-deep); color: #fff; border: 1.5px solid var(--gold); padding: 11px 20px;
+      border-radius: 28px; font-size: 13px; font-weight: 700; z-index: 9999; text-align: center; max-width: 92vw;
+    }
+
+    @media (max-width: 780px) {
+      .att-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <!-- TOP CORPORATE BAR -->
+  <div class="topbar">
+    <div class="tb-brand">
+      <h1>THE GLOBE SCHOOL & JUNIOR COLLEGE</h1>
+      <p>GPS Geofence (50m) & Live Selfie Attendance</p>
+    </div>
+    <div class="tb-actions">
+      <button type="button" class="btn btn-white" onclick="goPortalHome()">← Home</button>
+      <button type="button" class="btn btn-glass" onclick="openCampusModal()">📍 Campus GPS</button>
+      <button type="button" class="btn btn-glass" id="topLogoutBtn" style="display:none;" onclick="logoutEmp()">Logout</button>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <!-- FALLBACK LOGIN (SHOWN ONLY IF OPENED DIRECTLY WITHOUT PORTAL LOGIN) -->
+    <div class="login-wrap" id="loginWrap">
+      <div class="card" id="loginCard">
+        <div class="sec-title">🔐 Employee Login</div>
+        <div class="field">
+          <label>Employee ID</label>
+          <input type="text" id="lEmpId" class="inp uc" placeholder="e.g., GLB-EMP-001">
+        </div>
+        <div class="field">
+          <label>Registered Mobile Number</label>
+          <input type="tel" id="lMobile" class="inp" maxlength="10" placeholder="10-digit mobile number" oninput="this.value=this.value.replace(/\D/g,'')">
+        </div>
+        <div id="loginErr" class="status-box st-err" style="display:none;"></div>
+        <button type="button" class="btn btn-blue btn-full" id="loginBtn" onclick="doEmpLogin()">🚀 Login for Attendance</button>
+
+        <div class="admin-link">
+          <button type="button" onclick="openCampusModal()">⚙️ Admin: Set Campus GPS Location</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN GPS + LIVE SELFIE ATTENDANCE -->
+    <div id="attSection" style="display:none;">
+      <div class="card">
+        <div class="emp-strip">
+          <div>
+            <div class="emp-name" id="eName">-</div>
+            <div class="emp-sub" id="eSub">-</div>
+          </div>
+          <span class="status-box st-ok" style="margin:0;padding:6px 12px;font-size:11px;" id="sessionTag">PORTAL ACTIVE</span>
+        </div>
+
+        <div class="att-grid">
+          <div>
+            <div class="sec-title">
+              <span>📸 Live Face Selfie</span>
+              <span style="font-size:11px;color:var(--muted);" id="liveClock">--:--</span>
+            </div>
+            <div class="cam-wrap">
+              <video id="camVideo" autoplay playsinline muted></video>
+              <img id="capturedImg" style="display:none;" alt="Captured Selfie">
+              <div class="face-guide" id="faceGuide"></div>
+              <div class="cam-overlay-txt" id="camHint">Align your face inside the circle</div>
+            </div>
+            <button type="button" class="btn btn-gold btn-full" id="capBtn" onclick="captureSelfie()">📸 Capture Live Selfie</button>
+            <button type="button" class="btn btn-white btn-full" id="retakeBtn" style="display:none;margin-top:8px;" onclick="retakeSelfie()">↺ Retake Selfie</button>
+          </div>
+
+          <div>
+            <div class="sec-title">📍 Campus Geofence (50m) & Punch</div>
+            <div id="gpsBox" class="status-box st-warn">📍 Checking Campus GPS Location...</div>
+            <button type="button" class="btn btn-white btn-full" style="margin-bottom:14px;" onclick="checkGPS()">🔄 Refresh GPS Location</button>
+
+            <div class="punch-grid">
+              <button type="button" class="btn btn-green btn-full" id="btnPunchIn" onclick="submitPunch('PUNCH IN')" disabled>✅ Punch In</button>
+              <button type="button" class="btn btn-red btn-full" id="btnPunchOut" onclick="submitPunch('PUNCH OUT')" disabled>🚪 Punch Out</button>
+            </div>
+
+            <div class="card" style="margin-top:16px;margin-bottom:0;border-top-color:var(--emerald);">
+              <div class="sec-title">📋 Today's Attendance Status</div>
+              <div id="todayLogList" style="font-size:12.5px;color:var(--muted);font-weight:700;">No punch recorded yet today.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN CAMPUS GPS SETUP MODAL -->
+  <div class="modal" id="campusModal">
+    <div class="modal-card">
+      <div class="sec-title">
+        <span>📍 Set Campus GPS Location</span>
+        <button type="button" onclick="closeCampusModal()" style="border:none;background:none;font-size:18px;cursor:pointer;">✖</button>
+      </div>
+      <p style="font-size:12px;color:var(--muted);font-weight:600;margin-bottom:12px;">
+        Stand inside The Globe School / Junior College campus and lock this GPS location.
+      </p>
+      <div class="field">
+        <label>Admin Password</label>
+        <input type="password" id="admPass" class="inp" placeholder="Enter admin password">
+      </div>
+      <div class="field">
+        <label>Allowed Radius (Meters)</label>
+        <input type="number" id="admRadius" class="inp" value="50">
+      </div>
+      <button type="button" class="btn btn-blue btn-full" id="saveLocBtn" onclick="saveCurrentAsCampus()">📍 Lock My Current Location as Campus</button>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx0ita_SccSbDP8W9B6DfAzNG6vuKZBUxCsh4YcYWfKXuXR3NTDecMpvuFnAxXbv1Hc/exec";
+
+    var curEmp = null;
+    // Direct defaults matching your Campus_Config Google Sheet (50m radius)
+    var campusCfg = {
+      lat: 17.73717198,
+      lng: 83.33795866,
+      radius: 50,
+      campusName: "GLOBE SCHOOL & JUNIOR COLLEGE"
+    };
+    var curGPS = { lat: null, lng: null, dist: 0, inside: false };
+    var videoStream = null;
+    var capturedBase64 = "";
+
+    function goPortalHome() {
+      stopCamera();
+      try {
+        if (window.parent && window.parent !== window && typeof window.parent.closeModule === "function") {
+          window.parent.closeModule();
+          return;
+        }
+      } catch (e) {}
+      window.location.href = "index.html";
+    }
+
+    function showToast(msg) {
+      var t = document.getElementById("toast");
+      t.innerText = msg;
+      t.style.display = "block";
+      setTimeout(function () { t.style.display = "none"; }, 3500);
+    }
+
+    function updateClock() {
+      var d = new Date();
+      var el = document.getElementById("liveClock");
+      if (el) el.innerText = d.toLocaleTimeString("en-IN");
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    function calcDist(lat1, lon1, lat2, lon2) {
+      var R = 6371000;
+      var dLat = (lat2 - lat1) * Math.PI / 180;
+      var dLon = (lon2 - lon1) * Math.PI / 180;
+      var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    }
+
+    function activateEmployeeSession(emp, logs, cfg, isPortalSession) {
+      curEmp = emp;
+      if (cfg && cfg.lat !== "" && cfg.lng !== "") {
+        campusCfg = {
+          lat: Number(cfg.lat),
+          lng: Number(cfg.lng),
+          radius: Number(cfg.radius || 50),
+          campusName: cfg.campusName || campusCfg.campusName
+        };
+      }
+      document.getElementById("eName").innerText = emp.fullName || emp.name || "Employee";
+      document.getElementById("eSub").innerText = (emp.empId || emp.id || "-") + " • " + (emp.wing || "GLOBE") + " • " + (emp.designation || emp.role || "STAFF");
+      document.getElementById("sessionTag").innerText = isPortalSession ? "PORTAL ACTIVE" : "SELF LOGIN";
+      document.getElementById("topLogoutBtn").style.display = isPortalSession ? "none" : "inline-flex";
+      renderTodayLogs(logs || []);
+      document.getElementById("loginWrap").style.display = "none";
+      document.getElementById("attSection").style.display = "block";
+      checkGPS();
+      startCamera();
+    }
+
+    function tryAutoPortalSession() {
+      try {
+        var raw = sessionStorage.getItem("globeSession");
+        if (!raw) {
+          document.getElementById("loginWrap").style.display = "block";
+          return;
+        }
+        var sess = JSON.parse(raw);
+        if (!sess || !sess.id) {
+          document.getElementById("loginWrap").style.display = "block";
+          return;
+        }
+        activateEmployeeSession(
+          {
+            empId: sess.id,
+            fullName: sess.name || sess.role || "STAFF",
+            designation: sess.desig || sess.role || "STAFF",
+            wing: sess.role === "STAFF" ? "GLOBE SCHOOL & COLLEGE" : "MANAGEMENT"
+          },
+          [],
+          campusCfg,
+          true
+        );
+      } catch (e) {
+        document.getElementById("loginWrap").style.display = "block";
+      }
+    }
+
+    function doEmpLogin() {
+      var empId = (document.getElementById("lEmpId").value || "").trim().toUpperCase();
+      var mob = (document.getElementById("lMobile").value || "").replace(/\D/g, "");
+      var errBox = document.getElementById("loginErr");
+      errBox.style.display = "none";
+
+      if (!empId || mob.length !== 10) {
+        errBox.innerText = "⚠️ Enter valid Employee ID & 10-digit Mobile Number.";
+        errBox.style.display = "flex";
+        return;
+      }
+
+      var btn = document.getElementById("loginBtn");
+      btn.disabled = true;
+      btn.innerText = "⏳ Verifying...";
+
+      fetch(SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        redirect: "follow",
+        body: JSON.stringify({ action: "empLogin", empId: empId, mobile: mob })
+      })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (res && res.ok) {
+          activateEmployeeSession(res.employee, res.todayLogs, res.config, false);
+        } else {
+          errBox.innerText = "❌ " + ((res && res.error) || "Login failed");
+          errBox.style.display = "flex";
+        }
+      })
+      .catch(function (err) {
+        errBox.innerText = "❌ Network error: " + err.message;
+        errBox.style.display = "flex";
+      })
+      .finally(function () {
+        btn.disabled = false;
+        btn.innerText = "🚀 Login for Attendance";
+      });
+    }
+
+    function renderTodayLogs(logs) {
+      var el = document.getElementById("todayLogList");
+      if (!logs || !logs.length) {
+        el.innerHTML = "No punch recorded yet today.";
+        return;
+      }
+      el.innerHTML = logs.map(function (l) {
+        return '<div class="log-item"><span>' + l.PunchType + '</span><span style="color:var(--success);">' + l.PunchTime + ' (' + (l.DistanceMeters || 0) + 'm)</span></div>';
+      }).join("");
+    }
+
+    function checkGPS() {
       var box = document.getElementById("gpsBox");
       box.className = "status-box st-warn";
       box.innerText = "📍 Fetching GPS Location...";
@@ -37,3 +476,188 @@ function checkGPS() {
         { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
       );
     }
+
+    function startCamera() {
+      var video = document.getElementById("camVideo");
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        document.getElementById("camHint").innerText = "Camera requires HTTPS link";
+        return;
+      }
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 480 }, height: { ideal: 640 } }, audio: false })
+        .then(function (stream) {
+          videoStream = stream;
+          video.srcObject = stream;
+          video.style.display = "block";
+          document.getElementById("capturedImg").style.display = "none";
+          document.getElementById("faceGuide").style.display = "block";
+        })
+        .catch(function () {
+          document.getElementById("camHint").innerText = "Allow Camera Permission (HTTPS required)";
+        });
+    }
+
+    function stopCamera() {
+      if (videoStream) {
+        videoStream.getTracks().forEach(function (t) { t.stop(); });
+        videoStream = null;
+      }
+    }
+
+    function captureSelfie() {
+      var video = document.getElementById("camVideo");
+      if (!video.videoWidth) return showToast("⚠️ Camera not ready yet!");
+
+      var canvas = document.createElement("canvas");
+      canvas.width = 480;
+      canvas.height = 640;
+      var ctx = canvas.getContext("2d");
+
+      ctx.translate(canvas.width, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+
+      ctx.fillStyle = "rgba(11, 31, 102, 0.86)";
+      ctx.fillRect(0, canvas.height - 76, canvas.width, 76);
+      ctx.fillStyle = "#facc15";
+      ctx.font = "bold 16px sans-serif";
+      ctx.fillText((curEmp.empId || "") + " - " + String(curEmp.fullName || "").slice(0, 24), 14, canvas.height - 46);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 14px sans-serif";
+      ctx.fillText(new Date().toLocaleString("en-IN") + " | Dist: " + curGPS.dist + "m", 14, canvas.height - 18);
+
+      var dataUrl = canvas.toDataURL("image/jpeg", 0.8);
+      capturedBase64 = dataUrl.split(",")[1];
+
+      var img = document.getElementById("capturedImg");
+      img.src = dataUrl;
+      img.style.display = "block";
+      video.style.display = "none";
+      document.getElementById("faceGuide").style.display = "none";
+      document.getElementById("camHint").innerText = "✅ Selfie Captured! Click Punch In / Out";
+      document.getElementById("capBtn").style.display = "none";
+      document.getElementById("retakeBtn").style.display = "inline-flex";
+      updatePunchButtons();
+    }
+
+    function retakeSelfie() {
+      capturedBase64 = "";
+      document.getElementById("capturedImg").style.display = "none";
+      document.getElementById("camVideo").style.display = "block";
+      document.getElementById("faceGuide").style.display = "block";
+      document.getElementById("camHint").innerText = "Align your face inside the circle";
+      document.getElementById("capBtn").style.display = "inline-flex";
+      document.getElementById("retakeBtn").style.display = "none";
+      updatePunchButtons();
+    }
+
+    function updatePunchButtons() {
+      var ready = !!(curGPS.inside && capturedBase64);
+      document.getElementById("btnPunchIn").disabled = !ready;
+      document.getElementById("btnPunchOut").disabled = !ready;
+    }
+
+    function submitPunch(punchType) {
+      if (!curGPS.inside) return showToast("❌ You must be within 50m of campus!");
+      if (!capturedBase64) return showToast("⚠️ Capture live selfie first!");
+
+      var bIn = document.getElementById("btnPunchIn");
+      var bOut = document.getElementById("btnPunchOut");
+      bIn.disabled = true; bOut.disabled = true;
+      showToast("⏳ Saving " + punchType + "...");
+
+      fetch(SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        redirect: "follow",
+        body: JSON.stringify({
+          action: "selfPunch",
+          empId: curEmp.empId,
+          fullName: curEmp.fullName,
+          wing: curEmp.wing,
+          designation: curEmp.designation,
+          punchType: punchType,
+          lat: curGPS.lat,
+          lng: curGPS.lng,
+          selfieBase64: capturedBase64
+        })
+      })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (res && res.ok) {
+          showToast("✅ " + res.punchType + " Marked at " + res.punchTime + "!");
+          var logDiv = document.getElementById("todayLogList");
+          if (logDiv.innerText.indexOf("No punch") > -1) logDiv.innerHTML = "";
+          logDiv.innerHTML += '<div class="log-item"><span>' + res.punchType + '</span><span style="color:var(--success);">' + res.punchTime + ' (' + res.distance + 'm)</span></div>';
+          retakeSelfie();
+        } else {
+          showToast("❌ " + ((res && res.error) || "Failed"));
+          updatePunchButtons();
+        }
+      })
+      .catch(function (err) {
+        showToast("❌ Network error: " + err.message);
+        updatePunchButtons();
+      });
+    }
+
+    function logoutEmp() {
+      stopCamera();
+      curEmp = null;
+      capturedBase64 = "";
+      document.getElementById("attSection").style.display = "none";
+      document.getElementById("loginWrap").style.display = "block";
+    }
+
+    function openCampusModal() { document.getElementById("campusModal").style.display = "flex"; }
+    function closeCampusModal() { document.getElementById("campusModal").style.display = "none"; }
+
+    function saveCurrentAsCampus() {
+      var pass = document.getElementById("admPass").value;
+      var rad = Number(document.getElementById("admRadius").value) || 50;
+      if (!pass) return showToast("⚠️ Enter Admin Password");
+
+      var btn = document.getElementById("saveLocBtn");
+      btn.disabled = true; btn.innerText = "⏳ Getting GPS...";
+
+      navigator.geolocation.getCurrentPosition(
+        function (pos) {
+          fetch(SCRIPT_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            redirect: "follow",
+            body: JSON.stringify({
+              action: "setCampusLocation",
+              adminPass: pass,
+              lat: pos.coords.latitude,
+              lng: pos.coords.longitude,
+              radius: rad
+            })
+          })
+          .then(function (r) { return r.json(); })
+          .then(function (res) {
+            if (res && res.ok) {
+              campusCfg = res.config;
+              closeCampusModal();
+              showToast("✅ Campus GPS Locked! Radius: " + rad + "m");
+              if (curEmp) checkGPS();
+            } else {
+              showToast("❌ " + ((res && res.error) || "Failed"));
+            }
+          })
+          .finally(function () { btn.disabled = false; btn.innerText = "📍 Lock My Current Location as Campus"; });
+        },
+        function () {
+          showToast("❌ Allow GPS permission on your device first!");
+          btn.disabled = false; btn.innerText = "📍 Lock My Current Location as Campus";
+        },
+        { enableHighAccuracy: true, timeout: 12000 }
+      );
+    }
+
+    window.onload = function () {
+      tryAutoPortalSession();
+    };
+  </script>
+</body>
+</html>
