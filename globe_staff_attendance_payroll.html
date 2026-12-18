@@ -39,7 +39,6 @@
       padding: 0 0 36px;
     }
 
-    /* TOP CORPORATE BAR */
     .topbar {
       background: linear-gradient(135deg, var(--blue) 0%, var(--blue-mid) 55%, var(--blue-deep) 100%);
       color: #fff;
@@ -102,7 +101,7 @@
       transition: 0.18s; text-decoration: none; white-space: nowrap;
     }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-    .btn-full { width: 100%; min-height: 50px; font-size: 13px; }
+    .btn-full { width: 100%; min-height: 50px; font-size: 12.5px; }
     .btn-blue { background: linear-gradient(135deg, var(--blue-mid) 0%, var(--blue) 100%); color: #fff; }
     .btn-gold { background: var(--gold); color: var(--blue-deep); border-color: var(--gold-light); }
     .btn-green { background: var(--emerald-dark); color: #fff; }
@@ -179,7 +178,6 @@
   </style>
 </head>
 <body>
-  <!-- TOP CORPORATE BAR -->
   <div class="topbar">
     <div class="tb-brand">
       <h1>THE GLOBE SCHOOL & JUNIOR COLLEGE</h1>
@@ -193,7 +191,6 @@
   </div>
 
   <div class="wrap">
-    <!-- FALLBACK LOGIN (SHOWN ONLY IF OPENED DIRECTLY WITHOUT PORTAL LOGIN) -->
     <div class="login-wrap" id="loginWrap">
       <div class="card" id="loginCard">
         <div class="sec-title">🔐 Employee Login</div>
@@ -214,7 +211,6 @@
       </div>
     </div>
 
-    <!-- MAIN GPS + LIVE SELFIE ATTENDANCE -->
     <div id="attSection" style="display:none;">
       <div class="card">
         <div class="emp-strip">
@@ -261,7 +257,6 @@
     </div>
   </div>
 
-  <!-- ADMIN CAMPUS GPS SETUP MODAL -->
   <div class="modal" id="campusModal">
     <div class="modal-card">
       <div class="sec-title">
@@ -289,7 +284,6 @@
     var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx0ita_SccSbDP8W9B6DfAzNG6vuKZBUxCsh4YcYWfKXuXR3NTDecMpvuFnAxXbv1Hc/exec";
 
     var curEmp = null;
-    // Direct defaults matching your Campus_Config Google Sheet (50m radius)
     var campusCfg = {
       lat: 17.73717198,
       lng: 83.33795866,
@@ -299,6 +293,7 @@
     var curGPS = { lat: null, lng: null, dist: 0, inside: false };
     var videoStream = null;
     var capturedBase64 = "";
+    var todayPunchState = { hasIn: false, hasOut: false, inTime: "", outTime: "", logs: [] };
 
     function goPortalHome() {
       stopCamera();
@@ -326,6 +321,37 @@
     setInterval(updateClock, 1000);
     updateClock();
 
+    function todayKey() {
+      var d = new Date();
+      return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+    }
+
+    function cacheTodayState(empId) {
+      try {
+        sessionStorage.setItem("globeAtt_" + (empId || "") + "_" + todayKey(), JSON.stringify(todayPunchState));
+      } catch (e) {}
+    }
+
+    function loadCachedTodayState(empId) {
+      try {
+        var raw = sessionStorage.getItem("globeAtt_" + (empId || "") + "_" + todayKey());
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          todayPunchState = {
+            hasIn: !!parsed.hasIn,
+            hasOut: !!parsed.hasOut,
+            inTime: parsed.inTime || "",
+            outTime: parsed.outTime || "",
+            logs: Array.isArray(parsed.logs) ? parsed.logs : []
+          };
+        } else {
+          todayPunchState = { hasIn: false, hasOut: false, inTime: "", outTime: "", logs: [] };
+        }
+      } catch (e) {
+        todayPunchState = { hasIn: false, hasOut: false, inTime: "", outTime: "", logs: [] };
+      }
+    }
+
     function calcDist(lat1, lon1, lat2, lon2) {
       var R = 6371000;
       var dLat = (lat2 - lat1) * Math.PI / 180;
@@ -336,9 +362,45 @@
       return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
     }
 
+    function applyLogsToState(logs) {
+      var list = Array.isArray(logs) ? logs : [];
+      var hasIn = false, hasOut = false, inTime = "", outTime = "";
+      for (var i = 0; i < list.length; i++) {
+        var t = String(list[i].PunchType || "").toUpperCase();
+        if (t === "PUNCH IN") { hasIn = true; inTime = list[i].PunchTime || inTime; }
+        if (t === "PUNCH OUT") { hasOut = true; outTime = list[i].PunchTime || outTime; }
+      }
+      todayPunchState = {
+        hasIn: hasIn || todayPunchState.hasIn,
+        hasOut: hasOut || todayPunchState.hasOut,
+        inTime: inTime || todayPunchState.inTime,
+        outTime: outTime || todayPunchState.outTime,
+        logs: list.length ? list : todayPunchState.logs
+      };
+    }
+
+    function renderTodayLogs(logs) {
+      if (logs && logs.length) applyLogsToState(logs);
+      if (curEmp) cacheTodayState(curEmp.empId);
+
+      var el = document.getElementById("todayLogList");
+      var list = todayPunchState.logs || [];
+      if (list.length) {
+        el.innerHTML = list.map(function (l) {
+          return '<div class="log-item"><span>' + l.PunchType + '</span><span style="color:var(--success);">' + l.PunchTime + ' (' + (l.DistanceMeters || 0) + 'm)</span></div>';
+        }).join("");
+      } else {
+        var parts = [];
+        if (todayPunchState.hasIn) parts.push('<div class="log-item"><span>PUNCH IN</span><span style="color:var(--success);">' + (todayPunchState.inTime || "MARKED") + '</span></div>');
+        if (todayPunchState.hasOut) parts.push('<div class="log-item"><span>PUNCH OUT</span><span style="color:var(--success);">' + (todayPunchState.outTime || "MARKED") + '</span></div>');
+        el.innerHTML = parts.length ? parts.join("") : "No punch recorded yet today.";
+      }
+      updatePunchButtons();
+    }
+
     function activateEmployeeSession(emp, logs, cfg, isPortalSession) {
       curEmp = emp;
-      if (cfg && cfg.lat !== "" && cfg.lng !== "") {
+      if (cfg && cfg.lat !== "" && cfg.lng !== "" && cfg.lat != null && cfg.lng != null) {
         campusCfg = {
           lat: Number(cfg.lat),
           lng: Number(cfg.lng),
@@ -346,6 +408,7 @@
           campusName: cfg.campusName || campusCfg.campusName
         };
       }
+      loadCachedTodayState(emp.empId);
       document.getElementById("eName").innerText = emp.fullName || emp.name || "Employee";
       document.getElementById("eSub").innerText = (emp.empId || emp.id || "-") + " • " + (emp.wing || "GLOBE") + " • " + (emp.designation || emp.role || "STAFF");
       document.getElementById("sessionTag").innerText = isPortalSession ? "PORTAL ACTIVE" : "SELF LOGIN";
@@ -380,6 +443,22 @@
           campusCfg,
           true
         );
+
+        fetch(SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          redirect: "follow",
+          body: JSON.stringify({ action: "empLogin", empId: sess.id, sessionCheck: true })
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          if (res && res.ok) {
+            if (res.config && res.config.lat !== "" && res.config.lng !== "") campusCfg = res.config;
+            if (res.todayLogs && res.todayLogs.length) renderTodayLogs(res.todayLogs);
+            checkGPS();
+          }
+        })
+        .catch(function () {});
       } catch (e) {
         document.getElementById("loginWrap").style.display = "block";
       }
@@ -424,17 +503,6 @@
         btn.disabled = false;
         btn.innerText = "🚀 Login for Attendance";
       });
-    }
-
-    function renderTodayLogs(logs) {
-      var el = document.getElementById("todayLogList");
-      if (!logs || !logs.length) {
-        el.innerHTML = "No punch recorded yet today.";
-        return;
-      }
-      el.innerHTML = logs.map(function (l) {
-        return '<div class="log-item"><span>' + l.PunchType + '</span><span style="color:var(--success);">' + l.PunchTime + ' (' + (l.DistanceMeters || 0) + 'm)</span></div>';
-      }).join("");
     }
 
     function checkGPS() {
@@ -552,12 +620,20 @@
     }
 
     function updatePunchButtons() {
-      var ready = !!(curGPS.inside && capturedBase64);
-      document.getElementById("btnPunchIn").disabled = !ready;
-      document.getElementById("btnPunchOut").disabled = !ready;
+      var bIn = document.getElementById("btnPunchIn");
+      var bOut = document.getElementById("btnPunchOut");
+      var gpsAndSelfieOk = !!(curGPS.inside && capturedBase64);
+
+      bIn.disabled = !gpsAndSelfieOk || todayPunchState.hasIn;
+      bOut.disabled = !gpsAndSelfieOk || !todayPunchState.hasIn || todayPunchState.hasOut;
+
+      bIn.innerText = todayPunchState.hasIn ? "✓ Punched In (" + (todayPunchState.inTime || "Done") + ")" : "✅ Punch In";
+      bOut.innerText = todayPunchState.hasOut ? "✓ Punched Out (" + (todayPunchState.outTime || "Done") + ")" : "🚪 Punch Out";
     }
 
     function submitPunch(punchType) {
+      if (punchType === "PUNCH IN" && todayPunchState.hasIn) return showToast("⚠️ Punch In already marked today!");
+      if (punchType === "PUNCH OUT" && (!todayPunchState.hasIn || todayPunchState.hasOut)) return showToast("⚠️ Punch Out not available!");
       if (!curGPS.inside) return showToast("❌ You must be within 50m of campus!");
       if (!capturedBase64) return showToast("⚠️ Capture live selfie first!");
 
@@ -585,10 +661,20 @@
       .then(function (r) { return r.json(); })
       .then(function (res) {
         if (res && res.ok) {
-          showToast("✅ " + res.punchType + " Marked at " + res.punchTime + "!");
-          var logDiv = document.getElementById("todayLogList");
-          if (logDiv.innerText.indexOf("No punch") > -1) logDiv.innerHTML = "";
-          logDiv.innerHTML += '<div class="log-item"><span>' + res.punchType + '</span><span style="color:var(--success);">' + res.punchTime + ' (' + res.distance + 'm)</span></div>';
+          var pTime = res.punchTime || new Date().toLocaleTimeString("en-IN");
+          var distVal = res.distance != null ? res.distance : curGPS.dist;
+          if (punchType === "PUNCH IN") {
+            todayPunchState.hasIn = true;
+            todayPunchState.inTime = pTime;
+          }
+          if (punchType === "PUNCH OUT") {
+            todayPunchState.hasOut = true;
+            todayPunchState.outTime = pTime;
+          }
+          todayPunchState.logs.push({ PunchType: punchType, PunchTime: pTime, DistanceMeters: distVal });
+          cacheTodayState(curEmp.empId);
+          renderTodayLogs(todayPunchState.logs);
+          showToast("✅ " + punchType + " Marked at " + pTime + "!");
           retakeSelfie();
         } else {
           showToast("❌ " + ((res && res.error) || "Failed"));
@@ -637,7 +723,7 @@
           .then(function (r) { return r.json(); })
           .then(function (res) {
             if (res && res.ok) {
-              campusCfg = res.config;
+              campusCfg = res.config || campusCfg;
               closeCampusModal();
               showToast("✅ Campus GPS Locked! Radius: " + rad + "m");
               if (curEmp) checkGPS();
