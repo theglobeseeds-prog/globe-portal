@@ -555,23 +555,40 @@
 
     function startCamera() {
       var video = document.getElementById("camVideo");
+      var hint = document.getElementById("camHint");
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        document.getElementById("camHint").innerText = "Camera requires HTTPS link";
+        hint.innerText = "Camera requires HTTPS link";
         return;
       }
-      navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 480 }, height: { ideal: 640 } }, audio: false })
-        .then(function (stream) {
-          videoStream = stream;
-          video.srcObject = stream;
-          video.style.display = "block";
-          document.getElementById("capturedImg").style.display = "none";
-          document.getElementById("faceGuide").style.display = "block";
-        })
-        .catch(function () {
-          document.getElementById("camHint").innerText = "Allow Camera Permission (HTTPS required)";
-        });
-    }
+      stopCamera();
+      hint.innerText = "Starting front camera...";
 
+      navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "user" } },
+        audio: false
+      })
+      .then(function (stream) {
+        videoStream = stream;
+        video.srcObject = stream;
+        video.setAttribute("playsinline", "");
+        video.muted = true;
+        video.style.display = "block";
+        document.getElementById("capturedImg").style.display = "none";
+        document.getElementById("faceGuide").style.display = "block";
+
+        var p = video.play();
+        if (p && typeof p.catch === "function") {
+          p.catch(function () {
+            hint.innerText = "Tap video once to start preview";
+            video.onclick = function () { video.play(); };
+          });
+        }
+        hint.innerText = "Align your face inside the circle";
+      })
+      .catch(function (err) {
+        hint.innerText = "Camera error: " + (err && err.name ? err.name : "Permission denied");
+      });
+    }
     function stopCamera() {
       if (videoStream) {
         videoStream.getTracks().forEach(function (t) { t.stop(); });
