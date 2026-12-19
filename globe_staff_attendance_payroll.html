@@ -415,23 +415,34 @@
           return Promise.all([
             loadHolidaysFromSheet(),
             fetch(SCRIPT_URL + "?action=getStaffAttendance" + AMP + "month=ALL" + AMP + "t=" + Date.now(), { redirect: "follow" }).then(function (r) { return r.json(); }),
-            fetch(SCRIPT_URL + "?action=getSelfAttendanceLogs" + AMP + "t=" + Date.now(), { redirect: "follow" }).then(function (r) { return r.json(); })
+            fetch(SCRIPT_URL + "?action=getSelfAttendanceLogs" + AMP + "date=" + encodeURIComponent(document.getElementById("attDate").value) + AMP + "t=" + Date.now(), { redirect: "follow" }).then(function (r) { return r.json(); })
           ]);
         })
         .then(function (pair) {
           if (!pair) return;
           var resAtt = pair[1];
           var resLogs = pair[2];
-          if (resAtt && resAtt.ok) { allAttendance = resAtt.attendance || []; rebuildCalMap(); }
+          if (resAtt && resAtt.ok) {
+            allAttendance = resAtt.attendance || [];
+            rebuildCalMap();
+          }
+          applyDateAttendanceToDaily();
+
           if (resLogs && resLogs.ok && resLogs.logs) {
             var curDt = document.getElementById("attDate").value;
             resLogs.logs.forEach(function (l) {
-              var id = up(l.EmpID), dt = String(l.Date || "").trim().slice(0, 10);
-              if (id && dt && up(l.PunchType) === "PUNCH IN") {
-                if (!calMap[id]) calMap[id] = {};
-                if (!calMap[id][dt] || calMap[id][dt] === "-") calMap[id][dt] = "P";
-                if (dt === curDt && (!dailyStatus[id] || dailyStatus[id].status === "-")) {
-                  dailyStatus[id] = {
+              var id = up(l.EmpID);
+              var dt = String(l.Date || "").trim().slice(0, 10);
+              if (!id || !dt || up(l.PunchType) !== "PUNCH IN") return;
+
+              if (!calMap[id]) calMap[id] = {};
+              if (!calMap[id][dt] || calMap[id][dt] === "-") calMap[id][dt] = "P";
+
+              if (dt === curDt) {
+                var empObj = staffList.find(function (s) { return up(s.EmpID) === id; });
+                var key = empObj ? empObj.EmpID : id;
+                if (!dailyStatus[key] || normCode(dailyStatus[key].status) === "-") {
+                  dailyStatus[key] = {
                     status: "P",
                     remarks: "SELF PUNCH IN AT " + String(l.PunchTime || "")
                   };
@@ -439,7 +450,7 @@
               }
             });
           }
-          applyDateAttendanceToDaily();
+
           renderAllViews();
         })
         .catch(function (err) { document.getElementById("dailyTbody").innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--danger);padding:24px;">❌ ' + esc(err.message) + '</td></tr>'; });
