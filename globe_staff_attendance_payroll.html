@@ -435,6 +435,8 @@
           applyDateAttendanceToDaily();
           renderAllViews();
         })
+        .catch(function (err) { document.getElementById("dailyTbody").innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--danger);padding:24px;">❌ ' + esc(err.message) + '</td></tr>'; });
+    }
 
     function rebuildCalMap() {
       calMap = {}; staffList.forEach(function (s) { calMap[up(s.EmpID)] = {}; });
