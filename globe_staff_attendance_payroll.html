@@ -721,7 +721,9 @@
       var dt = document.getElementById("logDate").value, tb = document.getElementById("selfieTbody"); tb.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;">Fetching logs...</td></tr>';
       fetch(SCRIPT_URL + "?action=getSelfAttendanceLogs" + AMP + "date=" + encodeURIComponent(dt) + AMP + "t=" + Date.now(), { redirect: "follow" }).then(function (r) { return r.json(); }).then(function (res) {
         var logs = (res && res.logs) || []; if (!logs.length) { tb.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;">No logs for ' + esc(dt) + '.</td></tr>'; return; }
-        tb.innerHTML = logs.map(function (l) { return '<tr><td>' + esc(l.Date) + '</td><td>' + esc(l.EmpID) + '</td><td>' + esc(l.FullName) + '</td><td>' + esc(l.Wing) + '</td><td><span class="badge b-ok">' + esc(l.PunchType) + '</span></td><td>' + esc(l.PunchTime) + '</td><td>' + esc(l.DistanceMeters) + 'm</td><td>' + (l.SelfieURL ? '<a href="' + esc(l.SelfieURL) + '" target="_blank" class="btn btn-white btn-sm">View</a>' : '-') + '</td></tr>'; }).join("");
+var staffWingMap = {};
+staffList.forEach(function (s) { staffWingMap[up(s.EmpID)] = s.Wing; });        
+tb.innerHTML = logs.map(function (l) { return '<tr><td>' + esc(l.Date) + '</td><td>' + esc(l.EmpID) + '</td><td>' + esc(l.FullName) + '</td><td>' + esc(l.Wing || staffWingMap[up(l.EmpID)] || "-") + '</td><td><span class="badge b-ok">' + esc(l.PunchType) + '</span></td><td>' + esc(l.PunchTime) + '</td><td>' + esc(l.DistanceMeters) + 'm</td><td>' + (l.SelfieURL ? '<a href="' + esc(l.SelfieURL) + '" target="_blank" class="btn btn-white btn-sm">View</a>' : '-') + '</td></tr>'; }).join("");
       });
     }
 
