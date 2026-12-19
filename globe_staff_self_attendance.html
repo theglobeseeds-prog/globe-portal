@@ -347,24 +347,23 @@
     };
 
     function applyCampusConfig(cfg) {
-      if (!cfg) return;
-      var lat = Number(cfg.lat), lng = Number(cfg.lng), rad = Number(cfg.radius);
-      // Ignore empty/zero or accidental same-as-user drift unless explicitly set via setCampusLocation
-      if (!isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0) {
-        campusCfg.lat = lat;
-        campusCfg.lng = lng;
-      }
-      if (!isNaN(rad) && rad > 0) campusCfg.radius = rad;
-      if (cfg.campusName) campusCfg.campusName = cfg.campusName;
-      try { sessionStorage.setItem("globeCampusCfg", JSON.stringify(campusCfg)); } catch (e) {}
-    }
+  if (!cfg) return;
+  var lat = Number(cfg.lat), lng = Number(cfg.lng), rad = Number(cfg.radius);
+  if (!isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0) {
+    campusCfg.lat = lat;
+    campusCfg.lng = lng;
+  }
+  if (!isNaN(rad) && rad > 0) campusCfg.radius = rad;
+  if (cfg.campusName) campusCfg.campusName = cfg.campusName;
+  try { sessionStorage.setItem("globeCampusCfg_v2", JSON.stringify(campusCfg)); } catch (e) {}
+}
 
-    function loadCachedCampusConfig() {
-      try {
-        var raw = sessionStorage.getItem("globeCampusCfg");
-        if (raw) applyCampusConfig(JSON.parse(raw));
-      } catch (e) {}
-    }
+function loadCachedCampusConfig() {
+  try {
+    var raw = sessionStorage.getItem("globeCampusCfg_v2");
+    if (raw) applyCampusConfig(JSON.parse(raw));
+  } catch (e) {}
+}
 
     function applyLogsToState(logs) {
       var list = Array.isArray(logs) ? logs : [];
@@ -483,15 +482,16 @@
           curGPS.inside = accurateEnough && (curGPS.dist <= maxRad);
 
           var coordsInfo = " (" + curGPS.lat.toFixed(5) + ", " + curGPS.lng.toFixed(5) + ")";
+          var refInfo = " [Campus: " + Number(campusCfg.lat).toFixed(5) + ", " + Number(campusCfg.lng).toFixed(5) + "]";
           if (curGPS.inside) {
             box.className = "status-box st-ok";
-            box.innerText = "✅ Inside Campus: " + curGPS.dist + "m / Max " + maxRad + "m (±" + acc + "m)" + coordsInfo;
+            box.innerText = "✅ Inside Campus: " + curGPS.dist + "m / Max " + maxRad + "m (±" + acc + "m)" + coordsInfo + refInfo;
           } else if (!accurateEnough) {
             box.className = "status-box st-warn";
-            box.innerText = "⚠️ Weak GPS (±" + acc + "m). Need ±150m or better" + coordsInfo;
+            box.innerText = "⚠️ Weak GPS (±" + acc + "m). Need ±150m or better" + coordsInfo + refInfo;
           } else {
             box.className = "status-box st-err";
-            box.innerText = "❌ Outside Campus: " + curGPS.dist + "m away (Max " + maxRad + "m • ±" + acc + "m)" + coordsInfo;
+            box.innerText = "❌ Outside Campus: " + curGPS.dist + "m away (Max " + maxRad + "m • ±" + acc + "m)" + coordsInfo + refInfo;
           }
           updatePunchButtons();
         },
