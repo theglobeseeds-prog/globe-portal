@@ -424,11 +424,18 @@
           var resLogs = pair[2];
           if (resAtt && resAtt.ok) { allAttendance = resAtt.attendance || []; rebuildCalMap(); }
           if (resLogs && resLogs.ok && resLogs.logs) {
+            var curDt = document.getElementById("attDate").value;
             resLogs.logs.forEach(function (l) {
               var id = up(l.EmpID), dt = String(l.Date || "").trim().slice(0, 10);
               if (id && dt && up(l.PunchType) === "PUNCH IN") {
                 if (!calMap[id]) calMap[id] = {};
                 if (!calMap[id][dt] || calMap[id][dt] === "-") calMap[id][dt] = "P";
+                if (dt === curDt && (!dailyStatus[id] || dailyStatus[id].status === "-")) {
+                  dailyStatus[id] = {
+                    status: "P",
+                    remarks: "SELF PUNCH IN AT " + String(l.PunchTime || "")
+                  };
+                }
               }
             });
           }
