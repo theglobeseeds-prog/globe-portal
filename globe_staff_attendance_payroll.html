@@ -414,17 +414,27 @@
           rebuildCalMap(); applyDateAttendanceToDaily(); renderAllViews();
           return Promise.all([
             loadHolidaysFromSheet(),
-            fetch(SCRIPT_URL + "?action=getStaffAttendance" + AMP + "month=ALL" + AMP + "t=" + Date.now(), { redirect: "follow" }).then(function (r) { return r.json(); })
+            fetch(SCRIPT_URL + "?action=getStaffAttendance" + AMP + "month=ALL" + AMP + "t=" + Date.now(), { redirect: "follow" }).then(function (r) { return r.json(); }),
+            fetch(SCRIPT_URL + "?action=getSelfAttendanceLogs" + AMP + "t=" + Date.now(), { redirect: "follow" }).then(function (r) { return r.json(); })
           ]);
         })
         .then(function (pair) {
           if (!pair) return;
           var resAtt = pair[1];
-          if (resAtt && resAtt.ok) { allAttendance = resAtt.attendance || []; rebuildCalMap(); applyDateAttendanceToDaily(); }
+          var resLogs = pair[2];
+          if (resAtt && resAtt.ok) { allAttendance = resAtt.attendance || []; rebuildCalMap(); }
+          if (resLogs && resLogs.ok && resLogs.logs) {
+            resLogs.logs.forEach(function (l) {
+              var id = up(l.EmpID), dt = String(l.Date || "").trim().slice(0, 10);
+              if (id && dt && up(l.PunchType) === "PUNCH IN") {
+                if (!calMap[id]) calMap[id] = {};
+                if (!calMap[id][dt] || calMap[id][dt] === "-") calMap[id][dt] = "P";
+              }
+            });
+          }
+          applyDateAttendanceToDaily();
           renderAllViews();
         })
-        .catch(function (err) { document.getElementById("dailyTbody").innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--danger);padding:24px;">❌ ' + esc(err.message) + '</td></tr>'; });
-    }
 
     function rebuildCalMap() {
       calMap = {}; staffList.forEach(function (s) { calMap[up(s.EmpID)] = {}; });
