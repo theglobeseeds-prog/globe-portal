@@ -173,7 +173,7 @@
     </div>
     <div class="tb-actions">
       <button type="button" class="btn btn-white" onclick="goPortalHome()">← Home</button>
-      <button type="button" class="btn btn-glass" onclick="openCampusModal()">📍 Campus GPS</button>
+      <button type="button" class="btn btn-glass" id="campusGpsBtn" onclick="openCampusModal()">📍 Campus GPS</button>
       <button type="button" class="btn btn-glass" id="topLogoutBtn" style="display:none;" onclick="logoutEmp()">Logout</button>
     </div>
   </div>
@@ -256,7 +256,7 @@
       </div>
       <div class="field">
         <label>Allowed Radius (Meters)</label>
-        <input type="number" id="admRadius" class="inp" value="150">
+        <input type="number" id="admRadius" class="inp" value="50">
       </div>
       <button type="button" class="btn btn-blue btn-full" id="saveLocBtn" onclick="saveCurrentAsCampus()">📍 Lock My Current Location as Campus</button>
     </div>
@@ -267,21 +267,38 @@
   <script>
     var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx0ita_SccSbDP8W9B6DfAzNG6vuKZBUxCsh4YcYWfKXuXR3NTDecMpvuFnAxXbv1Hc/exec";
     var curEmp = null;
-   var campusCfg = { lat: 17.816766, lng: 83.374565, radius: 50, campusName: "GLOBE SCHOOL & JUNIOR COLLEGE" };
+    var campusCfg = { lat: 17.816766, lng: 83.374565, radius: 50, campusName: "GLOBE SCHOOL & JUNIOR COLLEGE" };
     var curGPS = { lat: null, lng: null, acc: 0, dist: 0, inside: false };
     var videoStream = null;
     var capturedBase64 = "";
     var todayPunchState = { hasIn: false, hasOut: false, inTime: "", outTime: "", logs: [] };
 
+    function isPortalAdmin() {
+      try {
+        var raw = sessionStorage.getItem("globeSession");
+        if (!raw) return false;
+        var s = JSON.parse(raw);
+        var r = String((s && s.role) || "").trim().toUpperCase();
+        return r === "ADMIN" || r === "MANAGEMENT" || r === "ADMINISTRATIVE OFFICER";
+      } catch (e) { return false; }
+    }
+
     function goPortalHome() {
       stopCamera();
       try {
-        if (window.parent && window.parent !== window && typeof window.parent.closeModule === "function") {
-          window.parent.closeModule();
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: "CLOSE_MODULE" }, "*");
+          if (typeof window.parent.closeModule === "function") {
+            window.parent.closeModule();
+          }
           return;
         }
       } catch (e) {}
-      window.location.href = "index.html";
+      try {
+        window.top.location.href = "index.html";
+      } catch (e2) {
+        window.location.href = "index.html";
+      }
     }
 
     function showToast(msg) {
@@ -339,31 +356,24 @@
       return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
     }
 
-    var SCHOOL_LOCKED_CFG = {
-      lat: 17.73717198,
-      lng: 83.33795866,
-      radius: 50,
-      campusName: "GLOBE SCHOOL & JUNIOR COLLEGE"
-    };
-
     function applyCampusConfig(cfg) {
-  if (!cfg) return;
-  var lat = Number(cfg.lat), lng = Number(cfg.lng), rad = Number(cfg.radius);
-  if (!isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0) {
-    campusCfg.lat = lat;
-    campusCfg.lng = lng;
-  }
-  if (!isNaN(rad) && rad > 0) campusCfg.radius = rad;
-  if (cfg.campusName) campusCfg.campusName = cfg.campusName;
-  try { sessionStorage.setItem("globeCampusCfg_v2", JSON.stringify(campusCfg)); } catch (e) {}
-}
+      if (!cfg) return;
+      var lat = Number(cfg.lat), lng = Number(cfg.lng), rad = Number(cfg.radius);
+      if (!isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0) {
+        campusCfg.lat = lat;
+        campusCfg.lng = lng;
+      }
+      if (!isNaN(rad) && rad > 0) campusCfg.radius = rad;
+      if (cfg.campusName) campusCfg.campusName = cfg.campusName;
+      try { sessionStorage.setItem("globeCampusCfg_v2", JSON.stringify(campusCfg)); } catch (e) {}
+    }
 
-function loadCachedCampusConfig() {
-  try {
-    var raw = sessionStorage.getItem("globeCampusCfg_v2");
-    if (raw) applyCampusConfig(JSON.parse(raw));
-  } catch (e) {}
-}
+    function loadCachedCampusConfig() {
+      try {
+        var raw = sessionStorage.getItem("globeCampusCfg_v2");
+        if (raw) applyCampusConfig(JSON.parse(raw));
+      } catch (e) {}
+    }
 
     function applyLogsToState(logs) {
       var list = Array.isArray(logs) ? logs : [];
@@ -410,6 +420,7 @@ function loadCachedCampusConfig() {
       document.getElementById("eSub").innerText = (emp.empId || emp.id || "-") + " • " + (emp.wing || "GLOBE") + " • " + (emp.designation || emp.role || "STAFF");
       document.getElementById("sessionTag").innerText = isPortalSession ? "PORTAL ACTIVE" : "SELF LOGIN";
       document.getElementById("topLogoutBtn").style.display = isPortalSession ? "none" : "inline-flex";
+      document.getElementById("campusGpsBtn").style.display = isPortalAdmin() ? "inline-flex" : "none";
       renderTodayLogs(logs || []);
       document.getElementById("loginWrap").style.display = "none";
       document.getElementById("attSection").style.display = "block";
@@ -475,7 +486,7 @@ function loadCachedCampusConfig() {
           curGPS.lng = pos.coords.longitude;
           var acc = Math.round(pos.coords.accuracy || 0);
           curGPS.acc = acc;
-          var maxRad = Number(campusCfg.radius || 150);
+          var maxRad = Number(campusCfg.radius || 50);
           curGPS.dist = calcDist(curGPS.lat, curGPS.lng, Number(campusCfg.lat), Number(campusCfg.lng));
 
           var accurateEnough = acc === 0 || acc <= 150;
@@ -520,12 +531,19 @@ function loadCachedCampusConfig() {
           video.style.display = "block";
           document.getElementById("capturedImg").style.display = "none";
           document.getElementById("faceGuide").style.display = "block";
+          var ret = document.getElementById("retakeBtn");
+          if (ret) { ret.innerText = "↺ Retake Selfie"; ret.style.display = "none"; }
           video.onloadedmetadata = function () {
             video.play().catch(function () { hint.innerText = "Tap video to start"; });
           };
           hint.innerText = "Align your face inside the circle";
         })
-        .catch(function (err) { hint.innerText = "Camera error: " + (err && err.name ? err.name : "Denied"); });
+        .catch(function (err) {
+          var name = (err && err.name) || "Denied";
+          hint.innerText = "Camera " + name + " — Tap Retry Camera";
+          var ret = document.getElementById("retakeBtn");
+          if (ret) { ret.innerText = "🔄 Retry Camera"; ret.style.display = "inline-flex"; }
+        });
     }
 
     function stopCamera() {
@@ -553,7 +571,9 @@ function loadCachedCampusConfig() {
       document.getElementById("faceGuide").style.display = "none";
       document.getElementById("camHint").innerText = "✅ Selfie Captured!";
       document.getElementById("capBtn").style.display = "none";
-      document.getElementById("retakeBtn").style.display = "inline-flex";
+      var ret = document.getElementById("retakeBtn");
+      ret.innerText = "↺ Retake Selfie";
+      ret.style.display = "inline-flex";
       updatePunchButtons();
     }
 
@@ -564,7 +584,10 @@ function loadCachedCampusConfig() {
       document.getElementById("faceGuide").style.display = "block";
       document.getElementById("camHint").innerText = "Align your face inside the circle";
       document.getElementById("capBtn").style.display = "inline-flex";
-      document.getElementById("retakeBtn").style.display = "none";
+      var ret = document.getElementById("retakeBtn");
+      ret.innerText = "↺ Retake Selfie";
+      ret.style.display = "none";
+      startCamera();
       updatePunchButtons();
     }
 
@@ -623,13 +646,14 @@ function loadCachedCampusConfig() {
 
     function logoutEmp() { stopCamera(); curEmp = null; capturedBase64 = ""; document.getElementById("attSection").style.display = "none"; document.getElementById("loginWrap").style.display = "block"; }
     function openCampusModal() {
-      document.getElementById("admRadius").value = campusCfg.radius || 150;
+      if (curEmp && !isPortalAdmin()) return showToast("🔒 Only ADMIN can set Campus GPS location.");
+      document.getElementById("admRadius").value = campusCfg.radius || 50;
       document.getElementById("campusModal").style.display = "flex";
     }
     function closeCampusModal() { document.getElementById("campusModal").style.display = "none"; }
 
     function saveCurrentAsCampus() {
-      var pass = document.getElementById("admPass").value, rad = Number(document.getElementById("admRadius").value) || 150;
+      var pass = document.getElementById("admPass").value, rad = Number(document.getElementById("admRadius").value) || 50;
       if (!pass) return showToast("⚠️ Enter Admin Password");
       var btn = document.getElementById("saveLocBtn"); btn.disabled = true;
       navigator.geolocation.getCurrentPosition(function (pos) {
