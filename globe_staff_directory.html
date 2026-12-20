@@ -97,6 +97,12 @@
     /* MAIN WORKSPACE */
     .workspace { padding: 14px 18px 24px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
 
+    .role-lock-banner {
+      display: none; background: #fef3c7; border: 1.5px solid #f59e0b; color: #92400e;
+      padding: 8px 12px; border-radius: 8px; font-size: 11.5px; font-weight: 800;
+    }
+    .read-only-hide { display: none !important; }
+
     /* KPI GRID */
     .kpi-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px; }
     .kpi-card {
@@ -338,7 +344,6 @@
     }
     .ps-val { display: block; font-weight: 800; color: var(--text); line-height: 1.3; }
 
-    /* Section Tints */
     .ps-tbl-blue .ps-lbl { color: #1d4ed8; }
     .ps-tbl-blue td { background: #ffffff; }
     .ps-tbl-blue tr:nth-child(even) td { background: #f8fbff; }
@@ -390,7 +395,7 @@
 
     @page { size: A4 portrait; margin: 8mm; }
     @media print {
-      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+* { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
       body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
       .app-shell, .modal-overlay, #toast { display: none !important; }
       #printStage { display: block !important; width: 100%; }
@@ -428,8 +433,8 @@
       </div>
       <div class="top-actions">
         <button class="btn btn-white" onclick="goPortalHome()">← Home</button>
-        <button class="btn btn-gold" onclick="openBulkIdModal()">🪪 Bulk ID Print (<span id="bulkBtnCount">0</span>)</button>
-        <button class="btn btn-glass" onclick="openSettingsModal()">⚙️ ID Card Settings</button>
+        <button class="btn btn-gold" id="bulkIdBtn" onclick="openBulkIdModal()">🪪 Bulk ID Print (<span id="bulkBtnCount">0</span>)</button>
+        <button class="btn btn-glass" id="settingsBtn" onclick="openSettingsModal()">⚙️ ID Card Settings</button>
         <button class="btn btn-glass" onclick="exportFullExcel()">📥 Staff Excel</button>
         <button class="btn btn-glass" onclick="exportBankExcel()">🏦 Bank Payroll Excel</button>
         <button class="btn btn-glass" onclick="loadStaffData()">🔄 Refresh</button>
@@ -437,6 +442,8 @@
     </div>
 
     <div class="workspace">
+      <div id="roleLockBanner" class="role-lock-banner"></div>
+
       <!-- KPI CARDS -->
       <div class="kpi-grid">
         <div class="kpi-card kpi-c1 active" id="kpi-ALL" onclick="setQuickKpi('ALL')"><div class="kpi-title">Total Staff</div><div class="kpi-val" id="kTotal">0</div></div>
@@ -673,6 +680,13 @@
     var activeKpi = "ALL";
     var currentModalEmp = null;
 
+    var sessionUser = null;
+    var userRole = "ADMIN";
+    var isAdminEditor = false;
+    var isViewAllReadOnly = false;
+    var isSelfOnly = false;
+    var isReadOnly = false;
+
     var DEFAULT_SETTINGS = {
       instName: "THE GLOBE SCHOOL " + AMP + " JUNIOR COLLEGE",
       address: "VISAKHAPATNAM, ANDHRA PRADESH",
@@ -680,10 +694,55 @@
       year: "2026-27"
     };
 
+    function up(s) { return String(s == null ? "" : s).trim().toUpperCase(); }
+
+    function initRoleFromSession() {
+      try {
+        var raw = sessionStorage.getItem("globeSession");
+        if (raw) sessionUser = JSON.parse(raw);
+      } catch (e) {}
+
+      var r = sessionUser && sessionUser.role ? up(sessionUser.role) : "ADMIN";
+      if (r === "MANAGEMENT" || r === "ADMINISTRATIVE OFFICER") r = "ADMIN";
+      if (r === "ACCOUNTANT") r = "ACCOUNTS";
+      if (r === "HOSTEL WARDEN") r = "WARDEN";
+      if (r === "TRANSPORT INCHARGE") r = "TRANSPORT";
+      if (r === "CLASS TEACHER") r = "TEACHER";
+      userRole = r;
+
+      isAdminEditor = (userRole === "ADMIN");
+      isViewAllReadOnly = (userRole === "PRINCIPAL" || userRole === "ACCOUNTS");
+      isSelfOnly = (!isAdminEditor && !isViewAllReadOnly);
+      isReadOnly = !isAdminEditor;
+
+      var banner = document.getElementById("roleLockBanner");
+      if (isSelfOnly && sessionUser && sessionUser.id) {
+        banner.style.display = "block";
+        banner.innerText = "🔒 Self-Service Mode (" + userRole + "): Showing only your own profile & ID Card (" + sessionUser.id + ").";
+        ["bulkIdBtn", "settingsBtn"].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) el.classList.add("read-only-hide");
+        });
+      } else if (isViewAllReadOnly) {
+        banner.style.display = "block";
+        banner.innerText = "👁️ View-Only Mode (" + userRole + "): Full staff visibility, ID Cards & Excel enabled. Only ADMIN can edit.";
+        ["settingsBtn"].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) el.classList.add("read-only-hide");
+        });
+      } else {
+        banner.style.display = "none";
+      }
+    }
+
     function goPortalHome() {
       try {
-        if (window.parent && window.parent !== window && typeof window.parent.closeModule === "function") {
-          window.parent.closeModule();
+        if (window.parent && window.parent !== window) {
+          if (typeof window.parent.closeModule === "function") {
+            window.parent.closeModule();
+            return;
+          }
+          window.parent.postMessage({ type: "CLOSE_MODULE" }, "*");
           return;
         }
       } catch (e) {}
@@ -720,8 +779,6 @@
         .split(">").join(AMP + "gt;")
         .split('"').join(AMP + "quot;");
     }
-
-    function up(s) { return String(s == null ? "" : s).trim().toUpperCase(); }
 
     function todayFileStamp() {
       var d = new Date();
@@ -841,6 +898,10 @@
         .then(function (data) {
           if (data && data.ok) {
             staffList = data.staff || [];
+            if (isSelfOnly && sessionUser && sessionUser.id) {
+              var myId = up(sessionUser.id);
+              staffList = staffList.filter(function (s) { return up(s.EmpID) === myId; });
+            }
             updateKpis();
             renderTable();
             showToast("✅ Loaded " + staffList.length + " staff records");
@@ -958,7 +1019,7 @@
           '<td><div class="act-group">' +
             '<button class="btn btn-id btn-sm" onclick="openSingleId(' + idxInMaster + ')" title="Generate ID Card">🪪 ID</button>' +
             '<button class="btn btn-blue btn-sm" onclick="openProfile(' + idxInMaster + ')" title="Full Profile & A4 Print">👁️ View</button>' +
-            '<button class="btn btn-white btn-sm" onclick="openEdit(' + idxInMaster + ')" title="Edit Salary & Status">✏️</button>' +
+            (isAdminEditor ? '<button class="btn btn-white btn-sm" onclick="openEdit(' + idxInMaster + ')" title="Edit Salary & Status">✏️</button>' : '') +
             (mob.length === 10 ? '<a class="btn btn-call btn-sm" href="tel:' + mob + '" title="Call">📞</a><a class="btn btn-wa btn-sm" href="https://wa.me/91' + mob + '" target="_blank" title="WhatsApp">💬</a>' : '') +
           '</div></td>' +
         '</tr>';
@@ -1058,12 +1119,14 @@
     }
 
     function getBulkEmployees() {
+      if (isSelfOnly) return staffList;
       var keys = Object.keys(selectedIds);
       if (keys.length > 0) return staffList.filter(function (s) { return selectedIds[String(s.EmpID || "")]; });
       return filteredList;
     }
 
     function openBulkIdModal() {
+      if (isSelfOnly) return showToast("🔒 Bulk ID print is for ADMIN / PRINCIPAL / ACCOUNTS.");
       var list = getBulkEmployees();
       if (!list.length) return showToast("⚠️ No staff available to print!");
       document.getElementById("bulkIdModal").style.display = "flex";
@@ -1097,7 +1160,6 @@
       return '<td colspan="' + (span || 1) + '"><span class="ps-lbl">' + lbl + '</span><span class="ps-val">' + esc(val) + '</span></td>';
     }
 
-    /* FULL COLOR-CODED A4 PROFILE (ALL FORM FIELDS INCLUDED, ZERO CLIPPING) */
     function buildFullProfileHtml(s) {
       var initials = getInitials(s.FullName);
       var photoTag = buildPhotoTag(s.PhotoURL, initials, "ps-photo", "avatar-fallback", "width:92px;height:108px;font-size:24px;", s.FullName, s.EmpID);
@@ -1178,6 +1240,7 @@
     }
 
     function openEdit(idx) {
+      if (!isAdminEditor) return showToast("🔒 Only ADMIN can edit staff records.");
       currentModalEmp = staffList[idx];
       if (!currentModalEmp) return;
       document.getElementById("editNameTitle").innerText = up(currentModalEmp.FullName);
@@ -1193,6 +1256,7 @@
     }
 
     function saveStaffUpdate() {
+      if (!isAdminEditor) return showToast("🔒 Only ADMIN can edit staff records.");
       if (!currentModalEmp) return;
       var btn = document.getElementById("saveEditBtn");
       btn.disabled = true; btn.innerText = "⏳ Saving...";
@@ -1219,6 +1283,7 @@
     }
 
     function openSettingsModal() {
+      if (!isAdminEditor) return showToast("🔒 Only ADMIN can change ID Card settings.");
       var cfg = getSettings();
       document.getElementById("setInstName").value = cfg.instName;
       document.getElementById("setAddress").value = cfg.address;
@@ -1228,6 +1293,7 @@
     }
 
     function saveSettings() {
+      if (!isAdminEditor) return showToast("🔒 Only ADMIN can change ID Card settings.");
       var cfg = {
         instName: up(document.getElementById("setInstName").value) || DEFAULT_SETTINGS.instName,
         address: up(document.getElementById("setAddress").value) || DEFAULT_SETTINGS.address,
@@ -1289,7 +1355,7 @@
       exportJsonToExcel(rows, "Bank_Payroll", "Globe_Staff_Bank_Payroll");
     }
 
-    window.onload = function () { loadStaffData(); };
+    window.onload = function () { initRoleFromSession(); loadStaffData(); };
   </script>
 </body>
 </html>

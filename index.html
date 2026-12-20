@@ -139,11 +139,13 @@
       cursor: pointer; text-align: left; min-width: 0;
     }
     .corp-card:hover { border-color: var(--blue-mid); box-shadow: 0 6px 16px rgba(7,22,71,0.09); }
+    .corp-card.locked { opacity: 0.72; cursor: not-allowed; }
     .corp-top { display: flex; align-items: flex-start; gap: 11px; }
     .corp-ic { width: 40px; height: 40px; border-radius: 8px; background: var(--tint, #eff4fc); display: flex; align-items: center; justify-content: center; font-size: 19px; flex-shrink: 0; }
     .corp-title { font-family: 'Montserrat', sans-serif; font-size: 12px; font-weight: 800; color: var(--navy); line-height: 1.25; }
     .corp-desc { font-size: 11px; color: var(--muted); font-weight: 600; line-height: 1.38; margin-top: 3px; }
     .corp-btn { width: 100%; padding: 7px 10px; border-radius: 6px; font-family: 'Montserrat', sans-serif; font-size: 10px; font-weight: 800; text-transform: uppercase; text-align: center; background: var(--blue); color: #fff; }
+    .corp-card.locked .corp-btn { background: #64748b; }
 
     /* Upcoming: Flat 3-col corporate table-style tiles (zero nesting) */
     .upcoming-grid {
@@ -343,9 +345,9 @@
     var currentUser = null;
 
     var ALL_MODULES = [
-      { id: "staff_reg", icon: "📝", short: "Staff Form", accent: "#1d4ed8", tint: "#dbeafe", name: "Employee Registration Form", desc: "Add new Teaching, Non-Teaching, Hostel & Bus staff with photo.", file: "globe_staff_form.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT"], live: true },
-      { id: "staff_dir", icon: "🪪", short: "Directory", accent: "#0284c7", tint: "#e0f2fe", name: "Staff Directory & ID Cards", desc: "View all staff, edit salaries/status, print PVC ID cards & export Excel.", file: "globe_staff_directory.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT"], live: true },
-      { id: "staff_pay", icon: "💰", short: "Payroll", accent: "#d97706", tint: "#fef3c7", name: "Staff Attendance & Payroll", desc: "Daily staff attendance, Month/Overall reports, LOP & printable payslips.", file: "globe_staff_attendance_payroll.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT"], live: true },
+      { id: "staff_reg", icon: "📝", short: "Staff Form", accent: "#1d4ed8", tint: "#dbeafe", name: "Employee Registration Form", desc: "Add new Teaching, Non-Teaching, Hostel & Bus staff with photo.", file: "globe_staff_form.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT", "WARDEN", "TRANSPORT", "TEACHER", "STAFF"], live: true, adminOnly: true },
+      { id: "staff_dir", icon: "🪪", short: "Directory", accent: "#0284c7", tint: "#e0f2fe", name: "Staff Directory & ID Cards", desc: "View staff profiles, ID cards & export Excel (self-only for staff).", file: "globe_staff_directory.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT", "WARDEN", "TRANSPORT", "TEACHER", "STAFF"], live: true },
+      { id: "staff_pay", icon: "💰", short: "Payroll", accent: "#d97706", tint: "#fef3c7", name: "Staff Attendance & Payroll", desc: "Attendance register, Month/Overall reports, LOP & payslips (self-only for staff).", file: "globe_staff_attendance_payroll.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT", "WARDEN", "TRANSPORT", "TEACHER", "STAFF"], live: true },
       { id: "self_att", icon: "📸", short: "GPS Selfie", accent: "#0ea5e9", tint: "#e0f2fe", name: "Self GPS & Face Attendance", desc: "Mark your daily Punch-In & Punch-Out with campus GPS and live selfie.", file: "globe_staff_self_attendance.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT", "WARDEN", "TRANSPORT", "TEACHER", "STAFF"], live: true },
       { id: "stu_adm", icon: "🎓", short: "Admissions", name: "Student Admission & ID Cards", desc: "LKG–10th & Inter admission, Bus & Hostel.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT"], live: false },
       { id: "stu_fee", icon: "🧾", short: "Fees", name: "Fee Collection & Defaulters", desc: "Tuition, Bus & Hostel receipts & dues.", roles: ["ADMIN", "MANAGEMENT", "ACCOUNTS", "ACCOUNTANT"], live: false },
@@ -363,6 +365,17 @@
       if (r === "TRANSPORT INCHARGE") return "TRANSPORT";
       if (r === "CLASS TEACHER") return "TEACHER";
       return r || "STAFF";
+    }
+
+    function getAccessMeta(role) {
+      var r = normalizeRole(role);
+      if (r === "ADMIN") {
+        return { role: r, accessMode: "ADMIN_EDIT", canEdit: true, scope: "ALL", badge: "ADMIN (FULL EDIT)" };
+      }
+      if (r === "PRINCIPAL" || r === "ACCOUNTS") {
+        return { role: r, accessMode: "VIEW_ALL", canEdit: false, scope: "ALL", badge: r + " (VIEW ONLY)" };
+      }
+      return { role: r, accessMode: "SELF_ONLY", canEdit: false, scope: "SELF", badge: r + " (SELF ONLY)" };
     }
 
     function applySavedUserId() {
@@ -415,9 +428,14 @@
         .then(function (res) {
           if (res && res.ok && res.user) {
             try { localStorage.setItem("globeLastUserId", String(res.user.userId || enteredId).toUpperCase()); } catch (e) {}
+            var normRole = normalizeRole(res.user.designation || res.user.role || "STAFF");
+            var acc = getAccessMeta(normRole);
             var sessionUser = {
               name: res.user.name,
-              role: normalizeRole(res.user.designation || res.user.role || "STAFF"),
+              role: acc.role,
+              accessMode: acc.accessMode,
+              canEdit: acc.canEdit,
+              scope: acc.scope,
               id: res.user.userId,
               wingClass: res.user.wingClass || "ALL",
               hasDefaultPass: !!res.user.hasDefaultPass
@@ -474,27 +492,45 @@
     }
 
     function openDashboard(user) {
-      user.role = normalizeRole(user.role);
+      var acc = getAccessMeta(user.role);
+      user.role = acc.role;
+      user.accessMode = acc.accessMode;
+      user.canEdit = acc.canEdit;
+      user.scope = acc.scope;
+      try { sessionStorage.setItem("globeSession", JSON.stringify(user)); } catch (e) {}
+
       currentUser = user;
       document.getElementById("loginScreen").style.display = "none";
       document.getElementById("dashScreen").style.display = "flex";
       document.getElementById("userNameText").innerText = "👤 " + user.name;
       document.getElementById("userIdText").innerText = user.id;
-      document.getElementById("userBadge").innerText = user.role;
-      document.getElementById("wingMeta").innerText = (user.wingClass && user.wingClass !== "ALL" ? "Wing/Class: " + user.wingClass + " • " : "") + "Self GPS active";
+      document.getElementById("userBadge").innerText = acc.badge;
+      document.getElementById("wingMeta").innerText =
+        (user.wingClass && user.wingClass !== "ALL" ? "Wing/Class: " + user.wingClass + " • " : "") +
+        (acc.accessMode === "ADMIN_EDIT" ? "Full edit access" : (acc.accessMode === "VIEW_ALL" ? "View-only across staff" : "Self-only records"));
 
       var navHtml = '<button type="button" class="nav-pill active" id="pill_HOME" onclick="closeModule()">🏠 Home</button>';
       var activeHtml = "", soonHtml = "";
 
       for (var i = 0; i < ALL_MODULES.length; i++) {
         var m = ALL_MODULES[i];
-        if (m.roles.indexOf(user.role) === -1) continue;
+        var allowed = (m.roles.indexOf(user.role) !== -1) || (acc.scope === "SELF" && m.id === "self_att");
+        if (!allowed) continue;
+
         if (m.live) {
-          navHtml += '<button type="button" class="nav-pill" id="pill_' + m.id + '" onclick="openModule(\'' + m.file + '\',\'' + m.id + '\')">' + m.icon + ' ' + m.short + '</button>';
+          var isLocked = (m.adminOnly && acc.scope === "SELF");
+          var ctaLabel = isLocked
+            ? "🔒 ADMIN ONLY"
+            : ((acc.scope === "SELF" && m.id !== "self_att")
+                ? "→ View Mine"
+                : (acc.canEdit ? "→ Open Module" : "→ View Module"));
+          if (!isLocked) {
+            navHtml += '<button type="button" class="nav-pill" id="pill_' + m.id + '" onclick="openModule(\'' + m.file + '\',\'' + m.id + '\')">' + m.icon + ' ' + m.short + '</button>';
+          }
           activeHtml +=
-            '<button type="button" class="corp-card" style="--accent:' + m.accent + ';--tint:' + m.tint + ';" onclick="openModule(\'' + m.file + '\',\'' + m.id + '\')">' +
+            '<button type="button" class="corp-card' + (isLocked ? ' locked' : '') + '" style="--accent:' + m.accent + ';--tint:' + m.tint + ';" ' + (isLocked ? 'disabled' : 'onclick="openModule(\'' + m.file + '\',\'' + m.id + '\')"') + '>' +
               '<div class="corp-top"><div class="corp-ic">' + m.icon + '</div><div><div class="corp-title">' + m.name + '</div><div class="corp-desc">' + m.desc + '</div></div></div>' +
-              '<div class="corp-btn">→ Open Module</div>' +
+              '<div class="corp-btn">' + ctaLabel + '</div>' +
             '</button>';
         } else {
           soonHtml +=
@@ -512,12 +548,16 @@
       closeModule();
     }
 
-    function openModule(file) {
+    function openModule(file, modId) {
       document.querySelector(".sticky-header").style.display = "none";
       document.querySelector(".erp-footer").style.display = "none";
       document.getElementById("dashHome").style.display = "none";
       document.getElementById("moduleViewer").style.display = "block";
-      document.getElementById("moduleFrame").src = file;
+      var frame = document.getElementById("moduleFrame");
+      frame.src = file + (file.indexOf("?") === -1 ? "?t=" : "&t=") + Date.now();
+      document.querySelectorAll(".nav-pill").forEach(function (el) { el.classList.remove("active"); });
+      var p = document.getElementById("pill_" + modId);
+      if (p) p.classList.add("active");
     }
 
     function closeModule() {
@@ -530,6 +570,7 @@
       var h = document.getElementById("pill_HOME");
       if (h) h.classList.add("active");
     }
+    window.closeModule = closeModule;
 
     function doLogout() {
       sessionStorage.removeItem("globeSession");
@@ -543,6 +584,13 @@
       applySavedUserId();
       try { var saved = sessionStorage.getItem("globeSession"); if (saved) openDashboard(JSON.parse(saved)); } catch (e) {}
     };
+
+    window.addEventListener("message", function (ev) {
+      var d = ev && ev.data;
+      if (d && (d.type === "CLOSE_MODULE" || d.action === "closeModule" || d === "GO_HOME")) {
+        closeModule();
+      }
+    });
   </script>
 </body>
 </html>

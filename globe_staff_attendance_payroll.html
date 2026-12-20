@@ -267,7 +267,25 @@
     var isSelfOnly = false;
     var isReadOnly = false;
 
-    function goPortalHome() { try { if (window.parent && window.parent !== window && typeof window.parent.closeModule === "function") { window.parent.closeModule(); return; } } catch (e) {} window.location.href = "index.html"; }
+    
+
+function goPortalHome() {
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: "CLOSE_MODULE" }, "*");
+          if (typeof window.parent.closeModule === "function") {
+            window.parent.closeModule();
+          }
+          return;
+        }
+      } catch (e) {}
+      try {
+        window.top.location.href = "index.html";
+      } catch (e2) {
+        window.location.href = "index.html";
+      }
+    }
+
     function showToast(msg) { var t = document.getElementById("toast"); t.innerText = msg; t.style.display = "block"; setTimeout(function () { t.style.display = "none"; }, 3200); }
     function esc(s) { return String(s == null || s === "" ? "-" : s).split(AMP).join(AMP + "amp;").split("<").join(AMP + "lt;").split(">").join(AMP + "gt;").split('"').join(AMP + "quot;"); }
     function up(s) { return String(s == null ? "" : s).trim().toUpperCase(); }
@@ -396,19 +414,40 @@
       if (tab === "SELFIE") loadSelfieLogs();
     }
 
-    function loadStaffAndSync() {
-      document.getElementById("dailyTbody").innerHTML = '<tr><td colspan="5" style="text-align:center;padding:30px;color:var(--blue);font-weight:800;">Loading active staff...</td></tr>';
+  
+function loadStaffAndSync() {
+      document.getElementById("dailyTbody").innerHTML = '<tr><td colspan="5" style="text-align:center;padding:30px;color:var(--blue);font-weight:800;">⏳ Loading active staff & attendance...</td></tr>';
+      document.getElementById("calTbody").innerHTML = '<tr><td colspan="35" style="text-align:center;padding:30px;color:var(--blue);font-weight:800;">⏳ Loading holidays, month register & selfie punches...</td></tr>';
+      showToast("⏳ Loading attendance report...");
+
+      var staffRes = null;
       fetch(SCRIPT_URL + "?action=getStaff" + AMP + "t=" + Date.now(), { redirect: "follow" })
         .then(function (r) { return r.json(); })
         .then(function (resStaff) {
           if (!resStaff || !resStaff.ok) throw new Error((resStaff && resStaff.error) || "Failed");
-          staffList = (resStaff.staff || []).filter(function (s) { return up(s.Status || "ACTIVE") !== "RESIGNED" && up(s.Status || "ACTIVE") !== "TERMINATED"; });
+          staffRes = resStaff;
+          var dt = document.getElementById("attDate").value;
+          return Promise.all([
+            loadHolidaysFromSheet(),
+            fetch(SCRIPT_URL + "?action=getStaffAttendance" + AMP + "month=ALL" + AMP + "t=" + Date.now(), { redirect: "follow" }).then(function (r) { return r.json(); }),
+            fetch(SCRIPT_URL + "?action=getSelfAttendanceLogs" + AMP + "date=" + encodeURIComponent(dt) + AMP + "t=" + Date.now(), { redirect: "follow" }).then(function (r) { return r.json(); })
+          ]);
+        })
+        .then(function (pair) {
+          if (!pair || !staffRes) return;
+          staffList = (staffRes.staff || []).filter(function (s) {
+            return up(s.Status || "ACTIVE") !== "RESIGNED" && up(s.Status || "ACTIVE") !== "TERMINATED";
+          });
           if (isSelfOnly && sessionUser && sessionUser.id) {
             var myId = up(sessionUser.id);
             staffList = staffList.filter(function (s) { return up(s.EmpID) === myId; });
           }
+
           var sel = document.getElementById("selEmpSummary");
-          sel.innerHTML = '<option value="">-- Select Employee --</option>' + staffList.map(function (s) { return '<option value="' + esc(s.EmpID) + '">' + esc(s.EmpID) + ' - ' + esc(s.FullName) + '</option>'; }).join("");
+          sel.innerHTML = '<option value="">-- Select Employee --</option>' + staffList.map(function (s) {
+            return '<option value="' + esc(s.EmpID) + '">' + esc(s.EmpID) + ' - ' + esc(s.FullName) + '</option>';
+          }).join("");
+
           if (isSelfOnly && sessionUser && sessionUser.id) {
             selectedEmpId = up(sessionUser.id);
             sel.value = selectedEmpId;
@@ -420,33 +459,24 @@
             if (!selectedEmpId && staffList.length) selectedEmpId = staffList[0].EmpID;
             sel.value = selectedEmpId;
           }
-          rebuildCalMap(); applyDateAttendanceToDaily(); renderAllViews();
-          return Promise.all([
-            loadHolidaysFromSheet(),
-            fetch(SCRIPT_URL + "?action=getStaffAttendance" + AMP + "month=ALL" + AMP + "t=" + Date.now(), { redirect: "follow" }).then(function (r) { return r.json(); }),
-            fetch(SCRIPT_URL + "?action=getSelfAttendanceLogs" + AMP + "date=" + encodeURIComponent(document.getElementById("attDate").value) + AMP + "t=" + Date.now(), { redirect: "follow" }).then(function (r) { return r.json(); })
-          ]);
-        })
-        .then(function (pair) {
-          if (!pair) return;
+
           var resAtt = pair[1];
           var resLogs = pair[2];
-          if (resAtt && resAtt.ok) {
-            allAttendance = resAtt.attendance || [];
-            if (isSelfOnly && sessionUser && sessionUser.id) {
-              var myId = up(sessionUser.id);
-              allAttendance = allAttendance.filter(function (a) { return up(a.EmpID) === myId; });
-            }
-            rebuildCalMap();
+          allAttendance = (resAtt && resAtt.ok) ? (resAtt.attendance || []) : [];
+          if (isSelfOnly && sessionUser && sessionUser.id) {
+            var myId2 = up(sessionUser.id);
+            allAttendance = allAttendance.filter(function (a) { return up(a.EmpID) === myId2; });
           }
+
+          rebuildCalMap();
           applyDateAttendanceToDaily();
 
           if (resLogs && resLogs.ok && resLogs.logs) {
             var curDt = document.getElementById("attDate").value;
             var logsToMerge = resLogs.logs;
             if (isSelfOnly && sessionUser && sessionUser.id) {
-              var myId = up(sessionUser.id);
-              logsToMerge = logsToMerge.filter(function (l) { return up(l.EmpID) === myId; });
+              var myId3 = up(sessionUser.id);
+              logsToMerge = logsToMerge.filter(function (l) { return up(l.EmpID) === myId3; });
             }
             logsToMerge.forEach(function (l) {
               var id = up(l.EmpID);
@@ -474,8 +504,13 @@
           }
 
           renderAllViews();
+          showToast("✅ Attendance report loaded!");
         })
-        .catch(function (err) { document.getElementById("dailyTbody").innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--danger);padding:24px;">❌ ' + esc(err.message) + '</td></tr>'; });
+        .catch(function (err) {
+          var msg = '<tr><td colspan="35" style="text-align:center;color:var(--danger);padding:24px;">❌ ' + esc(err.message) + '</td></tr>';
+          document.getElementById("dailyTbody").innerHTML = msg;
+          document.getElementById("calTbody").innerHTML = msg;
+        });
     }
 
     function rebuildCalMap() {
