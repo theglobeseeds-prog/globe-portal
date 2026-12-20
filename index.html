@@ -345,15 +345,24 @@
     var currentUser = null;
 
     var ALL_MODULES = [
+
       { id: "staff_reg", icon: "📝", short: "Staff Form", accent: "#1d4ed8", tint: "#dbeafe", name: "Employee Registration Form", desc: "Add new Teaching, Non-Teaching, Hostel & Bus staff with photo.", file: "globe_staff_form.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT", "WARDEN", "TRANSPORT", "TEACHER", "STAFF"], live: true, adminOnly: true },
-      { id: "staff_dir", icon: "🪪", short: "Directory", accent: "#0284c7", tint: "#e0f2fe", name: "Staff Directory & ID Cards", desc: "View staff profiles, ID cards & export Excel (self-only for staff).", file: "globe_staff_directory.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT", "WARDEN", "TRANSPORT", "TEACHER", "STAFF"], live: true },
-      { id: "staff_pay", icon: "💰", short: "Payroll", accent: "#d97706", tint: "#fef3c7", name: "Staff Attendance & Payroll", desc: "Attendance register, Month/Overall reports, LOP & payslips (self-only for staff).", file: "globe_staff_attendance_payroll.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT", "WARDEN", "TRANSPORT", "TEACHER", "STAFF"], live: true },
+     
+{ id: "staff_dir", icon: "🪪", short: "Directory", accent: "#0284c7", tint: "#e0f2fe", name: "Staff Directory & ID Cards", desc: "View staff profiles, ID cards & export Excel (self-only for staff).", file: "globe_staff_directory.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT", "WARDEN", "TRANSPORT", "TEACHER", "STAFF"], live: true },
+   
+   { id: "staff_pay", icon: "💰", short: "Payroll", accent: "#d97706", tint: "#fef3c7", name: "Staff Attendance & Payroll", desc: "Attendance register, Month/Overall reports, LOP & payslips (self-only for staff).", file: "globe_staff_attendance_payroll.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT", "WARDEN", "TRANSPORT", "TEACHER", "STAFF"], live: true },
       { id: "self_att", icon: "📸", short: "GPS Selfie", accent: "#0ea5e9", tint: "#e0f2fe", name: "Self GPS & Face Attendance", desc: "Mark your daily Punch-In & Punch-Out with campus GPS and live selfie.", file: "globe_staff_self_attendance.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT", "WARDEN", "TRANSPORT", "TEACHER", "STAFF"], live: true },
+
       { id: "stu_adm", icon: "🎓", short: "Admissions", name: "Student Admission & ID Cards", desc: "LKG–10th & Inter admission, Bus & Hostel.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT"], live: false },
+
       { id: "stu_fee", icon: "🧾", short: "Fees", name: "Fee Collection & Defaulters", desc: "Tuition, Bus & Hostel receipts & dues.", roles: ["ADMIN", "MANAGEMENT", "ACCOUNTS", "ACCOUNTANT"], live: false },
+
       { id: "stu_att", icon: "📅", short: "Stu Att", name: "Student Daily Attendance", desc: "Class-wise attendance & parent alerts.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "TEACHER"], live: false },
+
       { id: "exp_book", icon: "📊", short: "Expenses", name: "Daily Expenditure & Day Book", desc: "School, College, Bus & Hostel expenses.", roles: ["ADMIN", "MANAGEMENT", "ACCOUNTS", "ACCOUNTANT"], live: false },
+
       { id: "hostel_mod", icon: "🏠", short: "Hostel", name: "Boys & Girls Hostel Manager", desc: "Room occupancy, roll-call & gate-pass.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "WARDEN"], live: false },
+
       { id: "bus_mod", icon: "🚌", short: "Buses", name: "8 School Buses & Transport", desc: "Routes, driver logs, Insurance & FC.", roles: ["ADMIN", "MANAGEMENT", "TRANSPORT"], live: false }
     ];
 
