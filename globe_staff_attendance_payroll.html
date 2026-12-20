@@ -583,12 +583,31 @@
     function markAllDaily(st) { if (isSelfOnly || isReadOnly) return; getVisibleStaff("dWing").forEach(function (s) { dailyStatus[s.EmpID] = { status: st, remarks: (dailyStatus[s.EmpID] && dailyStatus[s.EmpID].remarks) || "" }; }); renderDailyTable(); }
     function clearAllDaily() { if (isSelfOnly || isReadOnly) return; getVisibleStaff("dWing").forEach(function (s) { dailyStatus[s.EmpID] = { status: "-", remarks: "" }; }); renderDailyTable(); }
 
-    function renderDailyTable() {
+  function renderDailyTable() {
       var rows = getVisibleStaff("dWing"), tb = document.getElementById("dailyTbody");
       if (!rows.length) { tb.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px;">No matching staff.</td></tr>'; updateDailyKpis(); return; }
       var codes = ["-"].concat(VALID_CODES);
+      var dtVal = document.getElementById("attDate").value;
+      var now = new Date();
+      var todayStr = now.getFullYear() + "-" + ("0" + (now.getMonth() + 1)).slice(-2) + "-" + ("0" + now.getDate()).slice(-2);
+      var autoHol = autoHolidayCode(dtVal);
+
       tb.innerHTML = rows.map(function (s) {
-        var cur = dailyStatus[s.EmpID] || { status: "-", remarks: "" }, st = normCode(cur.status);
+        var cur = dailyStatus[s.EmpID] || { status: "-", remarks: "" };
+
+        // Month Register lo P unte Daily lo kuda sync cheyyadam
+        var calCode = (calMap[up(s.EmpID)] && calMap[up(s.EmpID)][dtVal]) || "";
+        if (calCode === "P" && normCode(cur.status) !== "P") {
+          cur = { status: "P", remarks: (cur.remarks && cur.remarks !== "MONTH_REGISTER") ? cur.remarks : "SELF_GPS_SYNC" };
+          dailyStatus[s.EmpID] = cur;
+        }
+
+        // Past working day lo unmarked (-) unte Auto Absent (A) ga chupinchadam
+        if (!autoHol && dtVal && todayStr && dtVal < todayStr && normCode(cur.status) === "-") {
+          cur = { status: "A", remarks: cur.remarks || "AUTO_ABSENT (UNMARKED)" };
+        }
+
+        var st = normCode(cur.status);
         var opts = codes.map(function (c) { return '<option value="' + c + '"' + (st === c ? ' selected' : '') + '>' + c + '</option>'; }).join("");
         return '<tr' + (up(s.EmpID) === up(selectedEmpId) ? ' class="selected-row"' : '') + ' onclick="selectedEmpId=\'' + esc(s.EmpID) + '\';document.getElementById(\'selEmpSummary\').value=\'' + esc(s.EmpID) + '\';renderAllViews();" style="cursor:pointer;">' +
           '<td style="color:var(--blue);font-size:11px;">' + esc(s.EmpID) + '</td><td>' + esc(s.FullName) + '</td><td>' + esc(s.Wing) + '<br><span style="font-size:10px;color:var(--muted);">' + esc(s.Designation) + '</span></td>' +
