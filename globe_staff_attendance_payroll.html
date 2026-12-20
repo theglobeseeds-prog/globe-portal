@@ -262,6 +262,8 @@
 
     var sessionUser = null;
     var userRole = "ADMIN";
+    var isAdminEditor = false;
+    var isViewAllReadOnly = false;
     var isSelfOnly = false;
     var isReadOnly = false;
 
@@ -292,27 +294,30 @@
       if (r === "CLASS TEACHER") r = "TEACHER";
       userRole = r;
 
-      isReadOnly = (userRole === "ACCOUNTS");
-      isSelfOnly = (userRole !== "ADMIN" && userRole !== "PRINCIPAL" && userRole !== "ACCOUNTS");
+      isAdminEditor = (userRole === "ADMIN");
+      isViewAllReadOnly = (userRole === "PRINCIPAL" || userRole === "ACCOUNTS");
+      isSelfOnly = (!isAdminEditor && !isViewAllReadOnly);
+      isReadOnly = !isAdminEditor;
 
       var banner = document.getElementById("roleLockBanner");
       if (isSelfOnly && sessionUser && sessionUser.id) {
         banner.style.display = "block";
-        banner.innerText = "🔒 Self-Service Mode (" + userRole + "): Viewing your own attendance & PNG report cards only (" + sessionUser.id + ").";
+        banner.innerText = "🔒 Self-Service Mode (" + userRole + "): Showing only your own attendance, selfie logs & PNG report cards (" + sessionUser.id + ").";
         document.getElementById("tabDaily").style.display = "none";
-        document.getElementById("tabSelfie").style.display = "none";
-        switchTab("CALENDAR");
         ["importExcelLabel", "dragCodeSel", "autoSunBtn", "sheetHolBtn", "bulkPrevBtn", "saveCalBtn", "saveAttBtn", "markAllPBtn", "resetAllBtn"].forEach(function (id) {
           var el = document.getElementById(id);
           if (el) el.classList.add("read-only-hide");
         });
-      } else if (isReadOnly) {
+        switchTab("CALENDAR");
+      } else if (isViewAllReadOnly) {
         banner.style.display = "block";
-        banner.innerText = "👁️ Read-Only Mode (ACCOUNTS): View attendance, export Excel & download PNG reports. Bulk editing is disabled.";
-        ["importExcelLabel", "saveAttBtn", "saveCalBtn", "markAllPBtn", "resetAllBtn", "bulkPrevBtn"].forEach(function (id) {
+        banner.innerText = "👁️ View-Only Mode (" + userRole + "): Full staff visibility, Excel & PNG reports enabled. Only ADMIN can edit/save.";
+        ["importExcelLabel", "dragCodeSel", "autoSunBtn", "sheetHolBtn", "bulkPrevBtn", "saveCalBtn", "saveAttBtn", "markAllPBtn", "resetAllBtn"].forEach(function (id) {
           var el = document.getElementById(id);
           if (el) el.classList.add("read-only-hide");
         });
+      } else {
+        banner.style.display = "none";
       }
     }
 
@@ -381,7 +386,7 @@
     }
 
     function switchTab(tab) {
-      if (isSelfOnly && tab !== "CALENDAR") return;
+      if (isSelfOnly && tab === "DAILY") return;
       ["DAILY", "CALENDAR", "SELFIE"].forEach(function (t) {
         var k = t.charAt(0) + t.slice(1).toLowerCase();
         document.getElementById("tab" + k).classList.toggle("active", t === tab);
@@ -398,6 +403,10 @@
         .then(function (resStaff) {
           if (!resStaff || !resStaff.ok) throw new Error((resStaff && resStaff.error) || "Failed");
           staffList = (resStaff.staff || []).filter(function (s) { return up(s.Status || "ACTIVE") !== "RESIGNED" && up(s.Status || "ACTIVE") !== "TERMINATED"; });
+          if (isSelfOnly && sessionUser && sessionUser.id) {
+            var myId = up(sessionUser.id);
+            staffList = staffList.filter(function (s) { return up(s.EmpID) === myId; });
+          }
           var sel = document.getElementById("selEmpSummary");
           sel.innerHTML = '<option value="">-- Select Employee --</option>' + staffList.map(function (s) { return '<option value="' + esc(s.EmpID) + '">' + esc(s.EmpID) + ' - ' + esc(s.FullName) + '</option>'; }).join("");
           if (isSelfOnly && sessionUser && sessionUser.id) {
@@ -424,13 +433,22 @@
           var resLogs = pair[2];
           if (resAtt && resAtt.ok) {
             allAttendance = resAtt.attendance || [];
+            if (isSelfOnly && sessionUser && sessionUser.id) {
+              var myId = up(sessionUser.id);
+              allAttendance = allAttendance.filter(function (a) { return up(a.EmpID) === myId; });
+            }
             rebuildCalMap();
           }
           applyDateAttendanceToDaily();
 
           if (resLogs && resLogs.ok && resLogs.logs) {
             var curDt = document.getElementById("attDate").value;
-            resLogs.logs.forEach(function (l) {
+            var logsToMerge = resLogs.logs;
+            if (isSelfOnly && sessionUser && sessionUser.id) {
+              var myId = up(sessionUser.id);
+              logsToMerge = logsToMerge.filter(function (l) { return up(l.EmpID) === myId; });
+            }
+            logsToMerge.forEach(function (l) {
               var id = up(l.EmpID);
               var dt = String(l.Date || "").trim().slice(0, 10);
               if (!id || !dt || up(l.PunchType) !== "PUNCH IN") return;
@@ -583,7 +601,7 @@
     function markAllDaily(st) { if (isSelfOnly || isReadOnly) return; getVisibleStaff("dWing").forEach(function (s) { dailyStatus[s.EmpID] = { status: st, remarks: (dailyStatus[s.EmpID] && dailyStatus[s.EmpID].remarks) || "" }; }); renderDailyTable(); }
     function clearAllDaily() { if (isSelfOnly || isReadOnly) return; getVisibleStaff("dWing").forEach(function (s) { dailyStatus[s.EmpID] = { status: "-", remarks: "" }; }); renderDailyTable(); }
 
-  function renderDailyTable() {
+    function renderDailyTable() {
       var rows = getVisibleStaff("dWing"), tb = document.getElementById("dailyTbody");
       if (!rows.length) { tb.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px;">No matching staff.</td></tr>'; updateDailyKpis(); return; }
       var codes = ["-"].concat(VALID_CODES);
@@ -611,8 +629,8 @@
         var opts = codes.map(function (c) { return '<option value="' + c + '"' + (st === c ? ' selected' : '') + '>' + c + '</option>'; }).join("");
         return '<tr' + (up(s.EmpID) === up(selectedEmpId) ? ' class="selected-row"' : '') + ' onclick="selectedEmpId=\'' + esc(s.EmpID) + '\';document.getElementById(\'selEmpSummary\').value=\'' + esc(s.EmpID) + '\';renderAllViews();" style="cursor:pointer;">' +
           '<td style="color:var(--blue);font-size:11px;">' + esc(s.EmpID) + '</td><td>' + esc(s.FullName) + '</td><td>' + esc(s.Wing) + '<br><span style="font-size:10px;color:var(--muted);">' + esc(s.Designation) + '</span></td>' +
-          '<td onclick="event.stopPropagation();"><select class="sel c-' + (st === "-" ? "N" : st) + '" onchange="setDailyStatus(\'' + esc(s.EmpID) + '\', this.value)">' + opts + '</select></td>' +
-          '<td onclick="event.stopPropagation();"><input type="text" class="inp" style="width:100%;max-width:220px;padding:5px 8px;" value="' + esc(cur.remarks === "-" ? "" : cur.remarks) + '" oninput="setDailyRemark(\'' + esc(s.EmpID) + '\', this.value)"></td></tr>';
+          '<td onclick="event.stopPropagation();"><select class="sel c-' + (st === "-" ? "N" : st) + '"' + (isReadOnly ? ' disabled' : '') + ' onchange="setDailyStatus(\'' + esc(s.EmpID) + '\', this.value)">' + opts + '</select></td>' +
+          '<td onclick="event.stopPropagation();"><input type="text" class="inp" style="width:100%;max-width:220px;padding:5px 8px;" value="' + esc(cur.remarks === "-" ? "" : cur.remarks) + '"' + (isReadOnly ? ' disabled' : '') + ' oninput="setDailyRemark(\'' + esc(s.EmpID) + '\', this.value)"></td></tr>';
       }).join("");
       updateDailyKpis();
     }
@@ -743,10 +761,15 @@
     function loadSelfieLogs() {
       var dt = document.getElementById("logDate").value, tb = document.getElementById("selfieTbody"); tb.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;">Fetching logs...</td></tr>';
       fetch(SCRIPT_URL + "?action=getSelfAttendanceLogs" + AMP + "date=" + encodeURIComponent(dt) + AMP + "t=" + Date.now(), { redirect: "follow" }).then(function (r) { return r.json(); }).then(function (res) {
-        var logs = (res && res.logs) || []; if (!logs.length) { tb.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;">No logs for ' + esc(dt) + '.</td></tr>'; return; }
-var staffWingMap = {};
-staffList.forEach(function (s) { staffWingMap[up(s.EmpID)] = s.Wing; });        
-tb.innerHTML = logs.map(function (l) { return '<tr><td>' + esc(l.Date) + '</td><td>' + esc(l.EmpID) + '</td><td>' + esc(l.FullName) + '</td><td>' + esc(l.Wing || staffWingMap[up(l.EmpID)] || "-") + '</td><td><span class="badge b-ok">' + esc(l.PunchType) + '</span></td><td>' + esc(l.PunchTime) + '</td><td>' + esc(l.DistanceMeters) + 'm</td><td>' + (l.SelfieURL ? '<a href="' + esc(l.SelfieURL) + '" target="_blank" class="btn btn-white btn-sm">View</a>' : '-') + '</td></tr>'; }).join("");
+        var logs = (res && res.logs) || [];
+        if (isSelfOnly && sessionUser && sessionUser.id) {
+          var myId = up(sessionUser.id);
+          logs = logs.filter(function (l) { return up(l.EmpID) === myId; });
+        }
+        if (!logs.length) { tb.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;">No logs for ' + esc(dt) + '.</td></tr>'; return; }
+        var staffWingMap = {};
+        staffList.forEach(function (s) { staffWingMap[up(s.EmpID)] = s.Wing; });
+        tb.innerHTML = logs.map(function (l) { return '<tr><td>' + esc(l.Date) + '</td><td>' + esc(l.EmpID) + '</td><td>' + esc(l.FullName) + '</td><td>' + esc(l.Wing || staffWingMap[up(l.EmpID)] || "-") + '</td><td><span class="badge b-ok">' + esc(l.PunchType) + '</span></td><td>' + esc(l.PunchTime) + '</td><td>' + esc(l.DistanceMeters) + 'm</td><td>' + (l.SelfieURL ? '<a href="' + esc(l.SelfieURL) + '" target="_blank" class="btn btn-white btn-sm">View</a>' : '-') + '</td></tr>'; }).join("");
       });
     }
 
