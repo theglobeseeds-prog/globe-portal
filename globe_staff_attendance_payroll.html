@@ -436,12 +436,16 @@
               if (!id || !dt || up(l.PunchType) !== "PUNCH IN") return;
 
               if (!calMap[id]) calMap[id] = {};
-              if (!calMap[id][dt] || calMap[id][dt] === "-") calMap[id][dt] = "P";
+              var curCal = normCode(calMap[id][dt]);
+              if (!curCal || curCal === "-" || curCal === "H" || curCal === "PH" || curCal === "SS") {
+                calMap[id][dt] = "P";
+              }
 
               if (dt === curDt) {
                 var empObj = staffList.find(function (s) { return up(s.EmpID) === id; });
                 var key = empObj ? empObj.EmpID : id;
-                if (!dailyStatus[key] || normCode(dailyStatus[key].status) === "-") {
+                var curSt = normCode(dailyStatus[key] && dailyStatus[key].status);
+                if (!curSt || curSt === "-" || curSt === "H" || curSt === "PH" || curSt === "SS") {
                   dailyStatus[key] = {
                     status: "P",
                     remarks: "SELF PUNCH IN AT " + String(l.PunchTime || "")
