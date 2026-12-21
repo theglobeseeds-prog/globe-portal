@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Globe School & Junior College - Subject & Class Mapping</title>
+  <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@700;900&family=Montserrat:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --blue: #14369e; --blue-mid: #1d4ed8; --blue-deep: #0b1f66; --blue-soft: #eef4ff;
+      --emerald: #10b981; --emerald-dark: #059669; --emerald-soft: #e6f9f0;
+      --gold: #facc15; --gold-light: #fde047; --surface: #f1f5fb;
+      --text: #0f172a; --muted: #475569; --border: #d7e0ee;
+      --danger: #dc2626;
+    }
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif; background: var(--surface); color: var(--text); min-height: 100vh; }
+
+    .topbar { background: linear-gradient(135deg, var(--blue) 0%, var(--blue-mid) 55%, var(--blue-deep) 100%); color: #fff; padding: 10px 16px; border-bottom: 3px solid var(--gold); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .brand h1 { font-family: 'Merriweather', serif; font-size: 15px; font-weight: 900; }
+    .brand span { font-size: 10px; color: var(--gold); font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; display: block; }
+
+    .btn { font-family: 'Montserrat', sans-serif; font-size: 10.5px; font-weight: 800; letter-spacing: 0.35px; text-transform: uppercase; padding: 7px 12px; border-radius: 7px; border: 1.5px solid transparent; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-white { background: #fff; color: var(--blue-deep); border-color: var(--border); }
+    .btn-gold { background: var(--gold); color: var(--blue-deep); border-color: var(--gold-light); }
+    .btn-green { background: var(--emerald-dark); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-glass { background: rgba(255,255,255,0.14); color: #fff; border-color: rgba(250,204,21,0.45); }
+    .btn-sm { padding: 4px 8px; font-size: 10px; border-radius: 5px; }
+
+    .workspace { padding: 12px; display: flex; flex-direction: column; gap: 10px; max-width: 1320px; margin: 0 auto; }
+    .card { background: #fff; border: 1.5px solid var(--blue); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+    .card-title { font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 900; color: var(--blue-deep); text-transform: uppercase; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+    .form-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; align-items: end; }
+    .matrix-pick-grid { display: grid; grid-template-columns: 1fr 1.4fr 1.4fr; gap: 10px; margin-top: 4px; }
+    .pick-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+    .chk-row { display: flex; flex-wrap: wrap; gap: 6px 10px; font-size: 11px; font-weight: 800; }
+    .chk-row label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+
+    .field label { display: block; font-size: 10px; font-weight: 800; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
+    .inp, .sel { width: 100%; padding: 7px 9px; border: 1.5px solid var(--border); border-radius: 7px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12px; font-weight: 700; background: #f9fbff; color: var(--text); outline: none; }
+
+    .tabs-bar { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab-btn { font-family: 'Montserrat', sans-serif; font-size: 10.5px; font-weight: 800; text-transform: uppercase; padding: 7px 14px; border-radius: 7px; border: 1.5px solid var(--border); background: #fff; color: var(--blue-deep); cursor: pointer; }
+    .tab-btn.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .kpi-card { background: #f8fafc; border: 1.5px solid var(--border); border-top: 3px solid var(--blue); border-radius: 8px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; }
+    .kpi-card span { font-size: 10px; font-weight: 800; color: var(--muted); text-transform: uppercase; }
+    .kpi-card b { font-family: 'Montserrat', sans-serif; font-size: 16px; font-weight: 900; color: var(--blue-deep); }
+
+    .table-wrap { background: #fff; border: 1.5px solid var(--blue); border-radius: 10px; overflow: auto; }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 860px; font-size: 12px; }
+    thead th { background: var(--blue); color: #fff; font-family: 'Montserrat', sans-serif; font-size: 9.5px; font-weight: 800; text-transform: uppercase; padding: 8px 8px; border-bottom: 2.5px solid var(--gold); text-align: left; }
+    tbody td { padding: 7px 8px; border-bottom: 1px solid #e2e8f0; font-weight: 700; }
+    tbody tr:nth-child(even) td { background: #f8fafd; }
+
+    .chip { display: inline-block; background: #eef4ff; color: var(--blue-deep); border: 1px solid #bfdbfe; border-radius: 5px; padding: 2px 7px; font-size: 10.5px; font-weight: 800; margin: 2px 3px 2px 0; }
+    #toast { display: none; position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--blue-deep); color: #fff; border: 1.5px solid var(--gold); padding: 10px 20px; border-radius: 26px; font-size: 12.5px; font-weight: 700; z-index: 99999; }
+
+    @media (max-width: 960px) { .form-grid, .matrix-pick-grid, .kpi-grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 600px) { .form-grid, .matrix-pick-grid, .kpi-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <h1>THE GLOBE SCHOOL & JUNIOR COLLEGE — SUBJECT MAPPING</h1>
+      <span>Educate • Empower • Excel</span>
+    </div>
+    <div style="display:flex;gap:7px;">
+      <button class="btn btn-white" onclick="goPortalHome()">← Home</button>
+      <button class="btn btn-glass" onclick="loadAllData()">🔄 Refresh</button>
+    </div>
+  </div>
+
+  <div class="workspace">
+    <!-- ADMIN ADD / EDIT MAPPING FORM -->
+    <div class="card" id="adminFormCard" style="display:none;">
+      <div class="card-title">
+        <span id="formTitle">➕ Assign Teacher to Class(es) & Subject(s)</span>
+        <button class="btn btn-white btn-sm" id="cancelEditBtn" style="display:none;" onclick="resetForm()">Cancel Edit</button>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label>Teacher (From Staff Directory)</label>
+          <select id="mEmpId" class="sel"></select>
+        </div>
+        <div class="field">
+          <label>Allocation Mode</label>
+          <select id="mMode" class="sel" onchange="onModeChange()">
+            <option value="SUBJECT">Specific Subject(s)</option>
+            <option value="MOTHER">Mother Teacher (All Core ex. Languages)</option>
+            <option value="ALL_SUB">All Subjects (Class Teacher)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Subject(s)</label>
+          <input type="text" id="mSubject" class="inp" placeholder="e.g., Hindi / Maths, Science">
+        </div>
+        <div class="field">
+          <label>Periods / Week & AY</label>
+          <div style="display:flex;gap:6px;">
+            <input type="number" id="mPeriods" class="inp" min="0" value="6" style="width:76px;">
+            <input type="text" id="mAy" class="inp" value="2026-27">
+          </div>
+        </div>
+      </div>
+
+      <div class="matrix-pick-grid">
+        <div class="field pick-box">
+          <label>Wing(s) (School & College Supported)</label>
+          <div class="chk-row">
+            <label><input type="checkbox" class="chk-wing" value="GLOBE SCHOOL" checked> School</label>
+            <label><input type="checkbox" class="chk-wing" value="GLOBE JUNIOR COLLEGE"> Junior College</label>
+          </div>
+        </div>
+
+        <div class="field pick-box">
+          <label>Classes (Select Multiple)</label>
+          <div class="chk-row" id="chkClasses">
+            <label><input type="checkbox" class="chk-cls" value="LKG"> LKG</label>
+            <label><input type="checkbox" class="chk-cls" value="UKG"> UKG</label>
+            <label><input type="checkbox" class="chk-cls" value="1ST"> 1ST</label>
+            <label><input type="checkbox" class="chk-cls" value="2ND"> 2ND</label>
+            <label><input type="checkbox" class="chk-cls" value="3RD"> 3RD</label>
+            <label><input type="checkbox" class="chk-cls" value="4TH"> 4TH</label>
+            <label><input type="checkbox" class="chk-cls" value="5TH"> 5TH</label>
+            <label><input type="checkbox" class="chk-cls" value="6TH"> 6TH</label>
+            <label><input type="checkbox" class="chk-cls" value="7TH"> 7TH</label>
+            <label><input type="checkbox" class="chk-cls" value="8TH"> 8TH</label>
+            <label><input type="checkbox" class="chk-cls" value="9TH"> 9TH</label>
+            <label><input type="checkbox" class="chk-cls" value="10TH"> 10TH</label>
+            <label><input type="checkbox" class="chk-cls" value="INTER 1ST YEAR"> Inter 1st</label>
+            <label><input type="checkbox" class="chk-cls" value="INTER 2ND YEAR"> Inter 2nd</label>
+          </div>
+        </div>
+
+        <div class="field pick-box">
+          <label>Sections / Groups (Select Multiple)</label>
+          <div class="chk-row" id="chkSections">
+            <label><input type="checkbox" class="chk-sec" value="A" checked> A</label>
+            <label><input type="checkbox" class="chk-sec" value="B"> B</label>
+            <label><input type="checkbox" class="chk-sec" value="C"> C</label>
+            <label><input type="checkbox" class="chk-sec" value="D"> D</label>
+            <label><input type="checkbox" class="chk-sec" value="MPC"> MPC</label>
+            <label><input type="checkbox" class="chk-sec" value="BiPC"> BiPC</label>
+            <label><input type="checkbox" class="chk-sec" value="CEC"> CEC</label>
+            <label><input type="checkbox" class="chk-sec" value="MEC"> MEC</label>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;margin-top:4px;">
+        <button class="btn btn-gold" id="saveMapBtn" onclick="saveMapping()">💾 Save Allocation(s)</button>
+      </div>
+    </div>
+
+    <!-- KPI STRIP -->
+    <div class="kpi-grid">
+      <div class="kpi-card"><span>Total Mappings</span><b id="kMaps">0</b></div>
+      <div class="kpi-card" style="border-top-color:#059669;"><span>Mapped Teachers</span><b id="kTeachers">0</b></div>
+      <div class="kpi-card" style="border-top-color:#d97706;"><span>Classes Covered</span><b id="kClasses">0</b></div>
+      <div class="kpi-card" id="kFourthCard" style="border-top-color:#dc2626;"><span id="kFourthLabel">Unmapped Staff</span><b id="kUnmapped" style="color:var(--danger);">0</b></div>
+    </div>
+
+    <!-- VIEW TABS & FILTER -->
+    <div class="card">
+      <div class="card-title">
+        <div class="tabs-bar">
+          <button class="tab-btn active" id="tabClass" onclick="setView('CLASS')">🏫 Class-wise View</button>
+          <button class="tab-btn" id="tabTeacher" onclick="setView('TEACHER')">👩‍🏫 Teacher-wise View</button>
+          <button class="tab-btn" id="tabAll" onclick="setView('ALL')">📋 Full Mapping List</button>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <input type="text" id="searchBox" class="inp" style="width:220px;" placeholder="Search class / teacher / subject" oninput="renderCurrentView()">
+          <button class="btn btn-white btn-sm" onclick="exportCsv()">📥 CSV</button>
+        </div>
+      </div>
+      <div class="table-wrap" style="border:none;">
+        <table>
+          <thead id="viewThead"></thead>
+          <tbody id="viewTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx0ita_SccSbDP8W9B6DfAzNG6vuKZBUxCsh4YcYWfKXuXR3NTDecMpvuFnAxXbv1Hc/exec";
+    var AMP = String.fromCharCode(38);
+    var sessionUser = null, isAdmin = false, currentView = "CLASS", editingMapId = "";
+    var staffList = [], mappings = [];
+
+    function goPortalHome() {
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: "CLOSE_MODULE" }, "*");
+          if (typeof window.parent.closeModule === "function") { window.parent.closeModule(); return; }
+        }
+      } catch (e) {}
+      try { window.top.location.href = "index.html"; } catch (e2) { window.location.href = "index.html"; }
+    }
+
+    function showToast(msg) {
+      var t = document.getElementById("toast");
+      t.innerText = msg; t.style.display = "block";
+      setTimeout(function () { t.style.display = "none"; }, 3200);
+    }
+
+    function up(s) { return String(s == null ? "" : s).trim().toUpperCase(); }
+
+    function getCheckedValues(selector) {
+      return Array.prototype.slice.call(document.querySelectorAll(selector + ":checked"))
+        .map(function (el) { return el.value; });
+    }
+
+    function setCheckedValues(selector, values) {
+      var set = {};
+      (values || []).forEach(function (v) { set[up(v)] = true; });
+      document.querySelectorAll(selector).forEach(function (el) {
+        el.checked = !!set[up(el.value)];
+      });
+    }
+
+    function onModeChange() {
+      var mode = document.getElementById("mMode").value;
+      var subEl = document.getElementById("mSubject");
+      if (mode === "MOTHER") {
+        subEl.value = "ALL CORE (EX. LANGUAGES)";
+        subEl.disabled = true;
+      } else if (mode === "ALL_SUB") {
+        subEl.value = "ALL SUBJECTS";
+        subEl.disabled = true;
+      } else {
+        subEl.disabled = false;
+        if (subEl.value.indexOf("ALL ") === 0) subEl.value = "";
+      }
+    }
+
+    function initUser() {
+      try { var raw = sessionStorage.getItem("globeSession"); if (raw) sessionUser = JSON.parse(raw); } catch (e) {}
+      var role = sessionUser && sessionUser.role ? up(sessionUser.role) : "STAFF";
+      isAdmin = (role === "ADMIN" || role === "MANAGEMENT" || role === "PRINCIPAL");
+      if (isAdmin) {
+        document.getElementById("adminFormCard").style.display = "flex";
+        document.getElementById("kFourthLabel").innerText = "Unmapped Staff";
+        document.getElementById("kFourthCard").style.borderTopColor = "#dc2626";
+        document.getElementById("kUnmapped").style.color = "var(--danger)";
+        setView("CLASS");
+      } else {
+        document.getElementById("kFourthLabel").innerText = "My Subjects";
+        document.getElementById("kFourthCard").style.borderTopColor = "#4f46e5";
+        document.getElementById("kUnmapped").style.color = "#4f46e5";
+        setView("TEACHER");
+      }
+    }
+
+    function setView(v) {
+      currentView = v;
+      document.getElementById("tabClass").classList.toggle("active", v === "CLASS");
+      document.getElementById("tabTeacher").classList.toggle("active", v === "TEACHER");
+      document.getElementById("tabAll").classList.toggle("active", v === "ALL");
+      renderCurrentView();
+    }
+
+    function loadAllData() {
+      var rawId = (sessionUser && (sessionUser.id || sessionUser.empId || sessionUser.userId)) || "";
+      var empParam = isAdmin ? "ALL" : String(rawId).trim().toUpperCase();
+
+      fetch(SCRIPT_URL + "?action=getStaff" + AMP + "t=" + Date.now(), { redirect: "follow" })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          staffList = (res && res.ok) ? (res.staff || []).filter(function (s) {
+            var st = up(s.Status || "ACTIVE");
+            return st !== "RESIGNED" && st !== "TERMINATED";
+          }) : [];
+          var sel = document.getElementById("mEmpId");
+          if (sel) {
+            sel.innerHTML = staffList.map(function (s) {
+              return '<option value="' + s.EmpID + '">' + s.EmpID + ' — ' + s.FullName + '</option>';
+            }).join("");
+          }
+          updateKpis();
+        })
+        .catch(function (e) { showToast("❌ Staff load: " + e.message); });
+
+      fetch(SCRIPT_URL + "?action=getSubjectMappings" + AMP + "empId=" + encodeURIComponent(empParam) + AMP + "t=" + Date.now(), { redirect: "follow" })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          if (!res || !res.ok) {
+            showToast("⚠️ " + ((res && res.error) || "Subject_Mapping not ready yet"));
+            mappings = [];
+          } else {
+            mappings = res.mappings || [];
+          }
+          updateKpis();
+          renderCurrentView();
+        })
+        .catch(function (e) {
+          mappings = [];
+          updateKpis();
+          renderCurrentView();
+          showToast("❌ Mapping API: " + e.message);
+        });
+    }
+
+    function updateKpis() {
+      var tSet = {}, cSet = {}, subSet = {};
+      mappings.forEach(function (m) {
+        if (m.EmpID) tSet[up(m.EmpID)] = true;
+        if (m.ClassName) cSet[up(m.Wing || "") + "|" + up(m.ClassName) + "-" + up(m.Section || "A")] = true;
+        if (m.Subject) subSet[up(m.Subject)] = true;
+      });
+      document.getElementById("kMaps").innerText = mappings.length;
+      document.getElementById("kTeachers").innerText = Object.keys(tSet).length;
+      document.getElementById("kClasses").innerText = Object.keys(cSet).length;
+      if (isAdmin) {
+        var unmappedCount = staffList.filter(function (s) { return !tSet[up(s.EmpID)]; }).length;
+        document.getElementById("kUnmapped").innerText = unmappedCount;
+      } else {
+        document.getElementById("kUnmapped").innerText = Object.keys(subSet).length;
+      }
+    }
+
+    function saveMapping() {
+      if (!isAdmin) return showToast("🔒 Only Admin can update subject mappings.");
+      var empId = document.getElementById("mEmpId").value;
+      var empObj = staffList.find(function (s) { return up(s.EmpID) === up(empId); });
+      var teacherName = empObj ? empObj.FullName : empId;
+
+      var wings = getCheckedValues(".chk-wing");
+      var classes = getCheckedValues(".chk-cls");
+      var sections = getCheckedValues(".chk-sec");
+      var periods = Number(document.getElementById("mPeriods").value) || 0;
+      var ay = document.getElementById("mAy").value.trim() || "2026-27";
+
+      var rawSubjects = document.getElementById("mSubject").value.trim();
+      var subjects = rawSubjects.split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+
+      if (!wings.length) return showToast("⚠️ Select at least one Wing");
+      if (!classes.length) return showToast("⚠️ Select at least one Class");
+      if (!sections.length) return showToast("⚠️ Select at least one Section");
+      if (!subjects.length) return showToast("⚠️ Enter Subject(s)");
+
+      var payloads = [];
+      if (editingMapId) {
+        var isFirst = true;
+        wings.forEach(function (w) {
+          classes.forEach(function (c) {
+            sections.forEach(function (sec) {
+              subjects.forEach(function (sub) {
+                payloads.push({
+                  action: "saveSubjectMapping",
+                  mapId: isFirst ? editingMapId : "",
+                  empId: empId,
+                  teacherName: teacherName,
+                  wing: w,
+                  className: c,
+                  section: sec,
+                  subject: sub,
+                  periodsPerWeek: periods,
+                  academicYear: ay
+                });
+                isFirst = false;
+              });
+            });
+          });
+        });
+      } else {
+        wings.forEach(function (w) {
+          classes.forEach(function (c) {
+            sections.forEach(function (sec) {
+              subjects.forEach(function (sub) {
+                payloads.push({
+                  action: "saveSubjectMapping",
+                  mapId: "",
+                  empId: empId,
+                  teacherName: teacherName,
+                  wing: w,
+                  className: c,
+                  section: sec,
+                  subject: sub,
+                  periodsPerWeek: periods,
+                  academicYear: ay
+                });
+              });
+            });
+          });
+        });
+      }
+
+      var btn = document.getElementById("saveMapBtn");
+      btn.disabled = true; btn.innerText = "⏳ Saving (" + payloads.length + ")...";
+
+      Promise.all(payloads.map(function (p) {
+        return fetch(SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          redirect: "follow",
+          body: JSON.stringify(p)
+        }).then(function (r) { return r.json(); });
+      }))
+      .then(function (results) {
+        var okCount = results.filter(function (x) { return x && x.ok; }).length;
+        showToast("✅ Saved " + okCount + " of " + payloads.length + " mapping(s)!");
+        resetForm();
+        loadAllData();
+      })
+      .catch(function (e) { showToast("❌ " + e.message); })
+      .finally(function () { btn.disabled = false; btn.innerText = "💾 Save Allocation(s)"; });
+    }
+
+    function editMapping(mapId) {
+      if (!isAdmin) return;
+      var m = mappings.find(function (x) { return String(x.MapID) === String(mapId); });
+      if (!m) return;
+      editingMapId = m.MapID;
+      document.getElementById("mEmpId").value = m.EmpID || "";
+      setCheckedValues(".chk-wing", [m.Wing || "GLOBE SCHOOL"]);
+      setCheckedValues(".chk-cls", [m.ClassName || "10TH"]);
+      setCheckedValues(".chk-sec", [m.Section || "A"]);
+
+      var sub = m.Subject || "";
+      if (up(sub).indexOf("ALL CORE") === 0) document.getElementById("mMode").value = "MOTHER";
+      else if (up(sub).indexOf("ALL SUBJECTS") === 0) document.getElementById("mMode").value = "ALL_SUB";
+      else document.getElementById("mMode").value = "SUBJECT";
+
+      onModeChange();
+      document.getElementById("mSubject").value = sub;
+      document.getElementById("mPeriods").value = m.PeriodsPerWeek || 0;
+      document.getElementById("mAy").value = m.AcademicYear || "2026-27";
+      document.getElementById("formTitle").innerText = "✏️ Edit Mapping (" + m.MapID + ")";
+      document.getElementById("cancelEditBtn").style.display = "inline-flex";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function deleteMapping(mapId) {
+      if (!isAdmin) return showToast("🔒 Only Admin can delete subject mappings.");
+      fetch(SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        redirect: "follow",
+        body: JSON.stringify({ action: "deleteSubjectMapping", mapId: mapId })
+      })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (!res || !res.ok) return showToast("❌ Delete failed");
+        showToast("🗑️ Mapping removed");
+        loadAllData();
+      });
+    }
+
+    function resetForm() {
+      editingMapId = "";
+      document.getElementById("mMode").value = "SUBJECT";
+      onModeChange();
+      document.getElementById("mSubject").value = "";
+      document.getElementById("mPeriods").value = "6";
+      setCheckedValues(".chk-wing", ["GLOBE SCHOOL"]);
+      setCheckedValues(".chk-cls", []);
+      setCheckedValues(".chk-sec", ["A"]);
+      document.getElementById("formTitle").innerText = "➕ Assign Teacher to Class(es) & Subject(s)";
+      document.getElementById("cancelEditBtn").style.display = "none";
+    }
+
+    function renderCurrentView() {
+      var q = up(document.getElementById("searchBox").value);
+      var filtered = mappings.filter(function (m) {
+        if (!q) return true;
+        var hay = up([m.EmpID, m.TeacherName, m.ClassName, m.Section, m.Subject, m.Wing].join(" "));
+        return hay.indexOf(q) !== -1;
+      });
+
+      var th = document.getElementById("viewThead");
+      var tb = document.getElementById("viewTbody");
+
+      if (currentView === "CLASS") {
+        th.innerHTML = "<tr><th>Class & Section</th><th>Wing</th><th>Assigned Subjects & Teachers</th><th>Total</th></tr>";
+        var cMap = {};
+        filtered.forEach(function (m) {
+          var key = up(m.Wing || "") + "|" + up(m.ClassName) + "-" + up(m.Section || "A");
+          if (!cMap[key]) cMap[key] = { cls: up(m.ClassName) + " - " + up(m.Section || "A"), wing: m.Wing, items: [] };
+          cMap[key].items.push(m);
+        });
+        var keys = Object.keys(cMap).sort();
+        tb.innerHTML = keys.length ? keys.map(function (k) {
+          var g = cMap[k];
+          var chips = g.items.map(function (x) {
+            return '<span class="chip">' + x.Subject + ' → ' + (x.TeacherName || x.EmpID) + '</span>';
+          }).join("");
+          return '<tr><td><b>' + g.cls + '</b></td><td>' + g.wing + '</td><td>' + chips + '</td><td>' + g.items.length + '</td></tr>';
+        }).join("") : '<tr><td colspan="4" style="text-align:center;padding:20px;">No class mappings found.</td></tr>';
+} else if (currentView === "TEACHER") {
+        th.innerHTML = "<tr><th>Emp ID</th><th>Teacher Name</th><th>Wings, Classes &amp; Subjects Handled</th><th>Total Classes</th><th>Total Mappings</th><th>Total Periods</th></tr>";
+        var tMap = {};
+        filtered.forEach(function (m) {
+          var id = up(m.EmpID);
+          if (!tMap[id]) {
+            tMap[id] = { id: id, name: m.TeacherName || id, items: [], clsSet: {}, periods: 0 };
+          }
+          tMap[id].items.push(m);
+          var cKey = up(m.Wing || "") + "|" + up(m.ClassName || "") + "-" + up(m.Section || "A");
+          if (m.ClassName) tMap[id].clsSet[cKey] = true;
+          tMap[id].periods += Number(m.PeriodsPerWeek || 0);
+        });
+        var ids = Object.keys(tMap).sort();
+        tb.innerHTML = ids.length ? ids.map(function (id) {
+          var g = tMap[id];
+          var clsCount = Object.keys(g.clsSet).length;
+          var chips = g.items.map(function (x) {
+            var wShort = up(x.Wing).indexOf("COLLEGE") !== -1 ? "JC" : "SCH";
+            return '<span class="chip">[' + wShort + '] ' + x.ClassName + '-' + (x.Section || "A") + ': ' + x.Subject + '</span>';
+          }).join("");
+          return '<tr>' +
+            '<td>' + g.id + '</td>' +
+            '<td><b>' + g.name + '</b></td>' +
+            '<td>' + chips + '</td>' +
+            '<td>' + clsCount + '</td>' +
+            '<td>' + g.items.length + '</td>' +
+            '<td>' + g.periods + '</td>' +
+          '</tr>';
+        }).join("") : '<tr><td colspan="6" style="text-align:center;padding:20px;">No teacher mappings found.</td></tr>';
+      } else {
+        th.innerHTML = "<tr><th>Map ID</th><th>Emp ID</th><th>Teacher</th><th>Wing</th><th>Class</th><th>Sec</th><th>Subject</th><th>Periods</th>" + (isAdmin ? "<th>Action</th>" : "") + "</tr>";
+        tb.innerHTML = filtered.length ? filtered.map(function (m) {
+          var act = isAdmin ? '<td><button class="btn btn-white btn-sm" onclick="editMapping(\'' + m.MapID + '\')">Edit</button> <button class="btn btn-danger btn-sm" onclick="deleteMapping(\'' + m.MapID + '\')">Del</button></td>' : "";
+          return '<tr><td>' + m.MapID + '</td><td>' + m.EmpID + '</td><td>' + m.TeacherName + '</td><td>' + m.Wing + '</td><td>' + m.ClassName + '</td><td>' + m.Section + '</td><td>' + m.Subject + '</td><td>' + (m.PeriodsPerWeek || 0) + '</td>' + act + '</tr>';
+        }).join("") : '<tr><td colspan="9" style="text-align:center;padding:20px;">No mappings found.</td></tr>';
+      }
+    }
+
+    function exportCsv() {
+      var header = ["MapID", "EmpID", "TeacherName", "Wing", "ClassName", "Section", "Subject", "PeriodsPerWeek", "AcademicYear"];
+      var lines = [header.join(",")];
+      mappings.forEach(function (m) {
+        lines.push(header.map(function (h) { return '"' + String(m[h] == null ? "" : m[h]).replace(/"/g, '""') + '"'; }).join(","));
+      });
+      var blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "Globe_Subject_Mapping.csv";
+      a.click();
+    }
+
+    window.onload = function () {
+      if (window.parent && window.parent !== window) {
+        var tb = document.querySelector(".topbar, .sticky-header");
+        if (tb) tb.style.display = "none";
+      }
+      initUser();
+      loadAllData();
+    };
+  </script>
+</body>
+</html>
