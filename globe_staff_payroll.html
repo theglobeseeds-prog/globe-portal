@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="globe_secure.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Globe School & Junior College - Staff Payroll</title>
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --blue: #1f5f8b; --blue-mid: #1f5f8b; --blue-deep: #12304a; --blue-soft: #e3edf4;
+      --emerald: #2f8a63; --emerald-dark: #22704f; --emerald-soft: #e0f1e8;
+      --gold: #e3b45c; --gold-light: #e3b45c; --surface: #edf1f5;
+      --text: #142636; --muted: #526270; --border: #d5dde4;
+      --danger: #b3372f; --danger-bg: #fbeceb; --success: #22704f; --success-bg: #e0f1e8;
+    }
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: Outfit, 'Segoe UI', sans-serif; background: var(--surface); color: var(--text); min-height: 100vh; }
+
+    .topbar { background: linear-gradient(135deg, var(--blue) 0%, var(--blue-mid) 55%, var(--blue-deep) 100%); color: #fff; padding: 10px 16px; border-bottom: 3px solid var(--gold); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .brand h1 { font-family: Outfit, sans-serif; font-size: 15px; font-weight: 600; }
+    .brand span { font-size: 13px; color: var(--gold); font-weight: 500; letter-spacing: 0.6px; text-transform: uppercase; display: block; }
+    .top-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+
+    .btn { font-family: Outfit, sans-serif; font-size: 13px; font-weight: 500; letter-spacing: 0.35px; text-transform: uppercase; padding: 7px 11px; border-radius: 7px; border: 1.5px solid transparent; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; text-decoration: none; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-white { background: #fff; color: var(--blue-deep); border-color: var(--border); }
+    .btn-gold { background: var(--gold); color: var(--blue-deep); border-color: var(--gold-light); }
+    .btn-blue { background: var(--blue); color: #fff; }
+    .btn-green { background: var(--emerald-dark); color: #fff; }
+    .btn-glass { background: rgba(255,255,255,0.14); color: #fff; border-color: rgba(227,180,92,0.45); }
+    .btn-sm { padding: 4px 8px; font-size: 13px; border-radius: 5px; }
+
+    .workspace { padding: 10px 12px 28px; display: flex; flex-direction: column; gap: 9px; }
+    .role-lock-banner { display: none; background: #fbf1dc; border: 1.5px solid #d9a13c; color: #7f5207; padding: 8px 12px; border-radius: 8px; font-size: 13.5px; font-weight: 500; }
+    .read-only-hide { display: none !important; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+    .kpi-card { background: #fff; border: 1.5px solid var(--border); border-top: 3px solid var(--blue); border-radius: 9px; padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .kpi-title { font-family: Outfit, sans-serif; font-size: 12px; font-weight: 500; color: var(--muted); text-transform: uppercase; }
+    .kpi-val { font-family: Outfit, sans-serif; font-size: 15px; font-weight: 600; color: var(--blue); }
+
+    .filter-bar { background: #fff; border: 1.5px solid var(--border); border-radius: 9px; padding: 8px 10px; display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+    .sel, .inp { padding: 6px 9px; border: 1.5px solid var(--border); border-radius: 7px; font-family: Outfit, sans-serif; font-size: 14px; font-weight: 700; background: #fff; color: var(--text); outline: none; }
+    .fy-sel { padding: 4px 8px; font-size: 13.5px; }
+    .num-inp { width: 84px; padding: 4px 6px; text-align: right; font-size: 13.5px; }
+
+    .approval-strip { background: #fff; border: 1.5px solid var(--blue); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+    .approval-head { font-family: Outfit, sans-serif; font-size: 13.5px; font-weight: 600; color: var(--blue-deep); text-transform: uppercase; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+    .fy-flat-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding: 4px 2px; font-family: Outfit, sans-serif; font-size: 13.5px; font-weight: 600; color: var(--blue-deep); text-transform: uppercase; }
+
+    .table-wrap { background: #fff; border: 1.5px solid var(--blue); border-radius: 10px; overflow: auto; max-height: calc(100vh - 280px); min-height: 240px; }
+    .table-wrap.no-scroll { overflow: visible; max-height: none; }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 1040px; font-size: 14px; }
+    thead th { position: sticky; top: 0; z-index: 10; background: var(--blue); color: #fff; font-family: Outfit, sans-serif; font-size: 12px; font-weight: 500; text-transform: uppercase; padding: 8px 6px; border-bottom: 2.5px solid var(--gold); text-align: left; white-space: nowrap; }
+    tbody td { padding: 7px 8px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; font-weight: 700; white-space: nowrap; }
+    tbody tr:nth-child(even) td { background: #fff; }
+    .num { text-align: right !important; }
+    .net-col { color: var(--emerald-dark); font-weight: 600; }
+
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-family: Outfit, sans-serif; font-size: 12px; font-weight: 600; text-transform: uppercase; }
+    .b-pending { background: #fbf1dc; color: #7f5207; border: 1px solid #d9a13c; }
+    .b-approved { background: #e0f1e8; color: #22704f; border: 1px solid #2f8a63; }
+    .b-rejected { background: #fbeceb; color: #b3372f; border: 1px solid #b3372f; }
+    .b-none { background: #e2e8f0; color: #334155; }
+
+    /* OFFICIAL EXECUTIVE PAYSLIP MODAL */
+    .slip-overlay { display: none; position: fixed; inset: 0; z-index: 99980; background: rgba(18,48,74, 0.65); backdrop-filter: blur(3px); align-items: flex-start; justify-content: center; padding: 18px; overflow: auto; }
+    .slip-card { position: relative; background: #ffffff; width: 100%; max-width: 880px; border-radius: 10px; border: 2px solid var(--blue-deep); overflow: hidden; box-shadow: 0 22px 58px rgba(18,48,74,0.38); user-select: none; -webkit-user-select: none; }
+    .slip-card.privacy-blur .slip-body-wrap { filter: blur(11px); transition: filter 0.15s ease; }
+
+    .slip-head { background: #ffffff; border-bottom: 3px solid var(--blue-deep); padding: 16px 22px; display: flex; justify-content: space-between; align-items: center; gap: 14px; position: relative; z-index: 20; }
+    .slip-brand { display: flex; align-items: center; gap: 14px; }
+    .slip-logo { width: 58px; height: 58px; border-radius: 50%; background: #fff; border: 2px solid var(--blue); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; }
+    .slip-logo img { width: 84%; height: 84%; object-fit: contain; display: block; }
+    .slip-logo-fb { display: none; font-family: Outfit, sans-serif; font-size: 22px; font-weight: 900; color: var(--blue-deep); }
+    .slip-school-name { font-family: Outfit, sans-serif; font-size: 18px; font-weight: 900; color: var(--blue-deep); letter-spacing: 0.2px; }
+    .slip-subline { font-family: Outfit, sans-serif; font-size: 10px; font-weight: 800; color: var(--emerald-dark); letter-spacing: 0.6px; text-transform: uppercase; margin-top: 2px; }
+
+    .slip-strip { background: var(--blue-soft); border-bottom: 1.5px solid #d5dde4; padding: 8px 22px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-family: Outfit, sans-serif; font-size: 11px; font-weight: 900; color: var(--blue-deep); position: relative; z-index: 20; }
+    .slip-strip .tag-gold { background: var(--gold); color: var(--blue-deep); padding: 3px 10px; border-radius: 4px; }
+
+    .slip-body-wrap { position: relative; }
+    .slip-watermark {
+      pointer-events: none; position: absolute; inset: 0; z-index: 12;
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 38px; align-items: center; justify-items: center;
+      opacity: 0.06; transform: rotate(-20deg); font-family: Outfit, sans-serif; font-size: 12px; font-weight: 900; color: var(--blue-deep);
+    }
+    .slip-body { position: relative; z-index: 15; padding: 18px 22px 14px; display: flex; flex-direction: column; gap: 14px; }
+
+    .slip-emp-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; background: #f8fafc; border: 1.5px solid #d5dde4; border-left: 5px solid var(--blue); border-radius: 7px; padding: 10px 14px; }
+    .emp-id-chip { background: var(--blue); color: #e3b45c; font-family: Outfit, sans-serif; font-size: 13.5px; font-weight: 600; padding: 4px 11px; border-radius: 5px; }
+    .emp-name-chip { background: var(--emerald-soft); color: #22704f; border: 1px solid #a9d3bf; font-family: Outfit, sans-serif; font-size: 14.5px; font-weight: 600; padding: 4px 12px; border-radius: 5px; }
+
+    .slip-meta { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 10px 18px; border: 1.5px solid #d5dde4; border-radius: 7px; padding: 11px 14px; font-size: 12.5px; background: #fff; }
+    .slip-meta div { line-height: 1.7; font-weight: 700; }
+
+    .slip-ledger { display: grid; grid-template-columns: 1fr 1fr; border: 1.5px solid var(--blue-deep); border-radius: 7px; overflow: hidden; background: #fff; }
+    .slip-col-head { background: var(--blue-deep); color: #fff; font-family: Outfit, sans-serif; font-size: 10.5px; font-weight: 900; text-transform: uppercase; padding: 8px 12px; border-bottom: 2px solid var(--gold); display: flex; justify-content: space-between; }
+    .slip-col:first-child { border-right: 1.5px solid #d5dde4; }
+    .slip-line { display: flex; justify-content: space-between; padding: 9px 12px; border-bottom: 1px solid #e2e8f0; font-size: 12.5px; font-weight: 700; }
+    .slip-line:last-child { border-bottom: none; }
+
+    .slip-net-box { display: flex; justify-content: space-between; align-items: center; background: var(--emerald-soft); border: 1.5px solid var(--emerald-dark); border-radius: 7px; padding: 11px 16px; font-family: Outfit, sans-serif; font-size: 14.5px; font-weight: 900; color: #22704f; }
+
+    .slip-sign { display: grid; grid-template-columns: 1fr 1fr; border: 1.5px solid #d5dde4; border-radius: 7px; background: #fff; overflow: hidden; }
+    .slip-sign-box { padding: 10px 14px; min-height: 104px; display: flex; flex-direction: column; justify-content: space-between; font-size: 11px; font-weight: 800; color: var(--blue-deep); }
+    .slip-sign-box:first-child { border-right: 1.5px solid #d5dde4; }
+    .slip-sign-img-wrap { height: 48px; display: flex; align-items: center; justify-content: flex-start; }
+    .slip-sign-img-wrap img { max-height: 46px; max-width: 165px; object-fit: contain; display: block; }
+    .slip-sign-line { border-top: 1px dashed #94a3b8; padding-top: 4px; display: flex; justify-content: space-between; color: var(--muted); font-size: 10.5px; }
+
+    .slip-foot { padding: 10px 22px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; background: #fff; border-top: 1px solid #e2e8f0; position: relative; z-index: 20; }
+
+    /* COMPACT CENTER ROUND LOGO LOADER */
+    .pay-overlay { display: none; position: fixed; inset: 0; z-index: 99990; background: rgba(18,48,74, 0.36); backdrop-filter: blur(2px); align-items: center; justify-content: center; padding: 16px; }
+    .pay-ring-card { background: transparent; padding: 6px; display: flex; flex-direction: column; align-items: center; gap: 7px; }
+    .pay-ring-wrap { position: relative; width: 104px; height: 104px; display: flex; align-items: center; justify-content: center; }
+    .pay-ring-arc { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(var(--gold) 0deg, var(--emerald) calc(var(--p, 0) * 3.6deg), rgba(255,255,255,0.45) calc(var(--p, 0) * 3.6deg) 360deg); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px)); mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px)); animation: paySpin 1.4s linear infinite; }
+    @keyframes paySpin { to { transform: rotate(360deg); } }
+    .pay-logo-core { width: 82px; height: 82px; border-radius: 50%; background: rgba(255,255,255,0.96); border: 1.5px solid rgba(255,255,255,0.85); box-shadow: 0 8px 24px rgba(18,48,74, 0.25); display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; z-index: 2; }
+    .pay-logo-core img { width: 82%; height: 82%; object-fit: contain; display: block; }
+    .pay-logo-fallback { display: none; font-family: Outfit, sans-serif; font-size: 30px; font-weight: 600; color: var(--blue); }
+    .pay-ring-pct { font-family: Outfit, sans-serif; font-size: 13.5px; font-weight: 600; color: var(--blue-deep); background: rgba(255,255,255,0.95); border: 1px solid #c3d5e2; padding: 2px 9px; border-radius: 999px; }
+    .pay-load-txt { font-family: Outfit, sans-serif; font-size: 13px; font-weight: 500; color: #fff; background: rgba(18,48,74, 0.82); padding: 4px 11px; border-radius: 999px; }
+
+    #toast { display: none; position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--blue-deep); color: #fff; border: 1.5px solid var(--gold); padding: 10px 20px; border-radius: 26px; font-size: 14.5px; font-weight: 700; z-index: 99999; }
+
+    @media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } .slip-meta, .slip-ledger, .slip-sign { grid-template-columns: 1fr; } .slip-col:first-child, .slip-sign-box:first-child { border-right: none; border-bottom: 1.5px solid #d5dde4; } .slip-school-name { font-size: 15px; } }
+    @page { size: A4 portrait; margin: 10mm; }
+    @media print {
+      body.block-print * { display: none !important; }
+      body:not(.block-print) * { visibility: hidden; }
+      body:not(.block-print) #slipOverlay, body:not(.block-print) #slipOverlay * { visibility: visible; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .no-print { display: none !important; }
+    }
+  </style>
+  <link rel="stylesheet" href="globe_navy.css">
+  <script src="globe_navy.js"></script>
+
+</head>
+<body oncontextmenu="return false;">
+
+  <div class="topbar">
+    <div class="brand">
+      <h1>Payroll</h1><span class="sub">Monthly salary, loss of pay and payslips</span>
+    </div>
+    <div class="top-actions">
+      <button class="btn btn-white home-btn" onclick="goPortalHome()">← Home</button>
+      <button class="btn btn-gold" id="exportPayBtn" onclick="exportPayrollExcel()">Payroll Excel</button>
+      <button class="btn btn-glass" id="exportBankBtn" onclick="exportBankSheetExcel()">Bank Sheet</button>
+      <button class="btn btn-glass" onclick="loadPayrollSync(true)">Refresh</button>
+    </div>
+  </div>
+
+  <div class="workspace">
+    <div id="roleLockBanner" class="role-lock-banner"></div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card" style="border-top-color:#1f5f8b;"><div class="kpi-title">Staff Count</div><div class="kpi-val" id="kStaff">0</div></div>
+      <div class="kpi-card" style="border-top-color:#142636;"><div class="kpi-title">Gross Salary</div><div class="kpi-val" id="kGross">₹0</div></div>
+      <div class="kpi-card" style="border-top-color:#b3372f;"><div class="kpi-title">LOP Deduction</div><div class="kpi-val" id="kLop" style="color:#b3372f;">₹0</div></div>
+      <div class="kpi-card" style="border-top-color:#7f5207;"><div class="kpi-title">Advance Ded.</div><div class="kpi-val" id="kAdv" style="color:#7f5207;">₹0</div></div>
+      <div class="kpi-card" style="border-top-color:#22704f;"><div class="kpi-title">Net Payable</div><div class="kpi-val" id="kNet" style="color:#22704f;">₹0</div></div>
+    </div>
+
+    <div class="filter-bar">
+      <label style="font-size:13.5px;font-weight:500;color:var(--blue-deep);">MONTH:</label>
+      <input type="month" id="payMonth" class="inp" onchange="onMonthChange()">
+      <select id="payWing" class="sel" onchange="renderPayrollTable()">
+        <option value="ALL">ALL WINGS</option>
+        <option value="GLOBE SCHOOL">GLOBE SCHOOL</option>
+        <option value="GLOBE JUNIOR COLLEGE">GLOBE JUNIOR COLLEGE</option>
+        <option value="BOTH (SCHOOL & COLLEGE)">BOTH (SCHOOL & COLLEGE)</option>
+        <option value="HOSTEL">HOSTEL</option>
+        <option value="TRANSPORT">TRANSPORT</option>
+      </select>
+      <input type="text" id="paySearch" class="inp" placeholder="Search Emp ID / Name..." oninput="renderPayrollTable()">
+      <button class="btn btn-blue" id="recalcBtn" onclick="recalculateAllFromAttendance()">Recalculate LOP</button>
+      <button class="btn btn-green" style="margin-left:auto;" id="savePayBtn" onclick="saveMonthlyPayroll()">Save Payroll</button>
+    </div>
+
+    <!-- ADMIN APPROVALS QUEUE -->
+    <div class="approval-strip" id="adminApprovalPanel" style="display:none;">
+      <div class="approval-head">
+        <span>Payslip Request Approvals</span>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <select id="adminFySelect" class="sel fy-sel" onchange="onAdminFyChange()"></select>
+          <span style="font-size:13px;color:var(--muted);">Approve View-Only or Approve + Allow Download</span>
+        </div>
+      </div>
+      <div id="approvalList" style="display:flex;flex-direction:column;gap:6px;font-size:14px;"></div>
+    </div>
+
+    <!-- EMPLOYEE ACADEMIC YEAR (DYNAMIC FY) FULL 12-MONTH TABLE (NO INNER SCROLL BOX) -->
+    <div id="selfFySection" style="display:none;">
+      <div class="fy-flat-header">
+        <span>Academic Year Payslips</span>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <select id="fySelect" class="sel fy-sel" onchange="onFyChange()"></select>
+          <span id="selfFyEmpTag" class="badge b-none">SELF</span>
+        </div>
+      </div>
+      <div class="table-wrap no-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Month</th><th class="num">Gross</th><th class="num">LOP Ded.</th>
+              <th class="num">Bonus</th><th class="num">Advance</th><th class="num">Net Pay</th>
+              <th>Status</th><th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="selfFyTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="table-wrap" id="mainPayrollWrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Emp ID</th><th>Employee Name</th><th>Wing & Role</th>
+            <th class="num">Salary</th><th class="num">Days</th><th class="num">P</th><th class="num">Hol</th><th class="num">HD</th>
+            <th class="num">CL</th><th class="num">LOP Days</th><th class="num">LOP Ded.</th>
+            <th class="num">Bonus</th><th class="num">Advance</th><th class="num">Net Pay</th>
+            <th>Slip / Status</th>
+          </tr>
+        </thead>
+        <tbody id="payrollTbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- OFFICIAL EXECUTIVE PAYSLIP MODAL -->
+  <div class="slip-overlay" id="slipOverlay" onclick="if(event.target===this)closeSlip()">
+    <div class="slip-card" id="slipCard">
+      <div class="slip-head">
+        <div class="slip-brand">
+          <div class="slip-logo">
+            <img src="globe_logo.png" alt="Globe Logo" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+            <div class="slip-logo-fb">G</div>
+          </div>
+          <div>
+            <div class="slip-school-name">THE GLOBE SCHOOL & JUNIOR COLLEGE</div>
+            <div class="slip-subline">Educate • Empower • Excel • Visakhapatnam</div>
+          </div>
+        </div>
+        <button class="btn btn-white btn-sm no-print" onclick="closeSlip()">✖ Close</button>
+      </div>
+      <div class="slip-strip">
+        <span class="tag-gold" id="slipMonthBanner">PAYSLIP FOR THE MONTH OF DECEMBER 2026</span>
+        <span id="slipIssueTag">ISSUE DATE: 20 DEC 2026</span>
+      </div>
+      <div class="slip-body-wrap">
+        <div class="slip-watermark" id="slipWatermark"></div>
+        <div class="slip-body" id="slipBody"></div>
+      </div>
+      <div class="slip-foot no-print">
+        <span style="font-size:13.5px;color:var(--muted);font-weight:700;">Auto-blurs when switching tabs/windows. Screenshots cannot be blocked by browser.</span>
+        <button class="btn btn-blue" id="printSlipBtn" style="display:none;" onclick="window.print()">Print / Download Slip</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CENTER ROUND LOGO LOADER -->
+  <div class="pay-overlay" id="payLoadingOverlay">
+    <div class="pay-ring-card">
+      <div class="pay-ring-wrap">
+        <div class="pay-ring-arc" id="payRingArc" style="--p:0;"></div>
+        <div class="pay-logo-core">
+          <img src="globe_logo.png" alt="The Globe Logo" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+          <div class="pay-logo-fallback">G</div>
+        </div>
+      </div>
+      <div class="pay-ring-pct" id="payProgPct">0%</div>
+      <div class="pay-load-txt" id="payLoadTxt">Loading payroll...</div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx0ita_SccSbDP8W9B6DfAzNG6vuKZBUxCsh4YcYWfKXuXR3NTDecMpvuFnAxXbv1Hc/exec";
+    var AMP = String.fromCharCode(38);
+    var SIGN_RECEIVED_PNG = "sign_received.png";
+    var SIGN_AUTHORIZED_PNG = "sign_authorized.png";
+    var CACHE_KEY = "globe_payroll_cache_v1";
+    var CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes instant cache
+
+    var cachedBundle = null; // { ts, staff, savedPay, attRows, reqs }
+
+    function getCurrentAcademicYearStart() {
+      var d = new Date();
+      var y = d.getFullYear();
+      var m = d.getMonth() + 1;
+      return m >= 4 ? y : y - 1;
+    }
+
+    function getFyKeyForMonth(ym) {
+      var parts = String(ym || "").split("-");
+      var y = Number(parts[0]) || new Date().getFullYear();
+      var m = Number(parts[1]) || 1;
+      var startY = m >= 4 ? y : y - 1;
+      return startY + "-" + (startY + 1);
+    }
+
+    function buildFyMonths(startYear) {
+      var list = [];
+      for (var m = 4; m <= 12; m++) list.push(startYear + "-" + ("0" + m).slice(-2));
+      for (var m2 = 1; m2 <= 3; m2++) list.push((startYear + 1) + "-" + ("0" + m2).slice(-2));
+      return list;
+    }
+
+    function initFyDropdown() {
+      var curStart = getCurrentAcademicYearStart();
+      var years = [curStart - 1, curStart, curStart + 1, curStart + 2];
+      var empOpts = years.map(function (y) {
+        var shortEnd = String(y + 1).slice(-2);
+        return '<option value="' + y + '">FY ' + y + '-' + shortEnd + ' (Apr ' + String(y).slice(-2) + ' – Mar ' + shortEnd + ')</option>';
+      }).join("");
+      var adminOpts = '<option value="ALL">ALL ACADEMIC YEARS</option>' + empOpts;
+
+      var sel = document.getElementById("fySelect");
+      if (sel) { sel.innerHTML = empOpts; sel.value = String(curStart); }
+
+      var aSel = document.getElementById("adminFySelect");
+      if (aSel) { aSel.innerHTML = adminOpts; aSel.value = String(curStart); }
+    }
+
+    var FY_MONTHS = buildFyMonths(getCurrentAcademicYearStart());
+    var fyClUsedByEmp = {};
+    var freshAttByMonthEmp = {};
+
+    function onFyChange() {
+      var sel = document.getElementById("fySelect");
+      var startYear = sel ? Number(sel.value) : getCurrentAcademicYearStart();
+      var aSel = document.getElementById("adminFySelect");
+      if (aSel) aSel.value = String(startYear);
+      FY_MONTHS = buildFyMonths(startYear);
+      if (cachedBundle) {
+        applyBundleToUI(cachedBundle);
+        loadPayrollSync(false);
+      } else {
+        loadPayrollSync(true);
+      }
+    }
+
+    function onAdminFyChange() {
+      var aSel = document.getElementById("adminFySelect");
+      var val = aSel ? aSel.value : String(getCurrentAcademicYearStart());
+      if (val !== "ALL") {
+        var startYear = Number(val);
+        var sel = document.getElementById("fySelect");
+        if (sel) sel.value = String(startYear);
+        FY_MONTHS = buildFyMonths(startYear);
+      }
+      renderAdminApprovals(allRequestsList);
+    }
+
+    var sessionUser = null, userRole = "ADMIN", isAdminEditor = false, isViewAll = false, isSelfOnly = false;
+    var payrollRows = [];
+    var fyRowsByMonth = {};
+    var requestsMap = {};
+    var allRequestsList = [];
+    var activeSlipIdx = -1;
+
+    function goPortalHome() {
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: "CLOSE_MODULE" }, "*");
+          if (typeof window.parent.closeModule === "function") { window.parent.closeModule(); return; }
+        }
+      } catch (e) {}
+      try { window.top.location.href = "index.html"; } catch (e2) { window.location.href = "index.html"; }
+    }
+
+    function showToast(msg) { var t = document.getElementById("toast"); t.innerText = msg; t.style.display = "block"; setTimeout(function () { t.style.display = "none"; }, 3200); }
+    function up(s) { return String(s == null ? "" : s).trim().toUpperCase(); }
+    function num(v) { var n = Number(v); return isFinite(n) ? n : 0; }
+    function fmtINR(v) { return "₹" + Math.round(num(v)).toLocaleString("en-IN"); }
+    function normMonth(v) { return String(v == null ? "" : v).replace(/^'/, "").trim().slice(0, 7); }
+
+    function formatMonthTitle(ym) {
+      var parts = String(ym || "").split("-");
+      if (parts.length !== 2) return String(ym || "").toUpperCase();
+      var names = ["JANUARY","FEBRUARY","MARCH","APRIL","MAY","JUNE","JULY","AUGUST","SEPTEMBER","OCTOBER","NOVEMBER","DECEMBER"];
+      var idx = Number(parts[1]) - 1;
+      return (names[idx] || parts[1]) + " " + parts[0];
+    }
+
+    function setPayLoading(show, msg, pct) {
+      var el = document.getElementById("payLoadingOverlay");
+      if (!el) return;
+      el.style.display = show ? "flex" : "none";
+      if (msg) document.getElementById("payLoadTxt").innerText = msg;
+      if (typeof pct === "number") {
+        var p = Math.max(0, Math.min(100, pct));
+        document.getElementById("payRingArc").style.setProperty("--p", p);
+        document.getElementById("payProgPct").innerText = p + "%";
+      }
+    }
+
+    function readSessionCache() {
+      if (cachedBundle && (Date.now() - cachedBundle.ts < CACHE_TTL_MS)) return cachedBundle;
+      try {
+        var raw = sessionStorage.getItem(CACHE_KEY);
+        if (!raw) return null;
+        var parsed = JSON.parse(raw);
+        if (parsed && (Date.now() - parsed.ts < CACHE_TTL_MS)) {
+          cachedBundle = parsed;
+          return parsed;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function writeSessionCache(bundle) {
+      cachedBundle = bundle;
+      try { sessionStorage.setItem(CACHE_KEY, JSON.stringify(bundle)); } catch (e) {}
+    }
+
+    function clearSessionCache() {
+      cachedBundle = null;
+      try { sessionStorage.removeItem(CACHE_KEY); } catch (e) {}
+    }
+
+    function initRole() {
+      try { var raw = sessionStorage.getItem("globeSession"); if (raw) sessionUser = JSON.parse(raw); } catch (e) {}
+      var r = sessionUser && sessionUser.role ? up(sessionUser.role) : "ADMIN";
+      if (r === "MANAGEMENT" || r === "ADMINISTRATIVE OFFICER") r = "ADMIN";
+      if (r === "ACCOUNTANT") r = "ACCOUNTS";
+      userRole = r;
+      isAdminEditor = (userRole === "ADMIN");
+      isViewAll = (userRole === "PRINCIPAL" || userRole === "ACCOUNTS");
+      isSelfOnly = (!isAdminEditor && !isViewAll);
+
+      var banner = document.getElementById("roleLockBanner");
+      if (!isAdminEditor) {
+        banner.style.display = "block";
+        banner.innerText = isSelfOnly
+          ? "Self-Service Mode (" + userRole + "): Academic Year payslips. Request Admin approval per month."
+          : "View-Only Mode (" + userRole + "): Payroll view enabled. Only ADMIN can edit, save & approve slips.";
+        ["recalcBtn", "savePayBtn", "exportPayBtn", "exportBankBtn"].forEach(function (id) {
+          var el = document.getElementById(id); if (el) el.classList.add("read-only-hide");
+        });
+        if (isSelfOnly) {
+          document.getElementById("selfFySection").style.display = "block";
+          document.getElementById("mainPayrollWrap").style.display = "none";
+        }
+      } else {
+        document.getElementById("adminApprovalPanel").style.display = "flex";
+      }
+    }
+
+    function initMonth() {
+      var d = new Date(), y = d.getFullYear(), m = ("0" + (d.getMonth() + 1)).slice(-2);
+      document.getElementById("payMonth").value = y + "-" + m;
+    }
+
+    function getPriorFyClUsed(empId, ym) {
+      var id = up(empId);
+      var fy = getFyKeyForMonth(ym);
+      var empMap = (fyClUsedByEmp[id] && fyClUsedByEmp[id][fy]) || {};
+      var sum = 0;
+      Object.keys(empMap).forEach(function (mKey) {
+        if (mKey < ym) sum += num(empMap[mKey]);
+      });
+      return sum;
+    }
+
+    function computeRow(r) {
+      var salary = num(r.MonthlySalary);
+      var days = Math.max(1, num(r.MonthDays || 30));
+      var present = num(r.Present);
+      var half = num(r.HalfDay);
+      var holidayDays = num(r.HolidayDays || 0);
+      var clTaken = num(r.CLTaken);
+      var annualQuota = num(r.AllowedCL != null ? r.AllowedCL : 6);
+
+      var priorCl = getPriorFyClUsed(r.EmpID, r.MonthKey);
+      var remainingQuota = Math.max(0, annualQuota - priorCl);
+      var paidCl = Math.min(clTaken, remainingQuota);
+      var excessCl = Math.max(0, clTaken - remainingQuota);
+
+      var paidDays = present + (half * 0.5) + holidayDays + paidCl;
+      var lopDays = r._manualLop ? num(r.LOPDays) : Math.max(0, +(days - paidDays + excessCl).toFixed(2));
+      var lopDed = Math.round(lopDays * (salary / days));
+      var netPay = Math.max(0, Math.round(salary - lopDed + num(r.Bonus) - num(r.AdvanceDed)));
+
+      r.HolidayDays = holidayDays;
+      r.CLRemainingFY = Math.max(0, +(remainingQuota - paidCl).toFixed(2));
+      r.LOPDays = lopDays;
+      r.LOPDeduction = lopDed;
+      r.NetPay = netPay;
+      return r;
+    }
+
+    function applyBundleToUI(bundle) {
+      var ym = normMonth(document.getElementById("payMonth").value) || "2026-12";
+      var staff = (bundle.staff || []).filter(function (s) {
+        return up(s.Status || "ACTIVE") !== "RESIGNED" && up(s.Status || "ACTIVE") !== "TERMINATED" && up(s.Status) !== "PENDING";
+      });
+      if (isSelfOnly && sessionUser && sessionUser.id) {
+        staff = staff.filter(function (s) { return up(s.EmpID) === up(sessionUser.id); });
+      }
+
+      var savedPay = bundle.savedPay || [];
+      var attRows = bundle.attRows || [];
+      allRequestsList = bundle.reqs || [];
+
+      requestsMap = {};
+      allRequestsList.forEach(function (q) {
+        var key = up(q.EmpID) + "|" + normMonth(q.MonthKey || ym);
+        requestsMap[key] = { status: up(q.Status || "PENDING"), downloadAllowed: up(q.DownloadAllowed || "NO") === "YES" };
+      });
+
+      freshAttByMonthEmp = {};
+      attRows.forEach(function (a) {
+        var aMonth = normMonth(a.MonthKey || a.Date);
+        var id = up(a.EmpID), st = up(a.Status);
+        if (!aMonth || !id) return;
+        if (!freshAttByMonthEmp[aMonth]) freshAttByMonthEmp[aMonth] = {};
+        if (!freshAttByMonthEmp[aMonth][id]) freshAttByMonthEmp[aMonth][id] = { P: 0, HD: 0, CL: 0, HOL: 0 };
+        var bucket = freshAttByMonthEmp[aMonth][id];
+        if (st === "P") bucket.P++;
+        else if (st === "HD" || st === "HALF DAY") bucket.HD++;
+        else if (st === "CL") bucket.CL++;
+        else if (st === "H" || st === "PH" || st === "SS") bucket.HOL++;
+      });
+
+      fyClUsedByEmp = {};
+      FY_MONTHS.forEach(function (mKey) {
+        var savedM = {};
+        savedPay.forEach(function (x) { if (normMonth(x.MonthKey) === mKey) savedM[up(x.EmpID)] = x; });
+        staff.forEach(function (s) {
+          var id = up(s.EmpID);
+          var fy = getFyKeyForMonth(mKey);
+          var clVal = savedM[id] && savedM[id].CLTaken != null
+            ? num(savedM[id].CLTaken)
+            : num((freshAttByMonthEmp[mKey] && freshAttByMonthEmp[mKey][id] && freshAttByMonthEmp[mKey][id].CL) || 0);
+          if (!fyClUsedByEmp[id]) fyClUsedByEmp[id] = {};
+          if (!fyClUsedByEmp[id][fy]) fyClUsedByEmp[id][fy] = {};
+          fyClUsedByEmp[id][fy][mKey] = clVal;
+        });
+      });
+
+      function buildRowsForMonth(monthKey) {
+        var p = monthKey.split("-"), monthDays = new Date(Number(p[0]), Number(p[1]), 0).getDate();
+        var payMap = {};
+        savedPay.forEach(function (x) { if (normMonth(x.MonthKey) === monthKey) payMap[up(x.EmpID)] = x; });
+        var monthAtt = freshAttByMonthEmp[monthKey] || {};
+
+        return staff.map(function (s) {
+          var id = up(s.EmpID);
+          var sp = payMap[id];
+          var ac = monthAtt[id] || { P: 0, HD: 0, CL: 0, HOL: 0 };
+
+          var rowObj = {
+            MonthKey: monthKey,
+            EmpID: s.EmpID,
+            FullName: s.FullName,
+            Wing: s.Wing || "-",
+            Designation: s.Designation || "-",
+            MonthlySalary: num((sp && sp.MonthlySalary) || s.MonthlySalary || s.Salary || 0),
+            MonthDays: num((sp && sp.MonthDays) || monthDays),
+            Present: ac.P,
+            HalfDay: ac.HD,
+            HolidayDays: ac.HOL,
+            CLTaken: ac.CL,
+            AllowedCL: num(s.AllowedCL != null ? s.AllowedCL : 6),
+            Bonus: num((sp && sp.Bonus) || 0),
+            AdvanceDed: num((sp && sp.AdvanceDed) || 0),
+            AccountNo: s.AccountNo || (sp && sp.AccountNo) || "-",
+            IFSCCode: s.IFSCCode || (sp && sp.IFSCCode) || "-",
+            _manualLop: false
+          };
+          return computeRow(rowObj);
+        });
+      }
+
+      payrollRows = buildRowsForMonth(ym);
+      fyRowsByMonth = {};
+      if (isSelfOnly && staff.length) {
+        FY_MONTHS.forEach(function (mKey) {
+          var list = buildRowsForMonth(mKey);
+          if (list.length) fyRowsByMonth[mKey] = list[0];
+        });
+        renderSelfFyTable(staff[0]);
+      }
+
+      renderPayrollTable();
+      renderAdminApprovals(allRequestsList);
+    }
+
+    function onMonthChange() {
+      var cached = readSessionCache();
+      if (cached) {
+        // Instant 0ms render on month switch (Dec -> Nov), then silent background refresh
+        applyBundleToUI(cached);
+        loadPayrollSync(false);
+      } else {
+        loadPayrollSync(true);
+      }
+    }
+
+    function loadPayrollSync(showOverlay) {
+      if (showOverlay === undefined) showOverlay = true;
+      var cached = !showOverlay ? null : readSessionCache();
+      if (cached) {
+        applyBundleToUI(cached);
+        return;
+      }
+
+      if (showOverlay) setPayLoading(true, "Fetching staff, payroll & approvals...", 25);
+
+      Promise.all([
+        fetch(SCRIPT_URL + "?action=getStaff" + AMP + "t=" + Date.now(), { redirect: "follow" }).then(function (r) { return r.json(); }),
+        fetch(SCRIPT_URL + "?action=getPayrollData" + AMP + "month=ALL" + AMP + "t=" + Date.now(), { redirect: "follow" }).then(function (r) { return r.json(); }),
+        fetch(SCRIPT_URL + "?action=getStaffAttendance" + AMP + "month=ALL" + AMP + "t=" + Date.now(), { redirect: "follow" }).then(function (r) { return r.json(); }),
+        fetch(SCRIPT_URL + "?action=getPayrollRequests" + AMP + "month=ALL" + AMP + "t=" + Date.now(), { redirect: "follow" }).then(function (r) { return r.json(); }).catch(function () { return { ok: false, requests: [] }; })
+      ])
+      .then(function (res) {
+        if (showOverlay) setPayLoading(true, "Calculating Holidays, CL (6/FY) & Net Pay...", 75);
+        var staff = (res[0] && res[0].ok) ? (res[0].staff || []) : [];
+        var payData = res[1] || {};
+        var savedPay = payData.savedPayroll || payData.payroll || [];
+        var attRows = (res[2] && res[2].ok) ? (res[2].attendance || []) : [];
+        var reqs = (res[3] && res[3].ok) ? (res[3].requests || []) : [];
+
+        var bundle = { ts: Date.now(), staff: staff, savedPay: savedPay, attRows: attRows, reqs: reqs };
+        writeSessionCache(bundle);
+        applyBundleToUI(bundle);
+
+        if (showOverlay) {
+          setPayLoading(true, "Payroll ready!", 100);
+          setTimeout(function () { setPayLoading(false); }, 180);
+        }
+      })
+      .catch(function (err) {
+        if (showOverlay) setPayLoading(false);
+        showToast("" + err.message);
+      });
+    }
+
+    function getSlipAccess(empId, ym) {
+      if (isAdminEditor || isViewAll) return { canView: true, canDownload: isAdminEditor, status: "APPROVED" };
+      var rec = requestsMap[up(empId) + "|" + normMonth(ym)];
+      if (!rec) return { canView: false, canDownload: false, status: "NONE" };
+      return { canView: rec.status === "APPROVED", canDownload: rec.status === "APPROVED" && !!rec.downloadAllowed, status: rec.status };
+    }
+
+    function renderSelfFyTable(emp) {
+      document.getElementById("selfFyEmpTag").innerText = emp.EmpID + " • " + emp.FullName;
+      var tb = document.getElementById("selfFyTbody");
+      tb.innerHTML = FY_MONTHS.map(function (mKey) {
+        var r = fyRowsByMonth[mKey] || { MonthKey: mKey, EmpID: emp.EmpID, FullName: emp.FullName, Wing: emp.Wing, Designation: emp.Designation, MonthlySalary: 0, LOPDeduction: 0, Bonus: 0, AdvanceDed: 0, NetPay: 0, MonthDays: 30, Present: 0, HolidayDays: 0, HalfDay: 0, CLTaken: 0, AllowedCL: 6, CLRemainingFY: 6, LOPDays: 0, AccountNo: emp.AccountNo || "-", IFSCCode: emp.IFSCCode || "-" };
+        var acc = getSlipAccess(emp.EmpID, mKey);
+        var badgeCls = acc.status === "APPROVED" ? "b-approved" : (acc.status === "PENDING" ? "b-pending" : (acc.status === "REJECTED" ? "b-rejected" : "b-none"));
+        var badgeTxt = acc.status === "NONE" ? "LOCKED" : (acc.status + (acc.canDownload ? " + DL" : " VIEW"));
+        var actionHtml = acc.canView
+          ? '<button class="btn btn-blue btn-sm" onclick="openSlipObject(\'' + mKey + '\')">View Slip</button>'
+          : (acc.status === "PENDING"
+              ? '<span class="badge b-pending">REQUESTED</span>'
+              : '<button class="btn btn-gold btn-sm" onclick="requestPayslipForMonth(\'' + mKey + '\')">Request</button>');
+        return '<tr>' +
+          '<td><b>' + formatMonthTitle(mKey) + '</b> <span style="color:var(--muted);font-size:13px;">(' + mKey + ')</span></td>' +
+          '<td class="num">' + fmtINR(r.MonthlySalary) + '</td>' +
+          '<td class="num" style="color:var(--danger);">-' + fmtINR(r.LOPDeduction) + '</td>' +
+          '<td class="num" style="color:var(--emerald-dark);">+' + fmtINR(r.Bonus) + '</td>' +
+          '<td class="num" style="color:var(--danger);">-' + fmtINR(r.AdvanceDed) + '</td>' +
+          '<td class="num net-col">' + fmtINR(r.NetPay) + '</td>' +
+          '<td><span class="badge ' + badgeCls + '">' + badgeTxt + '</span></td>' +
+          '<td>' + actionHtml + '</td>' +
+        '</tr>';
+      }).join("");
+    }
+
+    function requestPayslipForMonth(mKey) {
+      if (!sessionUser || !sessionUser.id) return;
+      var normM = normMonth(mKey);
+      fetch(SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        redirect: "follow",
+        body: JSON.stringify({ action: "requestPayslip", monthKey: normM, empId: sessionUser.id, fullName: sessionUser.name || "" })
+      })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (!res || !res.ok) return showToast("" + ((res && res.error) || "Request failed — check Code.gs deploy"));
+        requestsMap[up(sessionUser.id) + "|" + normM] = { status: "PENDING", downloadAllowed: false };
+        if (payrollRows[0]) renderSelfFyTable(payrollRows[0]);
+        showToast("Request submitted for " + normM + "!");
+      })
+      .catch(function (err) {
+        showToast("Network error: " + err.message);
+      });
+    }
+
+    function renderAdminApprovals(reqs) {
+      if (!isAdminEditor) return;
+      var box = document.getElementById("approvalList");
+      var aSel = document.getElementById("adminFySelect");
+      var filterMode = aSel ? aSel.value : "FY";
+      var allowedMonths = filterMode === "ALL" ? null : FY_MONTHS;
+
+      var list = (reqs || []).filter(function (q) {
+        var st = up(q.Status || "PENDING");
+        var m = normMonth(q.MonthKey);
+        return st === "PENDING" && (!allowedMonths || allowedMonths.indexOf(m) !== -1);
+      });
+      if (!list.length) {
+        box.innerHTML = '<span style="color:var(--muted);">No pending payslip requests for the selected academic year.</span>';
+        return;
+      }
+      box.innerHTML = list.map(function (q) {
+        var id = up(q.EmpID), m = normMonth(q.MonthKey), st = up(q.Status || "PENDING");
+        return '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;background:#f8fafc;border:1px solid var(--border);padding:7px 10px;border-radius:8px;">' +
+          '<div><b>' + id + '</b> • ' + (q.FullName || "") + ' • <b>' + m + '</b> • <span class="badge b-pending">' + st + '</span></div>' +
+          '<div style="display:flex;gap:6px;">' +
+            '<button class="btn btn-green btn-sm" onclick="decideRequest(\'' + id + '\',\'' + m + '\',\'APPROVED\',false)">Approve View</button>' +
+            '<button class="btn btn-gold btn-sm" onclick="decideRequest(\'' + id + '\',\'' + m + '\',\'APPROVED\',true)">Approve + Download</button>' +
+            '<button class="btn btn-white btn-sm" onclick="decideRequest(\'' + id + '\',\'' + m + '\',\'REJECTED\',false)">Reject</button>' +
+          '</div>' +
+        '</div>';
+      }).join("");
+    }
+
+    function decideRequest(empId, ym, status, allowDownload) {
+      var normM = normMonth(ym);
+      fetch(SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        redirect: "follow",
+        body: JSON.stringify({ action: "approvePayslipRequest", empId: empId, monthKey: normM, status: status, downloadAllowed: allowDownload ? "YES" : "NO", approvedBy: (sessionUser && sessionUser.id) || "ADMIN" })
+      })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (!res || !res.ok) return showToast("" + ((res && res.error) || "Approval failed"));
+        requestsMap[up(empId) + "|" + normM] = { status: status, downloadAllowed: !!allowDownload };
+        showToast("Updated " + empId + " (" + normM + ") → " + status);
+        clearSessionCache();
+        loadPayrollSync(true);
+      })
+      .catch(function (err) {
+        showToast("Network error: " + err.message);
+      });
+    }
+
+    function recalculateAllFromAttendance() {
+      if (!isAdminEditor) return;
+      var ym = normMonth(document.getElementById("payMonth").value);
+      var monthAtt = freshAttByMonthEmp[ym] || {};
+      payrollRows.forEach(function (r) {
+        var ac = monthAtt[up(r.EmpID)] || { P: 0, HD: 0, CL: 0, HOL: 0 };
+        r.Present = ac.P;
+        r.HalfDay = ac.HD;
+        r.HolidayDays = ac.HOL;
+        r.CLTaken = ac.CL;
+        r._manualLop = false;
+        computeRow(r);
+      });
+      renderPayrollTable();
+      showToast("Recalculated from fresh attendance + Holidays (H/PH/SS) + CL (6/FY)");
+    }
+
+    function onFieldChange(idx, key, val) {
+      if (!isAdminEditor) return;
+      payrollRows[idx][key] = num(val);
+      if (key === "LOPDays") payrollRows[idx]._manualLop = true;
+      computeRow(payrollRows[idx]);
+      renderPayrollTable();
+    }
+
+    function getFilteredRows() {
+      var wing = up(document.getElementById("payWing").value);
+      var q = up(document.getElementById("paySearch").value);
+      return payrollRows.map(function (r, idx) { return { r: r, idx: idx }; }).filter(function (item) {
+        var r = item.r;
+        if (wing && wing !== "ALL" && up(r.Wing) !== wing) return false;
+        if (q && (up(r.EmpID).indexOf(q) === -1 && up(r.FullName).indexOf(q) === -1)) return false;
+        return true;
+      });
+    }
+
+    function renderPayrollTable() {
+      var list = getFilteredRows();
+      var gross = 0, lop = 0, adv = 0, net = 0;
+      list.forEach(function (item) {
+        gross += num(item.r.MonthlySalary);
+        lop += num(item.r.LOPDeduction);
+        adv += num(item.r.AdvanceDed);
+        net += num(item.r.NetPay);
+      });
+      document.getElementById("kStaff").innerText = list.length;
+      document.getElementById("kGross").innerText = fmtINR(gross);
+      document.getElementById("kLop").innerText = fmtINR(lop);
+      document.getElementById("kAdv").innerText = fmtINR(adv);
+      document.getElementById("kNet").innerText = fmtINR(net);
+
+      var tb = document.getElementById("payrollTbody");
+      if (!list.length) { tb.innerHTML = '<tr><td colspan="15" style="text-align:center;padding:24px;">No payroll records found.</td></tr>'; return; }
+
+      var dis = isAdminEditor ? "" : " disabled";
+      var ym = normMonth(document.getElementById("payMonth").value) || "2026-12";
+      tb.innerHTML = list.map(function (item) {
+        var r = item.r, i = item.idx;
+        var acc = getSlipAccess(r.EmpID, ym);
+        var slipCell = acc.canView
+          ? '<button class="btn btn-white btn-sm" onclick="openSlip(' + i + ')">Slip</button>'
+          : '<span class="badge b-pending">LOCKED</span>';
+        return '<tr>' +
+          '<td style="color:var(--blue);">' + r.EmpID + '</td>' +
+          '<td>' + r.FullName + '</td>' +
+          '<td>' + r.Wing + ' <span style="color:var(--muted);font-size:13px;">(' + r.Designation + ')</span></td>' +
+          '<td class="num"><input class="inp num-inp" type="number" value="' + r.MonthlySalary + '"' + dis + ' onchange="onFieldChange(' + i + ',\'MonthlySalary\',this.value)"></td>' +
+          '<td class="num">' + r.MonthDays + '</td>' +
+          '<td class="num">' + r.Present + '</td>' +
+          '<td class="num">' + (r.HolidayDays || 0) + '</td>' +
+          '<td class="num">' + r.HalfDay + '</td>' +
+          '<td class="num">' + r.CLTaken + '</td>' +
+          '<td class="num"><input class="inp num-inp" style="width:66px;" type="number" step="0.5" value="' + r.LOPDays + '"' + dis + ' onchange="onFieldChange(' + i + ',\'LOPDays\',this.value)"></td>' +
+          '<td class="num" style="color:var(--danger);">' + fmtINR(r.LOPDeduction) + '</td>' +
+          '<td class="num"><input class="inp num-inp" type="number" value="' + r.Bonus + '"' + dis + ' onchange="onFieldChange(' + i + ',\'Bonus\',this.value)"></td>' +
+          '<td class="num"><input class="inp num-inp" type="number" value="' + r.AdvanceDed + '"' + dis + ' onchange="onFieldChange(' + i + ',\'AdvanceDed\',this.value)"></td>' +
+          '<td class="num net-col">' + fmtINR(r.NetPay) + '</td>' +
+          '<td>' + slipCell + '</td>' +
+        '</tr>';
+      }).join("");
+    }
+
+    function openSlipObject(mKey) {
+      var r = fyRowsByMonth[mKey];
+      if (!r) return showToast("No payroll record for " + mKey);
+      renderSlipModal(r);
+    }
+
+    function openSlip(idx) {
+      var r = payrollRows[idx];
+      if (!r) return;
+      renderSlipModal(r);
+    }
+
+    function renderSlipModal(r) {
+      var acc = getSlipAccess(r.EmpID, r.MonthKey);
+      if (!acc.canView) return showToast("Request Admin approval first.");
+      activeSlipIdx = 1;
+
+      var today = new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+      var monthLabel = formatMonthTitle(r.MonthKey);
+      document.getElementById("slipMonthBanner").innerText = "PAYSLIP FOR THE MONTH OF " + monthLabel;
+      document.getElementById("slipIssueTag").innerText = "ISSUE DATE: " + today.toUpperCase();
+
+      var wmText = r.EmpID + " • " + today;
+      document.getElementById("slipWatermark").innerHTML = Array(6).fill("<span>" + wmText + "</span>").join("");
+
+      var printBtn = document.getElementById("printSlipBtn");
+      printBtn.style.display = acc.canDownload ? "inline-flex" : "none";
+      document.body.classList.toggle("block-print", !acc.canDownload);
+
+      var totalEarnings = num(r.MonthlySalary) + num(r.Bonus);
+      var totalDeductions = num(r.LOPDeduction) + num(r.AdvanceDed);
+
+      document.getElementById("slipBody").innerHTML =
+        '<div class="slip-emp-bar">' +
+          '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
+            '<span class="emp-id-chip">ID: ' + r.EmpID + '</span>' +
+            '<span class="emp-name-chip">' + r.FullName + '</span>' +
+          '</div>' +
+          '<span style="font-family:\Outfit\',sans-serif;font-size:13.5px;font-weight:600;color:var(--blue-deep);">' + r.Wing + ' • ' + r.Designation + '</span>' +
+        '</div>' +
+        '<div class="slip-meta">' +
+          '<div>' +
+            '<div><b>Bank Account:</b> ' + r.AccountNo + '</div>' +
+            '<div><b>IFSC Code:</b> ' + r.IFSCCode + '</div>' +
+            '<div><b>CL Quota (FY):</b> ' + r.AllowedCL + ' day(s) | Remaining: ' + (r.CLRemainingFY != null ? r.CLRemainingFY : r.AllowedCL) + '</div>' +
+          '</div>' +
+          '<div style="text-align:right;">' +
+            '<div><b>Payroll Period:</b> ' + monthLabel + ' (' + r.MonthKey + ')</div>' +
+            '<div><b>Month Days:</b> ' + r.MonthDays + '</div>' +
+            '<div><b>Attendance:</b> P ' + r.Present + ' | Hol ' + (r.HolidayDays || 0) + ' | HD ' + r.HalfDay + ' | CL ' + r.CLTaken + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="slip-ledger">' +
+          '<div class="slip-col">' +
+            '<div class="slip-col-head"><span>Earnings</span><span>Amount</span></div>' +
+            '<div class="slip-line"><span>Monthly Gross Salary</span><span>' + fmtINR(r.MonthlySalary) + '</span></div>' +
+            '<div class="slip-line"><span>Bonus / Allowance</span><span style="color:var(--emerald-dark);">+' + fmtINR(r.Bonus) + '</span></div>' +
+            '<div class="slip-line" style="background:#f8fafc;"><b>Total Earnings</b><b>' + fmtINR(totalEarnings) + '</b></div>' +
+          '</div>' +
+          '<div class="slip-col">' +
+            '<div class="slip-col-head"><span>Deductions</span><span>Amount</span></div>' +
+            '<div class="slip-line"><span>LOP Deduction (' + r.LOPDays + ' days)</span><span style="color:var(--danger);">-' + fmtINR(r.LOPDeduction) + '</span></div>' +
+            '<div class="slip-line"><span>Advance Deduction</span><span style="color:var(--danger);">-' + fmtINR(r.AdvanceDed) + '</span></div>' +
+            '<div class="slip-line" style="background:#f8fafc;"><b>Total Deductions</b><b style="color:var(--danger);">-' + fmtINR(totalDeductions) + '</b></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="slip-net-box">' +
+          '<span>NET PAYABLE</span>' +
+          '<span>' + fmtINR(r.NetPay) + '</span>' +
+        '</div>' +
+        '<div class="slip-sign">' +
+          '<div class="slip-sign-box">' +
+            '<span>Received by (Employee):</span>' +
+            '<div class="slip-sign-img-wrap"><img src="' + SIGN_RECEIVED_PNG + '" alt="Received Signature" onerror="this.style.display=\'none\';"></div>' +
+            '<div class="slip-sign-line"><span>Signature</span><span>Date: ' + today + '</span></div>' +
+          '</div>' +
+          '<div class="slip-sign-box">' +
+            '<span>Authorized by (Principal / Admin):</span>' +
+            '<div class="slip-sign-img-wrap"><img src="' + SIGN_AUTHORIZED_PNG + '" alt="Authorized Signature" onerror="this.style.display=\'none\';"></div>' +
+            '<div class="slip-sign-line"><span>Signature</span><span>Date: ' + today + '</span></div>' +
+          '</div>' +
+        '</div>';
+      document.getElementById("slipOverlay").style.display = "flex";
+    }
+
+    function closeSlip() {
+      activeSlipIdx = -1;
+      document.getElementById("slipCard").classList.remove("privacy-blur");
+      document.getElementById("slipOverlay").style.display = "none";
+    }
+
+    document.addEventListener("visibilitychange", function () {
+      if (activeSlipIdx >= 0) document.getElementById("slipCard").classList.toggle("privacy-blur", document.hidden);
+    });
+    window.addEventListener("blur", function () {
+      if (activeSlipIdx >= 0) document.getElementById("slipCard").classList.add("privacy-blur");
+    });
+    window.addEventListener("focus", function () {
+      if (activeSlipIdx >= 0) document.getElementById("slipCard").classList.remove("privacy-blur");
+    });
+    window.addEventListener("keydown", function (e) {
+      if ((e.ctrlKey || e.metaKey) && String(e.key).toLowerCase() === "p" && document.body.classList.contains("block-print")) {
+        e.preventDefault();
+        showToast("Download/Print requires Admin approval.");
+      }
+    });
+
+    function saveMonthlyPayroll() {
+      if (!isAdminEditor) return;
+      var ym = normMonth(document.getElementById("payMonth").value);
+      var btn = document.getElementById("savePayBtn");
+      btn.disabled = true; btn.innerText = "Saving...";
+      fetch(SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        redirect: "follow",
+        body: JSON.stringify({ action: "saveMonthlyPayroll", monthKey: ym, rows: payrollRows, savedBy: (sessionUser && sessionUser.id) || "ADMIN" })
+      })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (res && res.ok) {
+          clearSessionCache();
+          showToast("Saved " + ym + " payroll!");
+        } else {
+          showToast("Save failed");
+        }
+      })
+      .finally(function () { btn.disabled = false; btn.innerText = "Save Payroll"; });
+    }
+
+    function exportPayrollExcel() {
+      if (!isAdminEditor) return;
+      var ym = normMonth(document.getElementById("payMonth").value) || "PAYROLL";
+      var ws = XLSX.utils.json_to_sheet(payrollRows);
+      var wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Payroll");
+      XLSX.writeFile(wb, "Globe_Staff_Payroll_" + ym + ".xlsx");
+    }
+
+    function exportBankSheetExcel() {
+      if (!isAdminEditor) return;
+      var ym = normMonth(document.getElementById("payMonth").value) || "PAYROLL";
+      var bank = payrollRows.map(function (r, i) {
+        return { "S.No": i + 1, "Emp ID": r.EmpID, "Beneficiary Name": r.FullName, "Account No": r.AccountNo, "IFSC Code": r.IFSCCode, "Net Pay": r.NetPay };
+      });
+      var ws = XLSX.utils.json_to_sheet(bank);
+      var wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Bank_Transfer");
+      XLSX.writeFile(wb, "Globe_Bank_Sheet_" + ym + ".xlsx");
+    }
+
+    window.onload = function () {
+      if (window.parent && window.parent !== window) {
+        var tb = document.querySelector(".topbar, .sticky-header");
+        
+      }
+      initRole(); initMonth(); initFyDropdown(); loadPayrollSync(true);
+    };
+  </script>
+</body>
+</html>

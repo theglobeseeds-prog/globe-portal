@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="globe_secure.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Globe School & Junior College - Staff Attendance</title>
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --blue: #1f5f8b; --blue-mid: #1f5f8b; --blue-deep: #12304a; --blue-soft: #e3edf4;
+      --emerald: #2f8a63; --emerald-dark: #22704f; --emerald-soft: #e0f1e8;
+      --gold: #e3b45c; --gold-light: #e3b45c; --surface: #edf1f5;
+      --text: #142636; --muted: #526270; --border: #d5dde4;
+      --danger: #b3372f; --danger-bg: #fbeceb; --success: #22704f; --success-bg: #e0f1e8;
+      --amber: #7f5207; --amber-bg: #fbf1dc;
+    }
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: Outfit, 'Segoe UI', sans-serif; background: var(--surface); color: var(--text); min-height: 100vh; }
+
+    .topbar { background: linear-gradient(135deg, var(--blue) 0%, var(--blue-mid) 55%, var(--blue-deep) 100%); color: #fff; padding: 10px 16px; border-bottom: 3px solid var(--gold); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .brand h1 { font-family: Outfit, sans-serif; font-size: 15px; font-weight: 600; }
+    .brand span { font-size: 13px; color: var(--gold); font-weight: 500; letter-spacing: 0.6px; text-transform: uppercase; display: block; }
+    .top-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+
+    .btn { font-family: Outfit, sans-serif; font-size: 13px; font-weight: 500; letter-spacing: 0.35px; text-transform: uppercase; padding: 7px 11px; border-radius: 7px; border: 1.5px solid transparent; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; text-decoration: none; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-white { background: #fff; color: var(--blue-deep); border-color: var(--border); }
+    .btn-gold { background: var(--gold); color: var(--blue-deep); border-color: var(--gold-light); }
+    .btn-blue { background: var(--blue); color: #fff; }
+    .btn-green { background: var(--emerald-dark); color: #fff; }
+    .btn-glass { background: rgba(255,255,255,0.14); color: #fff; border-color: rgba(227,180,92,0.45); }
+    .btn-sm { padding: 4px 8px; font-size: 13px; border-radius: 5px; }
+
+    .workspace { padding: 10px 12px 22px; display: flex; flex-direction: column; gap: 9px; }
+    .tabs-bar { display: flex; gap: 6px; flex-wrap: wrap; background: #fff; padding: 6px; border-radius: 10px; border: 1.5px solid var(--border); }
+    .tab-btn { font-family: Outfit, sans-serif; font-size: 13.5px; font-weight: 500; text-transform: uppercase; padding: 8px 14px; border-radius: 7px; border: none; background: transparent; color: var(--blue-deep); cursor: pointer; }
+    .tab-btn.active { background: var(--blue); color: #fff; }
+
+    .role-lock-banner {
+      display: none; background: #fbf1dc; border: 1.5px solid #d9a13c; color: #7f5207;
+      padding: 8px 12px; border-radius: 8px; font-size: 13.5px; font-weight: 500;
+    }
+    .read-only-hide { display: none !important; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+    .kpi-card { background: #fff; border: 1.5px solid var(--border); border-top: 3px solid var(--blue); border-radius: 9px; padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .kpi-title { font-family: Outfit, sans-serif; font-size: 12px; font-weight: 500; color: var(--muted); text-transform: uppercase; }
+    .kpi-val { font-family: Outfit, sans-serif; font-size: 18px; font-weight: 600; color: var(--blue); }
+
+    .emp-summary-card { background: #fff; border: 1.5px solid var(--blue); border-left: 5px solid var(--emerald); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+    .emp-sum-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    .emp-sum-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .sum-box { background: var(--blue-soft); border: 1px solid #c3d5e2; border-radius: 8px; padding: 8px 10px; }
+    .sum-box.overall { background: var(--emerald-soft); border-color: #a9d3bf; }
+    .sum-box-title { font-family: Outfit, sans-serif; font-size: 13px; font-weight: 600; color: var(--blue-deep); text-transform: uppercase; margin-bottom: 6px; display: flex; justify-content: space-between; }
+    .sum-pills { display: flex; flex-wrap: wrap; gap: 5px; font-size: 13px; font-weight: 500; }
+    .sum-pill { background: #fff; border: 1px solid var(--border); border-radius: 6px; padding: 3px 7px; }
+
+    .filter-bar { background: #fff; border: 1.5px solid var(--border); border-radius: 9px; padding: 8px 10px; display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+    .sel, .inp { padding: 6px 9px; border: 1.5px solid var(--border); border-radius: 7px; font-family: Outfit, sans-serif; font-size: 14px; font-weight: 700; background: #fff; color: var(--text); outline: none; }
+    .legend-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; font-weight: 500; }
+    .leg-item { padding: 3px 8px; border-radius: 6px; }
+
+    .table-wrap { background: #fff; border: 1.5px solid var(--blue); border-radius: 10px; overflow: auto; max-height: calc(100vh - 320px); min-height: 300px; }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 960px; font-size: 14px; }
+    thead th { position: sticky; top: 0; z-index: 10; background: var(--blue); color: #fff; font-family: Outfit, sans-serif; font-size: 12px; font-weight: 500; text-transform: uppercase; padding: 8px 6px; border-bottom: 2.5px solid var(--gold); text-align: left; white-space: nowrap; }
+    tbody td { padding: 6px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; font-weight: 700; }
+    tbody tr:nth-child(even) td { background: #fff; }
+    tbody tr.selected-row td { background: #e3edf4; }
+
+    .cal-cell { text-align: center !important; min-width: 38px; cursor: pointer; font-family: Outfit, sans-serif; font-size: 12px; font-weight: 600; border-right: 1px solid #e2e8f0; user-select: none; }
+    .cal-cell.drag-sel { outline: 2px solid var(--blue-deep); outline-offset: -2px; box-shadow: inset 0 0 0 999px rgba(31,95,139, 0.24); }
+    .c-P  { background: #e0f1e8 !important; color: #22704f !important; }
+    .c-A  { background: #fbeceb !important; color: #b3372f !important; }
+    .c-H  { background: #fbf1dc !important; color: #7f5207 !important; }
+    .c-PH { background: #f0d9a4 !important; color: #7f5207 !important; }
+    .c-SS { background: #e3edf4 !important; color: #3730a3 !important; }
+    .c-CL { background: #e3edf4 !important; color: #1f5f8b !important; }
+    .c-S  { background: #fce7f3 !important; color: #be185d !important; }
+    .c-EL { background: #ede9fe !important; color: #1f5f8b !important; }
+    .c-PL { background: #ccfbf1 !important; color: #1f5f8b !important; }
+    .c-HD { background: #ffedd5 !important; color: #c2410c !important; }
+    .c-N  { background: #f8fafc !important; color: #94a3b8 !important; }
+
+    .picker-pop { display: none; position: fixed; z-index: 1200; background: #fff; border: 2px solid var(--blue); border-top: 4px solid var(--gold); border-radius: 10px; padding: 10px; width: 280px; box-shadow: 0 12px 30px rgba(18,48,74, 0.25); }
+    .picker-title { font-family: Outfit, sans-serif; font-size: 13px; font-weight: 600; color: var(--blue-deep); margin-bottom: 8px; display: flex; justify-content: space-between; }
+    .picker-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 8px; }
+    .picker-opt { padding: 7px 4px; border-radius: 6px; border: 1.5px solid var(--border); font-family: Outfit, sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; text-align: center; }
+    .picker-actions { display: flex; gap: 5px; }
+
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 12px; font-family: Outfit, sans-serif; font-size: 12px; font-weight: 500; text-transform: uppercase; }
+    .b-ok { background: var(--success-bg); color: var(--success); border: 1px solid #a9d3bf; }
+
+    /* SELF-ONLY MINI CALENDAR GRID */
+    .mini-cal-wrap {
+      display: none;
+      background: #fff;
+      border: 1.5px solid var(--blue);
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 8px;
+    }
+    .mini-cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .mini-dow {
+      text-align: center;
+      font-family: Outfit, sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--blue-deep);
+      background: var(--blue-soft);
+      padding: 6px 2px;
+      border-radius: 6px;
+    }
+    .mini-day {
+      min-height: 54px;
+      border: 1px solid #d5dde4;
+      border-radius: 8px;
+      padding: 5px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      font-family: Outfit, sans-serif;
+      cursor: pointer;
+    }
+    .mini-day .d-num { font-size: 13px; font-weight: 500; color: var(--text); }
+    .mini-day .d-code { font-size: 13.5px; font-weight: 600; padding: 1px 6px; border-radius: 5px; }
+    .mini-day.empty { border: none; background: transparent; cursor: default; }
+
+    #toast { display: none; position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--blue-deep); color: #fff; border: 1.5px solid var(--gold); padding: 10px 20px; border-radius: 26px; font-size: 14.5px; font-weight: 700; z-index: 99999; }
+
+    /* COMPACT CENTER ROUND LOGO LOADER (ALL ROLES) */
+    .att-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 99990;
+      background: rgba(18,48,74, 0.36);
+      backdrop-filter: blur(2px);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .att-ring-card {
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+    }
+    .att-ring-wrap {
+      position: relative;
+      width: 104px;
+      height: 104px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .att-ring-arc {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: conic-gradient(var(--gold) 0deg, var(--emerald) calc(var(--p, 0) * 3.6deg), rgba(255,255,255,0.45) calc(var(--p, 0) * 3.6deg) 360deg);
+      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
+      mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
+      animation: attRingSpin 1.4s linear infinite;
+    }
+    @keyframes attRingSpin { to { transform: rotate(360deg); } }
+    .att-logo-core {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.96);
+      border: 1.5px solid rgba(255,255,255,0.85);
+      box-shadow: 0 8px 24px rgba(18,48,74, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+      z-index: 2;
+    }
+    .att-logo-core img { width: 82%; height: 82%; object-fit: contain; display: block; }
+    .att-logo-fallback { display: none; font-family: Outfit, sans-serif; font-size: 30px; font-weight: 600; color: var(--blue); }
+    .att-ring-pct {
+      font-family: Outfit, sans-serif;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--blue-deep);
+      background: rgba(255,255,255,0.95);
+      border: 1px solid #c3d5e2;
+      padding: 2px 9px;
+      border-radius: 999px;
+      box-shadow: 0 4px 12px rgba(18,48,74, 0.16);
+    }
+    .att-load-txt {
+      font-family: Outfit, sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      color: #ffffff;
+      background: rgba(18,48,74, 0.82);
+      padding: 4px 11px;
+      border-radius: 999px;
+      text-align: center;
+      max-width: 280px;
+    }
+
+    @media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } .emp-sum-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 600px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+  </style>
+  <link rel="stylesheet" href="globe_navy.css">
+  <script src="globe_navy.js"></script>
+
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="brand">
+      <h1>Staff attendance</h1><span class="sub">Daily register, month register and selfie logs</span>
+    </div>
+    <div class="top-actions">
+      <button class="btn btn-white home-btn" onclick="goPortalHome()">← Home</button>
+      <label class="btn btn-glass" id="importExcelLabel" style="cursor:pointer;">
+        Import Excel <input type="file" id="excelImportInput" accept=".xlsx,.xls,.csv" style="display:none;" onchange="importAttendanceExcel(event)">
+      </label>
+      <button class="btn btn-gold" onclick="exportAttendanceExcel()">Attendance Excel</button>
+      <button class="btn btn-glass" onclick="loadStaffAndSync(true)">Refresh</button>
+    </div>
+  </div>
+
+  <div class="workspace">
+    <div class="tabs-bar">
+      <button class="tab-btn active" id="tabDaily" onclick="switchTab('DAILY')">Daily Attendance</button>
+      <button class="tab-btn" id="tabCalendar" onclick="switchTab('CALENDAR')">Month Register (1–31)</button>
+      <button class="tab-btn" id="tabSelfie" onclick="switchTab('SELFIE')">GPS Selfie Logs</button>
+    </div>
+
+    <div id="roleLockBanner" class="role-lock-banner"></div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card" style="border-top-color:#1f5f8b;"><div class="kpi-title">Total Active</div><div class="kpi-val" id="kTotal">0</div></div>
+      <div class="kpi-card" style="border-top-color:#2f8a63;"><div class="kpi-title">Present (P)</div><div class="kpi-val" id="kPresent" style="color:#22704f;">0</div></div>
+      <div class="kpi-card" style="border-top-color:#b3372f;"><div class="kpi-title">Absent (A)</div><div class="kpi-val" id="kAbsent" style="color:#b3372f;">0</div></div>
+      <div class="kpi-card" style="border-top-color:#d9a13c;"><div class="kpi-title">Holiday (H / PH / SS)</div><div class="kpi-val" id="kHoliday" style="color:#7f5207;">0</div></div>
+      <div class="kpi-card" style="border-top-color:#1f5f8b;"><div class="kpi-title">Leaves (CL/S/EL/PL/HD)</div><div class="kpi-val" id="kLeave" style="color:#1f5f8b;">0</div></div>
+    </div>
+
+    <div class="emp-summary-card">
+      <div class="emp-sum-top">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <label style="font-size:13.5px;font-weight:600;color:var(--blue-deep);">EMPLOYEE:</label>
+          <select id="selEmpSummary" class="sel" style="min-width:260px;" onchange="onEmployeeSelectChange()">
+            <option value="">-- Select Employee --</option>
+          </select>
+          <label style="display:inline-flex;align-items:center;gap:5px;font-size:13.5px;font-weight:500;color:var(--blue-deep);cursor:pointer;">
+            <input type="checkbox" id="onlySelectedChk" onchange="renderAllViews()"> Show Only Selected Employee
+          </label>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span id="selEmpMeta" style="font-size:13.5px;font-weight:500;color:var(--muted);">Select employee above</span>
+          <button class="btn btn-gold btn-sm" onclick="downloadEmployeeReportCardPNG()">Report Card PNG</button>
+          <button class="btn btn-blue btn-sm" onclick="downloadFYReportCardPNG()">FY 26-27 PNG</button>
+        </div>
+      </div>
+
+      <div class="emp-sum-grid">
+        <div class="sum-box">
+          <div class="sum-box-title">
+            <span>Selected Month (<span id="sumMonthLabel">-</span>)</span>
+            <span id="sumMonthPct" style="color:var(--blue);">0%</span>
+          </div>
+          <div class="sum-pills" id="sumMonthPills"></div>
+        </div>
+        <div class="sum-box overall">
+          <div class="sum-box-title">
+            <span>Overall Summary (All History)</span>
+            <span id="sumAllRecords" style="color:var(--emerald-dark);">0 Days</span>
+          </div>
+          <div class="sum-pills" id="sumAllPills"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="viewDaily">
+      <div class="filter-bar">
+        <label style="font-size:13.5px;font-weight:500;color:var(--blue-deep);">DATE:</label>
+        <input type="date" id="attDate" class="inp" onchange="onDateChange()">
+        <select id="dWing" class="sel" onchange="renderDailyTable()">
+          <option value="ALL">ALL WINGS</option><option value="GLOBE SCHOOL">GLOBE SCHOOL</option>
+          <option value="GLOBE JUNIOR COLLEGE">GLOBE JUNIOR COLLEGE</option><option value="BOTH (SCHOOL & COLLEGE)">BOTH (SCHOOL & COLLEGE)</option>
+          <option value="HOSTEL">HOSTEL</option><option value="TRANSPORT">TRANSPORT</option>
+        </select>
+        <button class="btn btn-white" id="markAllPBtn" onclick="markAllDaily('P')">✓ Mark All P</button>
+        <button class="btn btn-white" id="resetAllBtn" onclick="clearAllDaily()">— Reset All (-)</button>
+        <button class="btn btn-green" style="margin-left:auto;" id="saveAttBtn" onclick="saveDailyAttendance()">Save Daily Attendance</button>
+      </div>
+      <div class="table-wrap" style="margin-top:8px;">
+        <table>
+          <thead><tr><th>Emp ID</th><th>Employee Name</th><th>Wing & Designation</th><th>Status</th><th>Remarks</th></tr></thead>
+          <tbody id="dailyTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="viewCalendar" style="display:none;">
+      <div class="filter-bar">
+        <label style="font-size:13.5px;font-weight:500;color:var(--blue-deep);">MONTH:</label>
+        <input type="month" id="calMonth" class="inp" onchange="applyAutoHolidaysForMonth();renderCalendarTable();renderEmployeeSummary();">
+        <select id="dragCodeSel" class="sel" style="width:94px;" title="Drag Fill Code">
+          <option value="P" selected>Drag: P</option><option value="A">Drag: A</option><option value="H">Drag: H</option>
+          <option value="PH">Drag: PH</option><option value="SS">Drag: SS</option><option value="CL">Drag: CL</option>
+          <option value="S">Drag: S</option><option value="EL">Drag: EL</option><option value="PL">Drag: PL</option><option value="HD">Drag: HD</option>
+        </select>
+        <button class="btn btn-white" id="autoSunBtn" onclick="applyAutoHolidaysForMonth()">Sun=H & 2nd Sat=SS</button>
+        <button class="btn btn-white" id="sheetHolBtn" onclick="applySheetHolidaysToMonth()">Apply Sheet Holidays</button>
+        <button class="btn btn-blue" id="bulkPrevBtn" onclick="bulkFillPastMonth()">Bulk Fill Prev Month</button>
+        <button class="btn btn-green" id="saveCalBtn" onclick="saveMonthRegisterToSheet()">Save Month Register</button>
+        <button class="btn btn-white" id="selfViewToggleBtn" style="display:none;" onclick="toggleSelfCalendarView()">Row View</button>
+        <button class="btn btn-gold" style="margin-left:auto;" onclick="exportCalendarExcel()">Month Excel</button>
+      </div>
+      <div class="filter-bar legend-bar" style="margin-top:6px;">
+        <span class="leg-item c-P">P = Present</span><span class="leg-item c-A">A = Absent</span><span class="leg-item c-H">H = Sunday Holiday</span>
+        <span class="leg-item c-PH">PH = Festival/Sheet Holiday</span><span class="leg-item c-SS">SS = 2nd Saturday</span>
+        <span class="leg-item c-CL">CL = Casual</span><span class="leg-item c-S">S = Sick</span><span class="leg-item c-EL">EL = Earned</span>
+        <span class="leg-item c-PL">PL = Paternity</span><span class="leg-item c-HD">HD = Half Day</span>
+        <span style="margin-left:auto;color:var(--muted);">Hover PH for festival • Drag 2D to fill • Click 1 cell to edit/Undo/Clear (-)</span>
+      </div>
+      <div class="table-wrap" style="margin-top:6px;">
+        <table id="calTable"><thead id="calThead"></thead><tbody id="calTbody"></tbody></table>
+      </div>
+      <div class="mini-cal-wrap" id="selfMiniCalWrap">
+        <div class="mini-cal-grid" id="selfMiniCalGrid"></div>
+      </div>
+    </div>
+
+    <div id="viewSelfie" style="display:none;">
+      <div class="filter-bar">
+        <label style="font-size:13.5px;font-weight:500;color:var(--blue-deep);">DATE:</label>
+        <input type="date" id="logDate" class="inp" onchange="loadSelfieLogs()">
+        <button class="btn btn-blue" onclick="loadSelfieLogs()">Load GPS Selfie Logs</button>
+      </div>
+      <div class="table-wrap" style="margin-top:8px;">
+        <table>
+          <thead><tr><th>Date</th><th>Emp ID</th><th>Name</th><th>Wing</th><th>Punch Type</th><th>Punch Time</th><th>Distance</th><th>Selfie</th></tr></thead>
+          <tbody id="selfieTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="picker-pop" id="cellPicker">
+    <div class="picker-title"><span id="pickerLabel">Date</span><button onclick="closePicker()" style="border:none;background:none;font-weight:600;cursor:pointer;">✖</button></div>
+    <div class="picker-grid">
+      <button class="picker-opt c-P" onclick="pickCode('P')">P</button><button class="picker-opt c-A" onclick="pickCode('A')">A</button>
+      <button class="picker-opt c-H" onclick="pickCode('H')">H</button><button class="picker-opt c-PH" onclick="pickCode('PH')">PH</button>
+      <button class="picker-opt c-SS" onclick="pickCode('SS')">SS</button><button class="picker-opt c-CL" onclick="pickCode('CL')">CL</button>
+      <button class="picker-opt c-S" onclick="pickCode('S')">S</button><button class="picker-opt c-EL" onclick="pickCode('EL')">EL</button>
+      <button class="picker-opt c-PL" onclick="pickCode('PL')">PL</button><button class="picker-opt c-HD" onclick="pickCode('HD')">HD</button>
+    </div>
+    <div class="picker-actions">
+      <button class="btn btn-white btn-sm" style="flex:1;" onclick="undoPickerCell()">↶ Undo</button>
+      <button class="btn btn-white btn-sm" style="flex:1;" onclick="clearPickerCell()">— Clear</button>
+      <button class="btn btn-gold btn-sm" style="flex:1;" onclick="resetPickerToAuto()">↺ Auto</button>
+    </div>
+  </div>
+
+  <div class="att-overlay" id="attLoadingOverlay">
+    <div class="att-ring-card">
+      <div class="att-ring-wrap">
+        <div class="att-ring-arc" id="attRingArc" style="--p:0;"></div>
+        <div class="att-logo-core">
+          <img src="globe_logo.png" alt="The Globe Logo" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+          <div class="att-logo-fallback">G</div>
+        </div>
+      </div>
+      <div class="att-ring-pct" id="attProgPct">0%</div>
+      <div class="att-load-txt">Loading attendance report...</div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx0ita_SccSbDP8W9B6DfAzNG6vuKZBUxCsh4YcYWfKXuXR3NTDecMpvuFnAxXbv1Hc/exec";
+    var AMP = String.fromCharCode(38);
+    var VALID_CODES = ["P", "A", "H", "PH", "SS", "CL", "S", "EL", "PL", "HD"];
+    var ATT_CACHE_KEY = "globe_attendance_cache_v2";
+    var ATT_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes instant cache
+    var cachedAttBundle = null;
+
+    var staffList = [], allAttendance = [], dailyStatus = {}, calMap = {}, undoStack = [];
+    var sheetHolidayMap = {};
+    var sheetHolidayTitleMap = {};
+    var selectedEmpId = "", pickerCtx = null;
+    var isDraggingCal = false, dragMoved = false, dragStart = null, dragEnd = null;
+
+    var sessionUser = null;
+    var userRole = "ADMIN";
+    var isAdminEditor = false;
+    var isViewAllReadOnly = false;
+    var isSelfOnly = false;
+    var isReadOnly = false;
+    var selfMiniMode = true;
+
+    function goPortalHome() {
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: "CLOSE_MODULE" }, "*");
+          if (typeof window.parent.closeModule === "function") {
+            window.parent.closeModule();
+          }
+          return;
+        }
+      } catch (e) {}
+      try {
+        window.top.location.href = "index.html";
+      } catch (e2) {
+        window.location.href = "index.html";
+      }
+    }
+
+    function showToast(msg) { var t = document.getElementById("toast"); t.innerText = msg; t.style.display = "block"; setTimeout(function () { t.style.display = "none"; }, 3200); }
+    function setAttLoading(show, msg, pct) {
+      var el = document.getElementById("attLoadingOverlay");
+      if (!el) return;
+      el.style.display = show ? "flex" : "none";
+      if (msg) {
+        var txt = el.querySelector(".att-load-txt");
+        if (txt) txt.innerText = msg;
+      }
+      if (typeof pct === "number") {
+        var p = Math.max(0, Math.min(100, pct));
+        var arc = document.getElementById("attRingArc");
+        var lbl = document.getElementById("attProgPct");
+        if (arc) arc.style.setProperty("--p", p);
+        if (lbl) lbl.innerText = p + "%";
+      }
+    }
+    function esc(s) { return String(s == null || s === "" ? "-" : s).split(AMP).join(AMP + "amp;").split("<").join(AMP + "lt;").split(">").join(AMP + "gt;").split('"').join(AMP + "quot;"); }
+    function up(s) { return String(s == null ? "" : s).trim().toUpperCase(); }
+
+    function normCode(st) {
+      var u = up(st);
+      if (u === "B") return "A";
+      if (u === "L") return "CL";
+      if (u === "HALF" || u === "HALF DAY") return "HD";
+      return VALID_CODES.indexOf(u) >= 0 ? u : "-";
+    }
+
+    function compactAttendanceRows_(rows) {
+      return (rows || []).map(function (r) {
+        return {
+          EmpID: r.EmpID,
+          Date: String(r.Date || "").slice(0, 10),
+          MonthKey: String(r.MonthKey || r.Date || "").slice(0, 7),
+          Status: r.Status
+        };
+      });
+    }
+
+    function readAttCache() {
+      if (cachedAttBundle && (Date.now() - cachedAttBundle.ts < ATT_CACHE_TTL_MS)) return cachedAttBundle;
+      var storages = [sessionStorage, localStorage];
+      for (var i = 0; i < storages.length; i++) {
+        try {
+          var raw = storages[i].getItem(ATT_CACHE_KEY);
+          if (!raw) continue;
+          var parsed = JSON.parse(raw);
+          if (parsed && (Date.now() - parsed.ts < ATT_CACHE_TTL_MS)) {
+            cachedAttBundle = parsed;
+            return parsed;
+          }
+        } catch (e) {}
+      }
+      return null;
+    }
+
+    function writeAttCache(bundle) {
+      var slimBundle = {
+        ts: bundle.ts,
+        staff: bundle.staff || [],
+        holidays: bundle.holidays || [],
+        attendance: compactAttendanceRows_(bundle.attendance || []),
+        logs: bundle.logs || []
+      };
+      cachedAttBundle = slimBundle;
+      var payload = JSON.stringify(slimBundle);
+      try { sessionStorage.setItem(ATT_CACHE_KEY, payload); return; } catch (e) {}
+      try { localStorage.setItem(ATT_CACHE_KEY, payload); } catch (e2) {}
+    }
+
+    function clearAttCache() {
+      cachedAttBundle = null;
+      try { sessionStorage.removeItem(ATT_CACHE_KEY); } catch (e) {}
+      try { localStorage.removeItem(ATT_CACHE_KEY); } catch (e2) {}
+    }
+
+    function initRoleFromSession() {
+      try {
+        var raw = sessionStorage.getItem("globeSession");
+        if (raw) sessionUser = JSON.parse(raw);
+      } catch (e) {}
+
+      var r = sessionUser && sessionUser.role ? up(sessionUser.role) : "ADMIN";
+      if (r === "MANAGEMENT" || r === "ADMINISTRATIVE OFFICER") r = "ADMIN";
+      if (r === "ACCOUNTANT") r = "ACCOUNTS";
+      if (r === "HOSTEL WARDEN") r = "WARDEN";
+      if (r === "TRANSPORT INCHARGE") r = "TRANSPORT";
+      if (r === "CLASS TEACHER") r = "TEACHER";
+      userRole = r;
+
+      isAdminEditor = (userRole === "ADMIN");
+      isViewAllReadOnly = (userRole === "PRINCIPAL" || userRole === "ACCOUNTS");
+      isSelfOnly = (!isAdminEditor && !isViewAllReadOnly);
+      isReadOnly = !isAdminEditor;
+
+      var banner = document.getElementById("roleLockBanner");
+      if (isSelfOnly && sessionUser && sessionUser.id) {
+        banner.style.display = "block";
+        banner.innerText = "Self-Service Mode (" + userRole + "): Showing only your own attendance, selfie logs & PNG report cards (" + sessionUser.id + ").";
+        document.getElementById("tabDaily").style.display = "none";
+        ["importExcelLabel", "dragCodeSel", "autoSunBtn", "sheetHolBtn", "bulkPrevBtn", "saveCalBtn", "saveAttBtn", "markAllPBtn", "resetAllBtn"].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) el.classList.add("read-only-hide");
+        });
+        var tBtn = document.getElementById("selfViewToggleBtn");
+        if (tBtn) tBtn.style.display = "inline-flex";
+        switchTab("CALENDAR");
+      } else if (isViewAllReadOnly) {
+        banner.style.display = "block";
+        banner.innerText = "View-Only Mode (" + userRole + "): Full staff visibility, Excel & PNG reports enabled. Only ADMIN can edit/save.";
+        ["importExcelLabel", "dragCodeSel", "autoSunBtn", "sheetHolBtn", "bulkPrevBtn", "saveCalBtn", "saveAttBtn", "markAllPBtn", "resetAllBtn"].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) el.classList.add("read-only-hide");
+        });
+      } else {
+        banner.style.display = "none";
+      }
+    }
+
+    function expandHolidaysToMap(holidays) {
+      sheetHolidayMap = {};
+      sheetHolidayTitleMap = {};
+      (holidays || []).forEach(function (h) {
+        var start = String(h.HolidayDate || "").slice(0, 10);
+        var end = String(h.EndDate || h.HolidayDate || "").slice(0, 10);
+        var code = normCode(h.Code || "PH");
+        if (code === "-") code = "PH";
+        var title = String(h.Title || h.HolidayName || h.Name || code).trim();
+        if (!start) return;
+
+        var cur = new Date(start + "T00:00:00");
+        var last = new Date((end || start) + "T00:00:00");
+        if (isNaN(cur.getTime()) || isNaN(last.getTime())) return;
+
+        while (cur <= last) {
+          var ds = cur.getFullYear() + "-" +
+            ("0" + (cur.getMonth() + 1)).slice(-2) + "-" +
+            ("0" + cur.getDate()).slice(-2);
+          sheetHolidayMap[ds] = code;
+          sheetHolidayTitleMap[ds] = title;
+          cur.setDate(cur.getDate() + 1);
+        }
+      });
+      if (!sheetHolidayMap["2026-12-25"]) {
+        sheetHolidayMap["2026-12-25"] = "PH";
+        sheetHolidayTitleMap["2026-12-25"] = "Christmas";
+      }
+    }
+
+    function loadHolidaysFromSheet() {
+      return fetch(SCRIPT_URL + "?action=getHolidays" + AMP + "t=" + Date.now(), { redirect: "follow" })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          if (res && res.ok) return res.holidays || [];
+          return [];
+        })
+        .catch(function () { return []; });
+    }
+
+    function autoHolidayCode(dateStr) {
+      if (sheetHolidayMap[dateStr]) return sheetHolidayMap[dateStr];
+      var p = dateStr.split("-"); if (p.length !== 3) return "";
+      var y = Number(p[0]), m = Number(p[1]) - 1, d = Number(p[2]);
+      var dow = new Date(y, m, d).getDay();
+      if (dow === 0) return "H";
+      if (dow === 6 && (Math.floor((d - 1) / 7) + 1) === 2) return "SS";
+      return "";
+    }
+
+    function getHolidayTooltip(ds, code) {
+      if (sheetHolidayTitleMap[ds]) return ds + " • " + code + " (" + sheetHolidayTitleMap[ds] + ")";
+      if (code === "H") return ds + " • Sunday Holiday";
+      if (code === "SS") return ds + " • 2nd Saturday";
+      return ds + " • " + code;
+    }
+
+    function initDates() {
+      var d = new Date(), y = d.getFullYear(), m = ("0" + (d.getMonth() + 1)).slice(-2), day = ("0" + d.getDate()).slice(-2), ym = y + "-" + m;
+      document.getElementById("attDate").value = y + "-" + m + "-" + day;
+      document.getElementById("logDate").value = y + "-" + m + "-" + day;
+      document.getElementById("calMonth").value = ym;
+    }
+
+    function switchTab(tab) {
+      if (isSelfOnly && tab === "DAILY") return;
+      ["DAILY", "CALENDAR", "SELFIE"].forEach(function (t) {
+        var k = t.charAt(0) + t.slice(1).toLowerCase();
+        document.getElementById("tab" + k).classList.toggle("active", t === tab);
+        document.getElementById("view" + k).style.display = t === tab ? "block" : "none";
+      });
+      if (tab === "CALENDAR") renderCalendarTable();
+      if (tab === "SELFIE") loadSelfieLogs();
+    }
+
+    function applyAttBundleToUI(bundle) {
+      expandHolidaysToMap(bundle.holidays || []);
+
+      staffList = (bundle.staff || []).filter(function (s) {
+        return up(s.Status || "ACTIVE") !== "RESIGNED" && up(s.Status || "ACTIVE") !== "TERMINATED" && up(s.Status) !== "PENDING";
+      });
+      if (isSelfOnly && sessionUser && sessionUser.id) {
+        var myId = up(sessionUser.id);
+        staffList = staffList.filter(function (s) { return up(s.EmpID) === myId; });
+      }
+
+      var sel = document.getElementById("selEmpSummary");
+      sel.innerHTML = '<option value="">-- Select Employee --</option>' + staffList.map(function (s) {
+        return '<option value="' + esc(s.EmpID) + '">' + esc(s.EmpID) + ' - ' + esc(s.FullName) + '</option>';
+      }).join("");
+
+      if (isSelfOnly && sessionUser && sessionUser.id) {
+        selectedEmpId = up(sessionUser.id);
+        sel.value = selectedEmpId;
+        sel.disabled = true;
+        var chk = document.getElementById("onlySelectedChk");
+        chk.checked = true;
+        chk.disabled = true;
+      } else {
+        if (!selectedEmpId && staffList.length) selectedEmpId = staffList[0].EmpID;
+        sel.value = selectedEmpId;
+      }
+
+      allAttendance = (bundle.attendance || []).slice();
+      if (isSelfOnly && sessionUser && sessionUser.id) {
+        var myId2 = up(sessionUser.id);
+        allAttendance = allAttendance.filter(function (a) { return up(a.EmpID) === myId2; });
+      }
+
+      rebuildCalMap();
+      applyDateAttendanceToDaily();
+
+      var logsToMerge = bundle.logs || [];
+      var curDt = document.getElementById("attDate").value;
+      if (isSelfOnly && sessionUser && sessionUser.id) {
+        var myId3 = up(sessionUser.id);
+        logsToMerge = logsToMerge.filter(function (l) { return up(l.EmpID) === myId3; });
+      }
+      logsToMerge.forEach(function (l) {
+        var id = up(l.EmpID);
+        var dt = String(l.Date || "").trim().slice(0, 10);
+        if (!id || !dt || up(l.PunchType) !== "PUNCH IN") return;
+
+        if (!calMap[id]) calMap[id] = {};
+        var curCal = normCode(calMap[id][dt]);
+        if (!curCal || curCal === "-" || curCal === "H" || curCal === "PH" || curCal === "SS") {
+          calMap[id][dt] = "P";
+        }
+
+        if (dt === curDt) {
+          var empObj = staffList.find(function (s) { return up(s.EmpID) === id; });
+          var key = empObj ? empObj.EmpID : id;
+          var curSt = normCode(dailyStatus[key] && dailyStatus[key].status);
+          if (!curSt || curSt === "-" || curSt === "H" || curSt === "PH" || curSt === "SS") {
+            dailyStatus[key] = {
+              status: "P",
+              remarks: "SELF PUNCH IN AT " + String(l.PunchTime || "")
+            };
+          }
+        }
+      });
+
+      renderAllViews();
+    }
+
+    function loadStaffAndSync(forceFresh) {
+      var cached = !forceFresh ? readAttCache() : null;
+      if (cached) {
+        applyAttBundleToUI(cached);
+        // Silent background refresh without blocking spinner
+        fetchFreshAttBundle_(false);
+        return;
+      }
+      fetchFreshAttBundle_(true);
+    }
+
+    function fetchFreshAttBundle_(showOverlay) {
+      if (showOverlay) {
+        document.getElementById("dailyTbody").innerHTML = '<tr><td colspan="5" style="text-align:center;padding:30px;color:var(--blue);font-weight:500;">Loading active staff & attendance...</td></tr>';
+        document.getElementById("calTbody").innerHTML = '<tr><td colspan="35" style="text-align:center;padding:30px;color:var(--blue);font-weight:500;">Loading holidays, month register & selfie punches...</td></tr>';
+        setAttLoading(true, "Fetching staff, holidays & attendance...", 25);
+      }
+
+      var dt = document.getElementById("attDate").value;
+      Promise.all([
+        fetch(SCRIPT_URL + "?action=getStaff" + AMP + "t=" + Date.now(), { redirect: "follow" }).then(function (r) { return r.json(); }),
+        loadHolidaysFromSheet(),
+        fetch(SCRIPT_URL + "?action=getStaffAttendance" + AMP + "month=ALL" + AMP + "t=" + Date.now(), { redirect: "follow" }).then(function (r) { return r.json(); }),
+        fetch(SCRIPT_URL + "?action=getSelfAttendanceLogs" + AMP + "date=" + encodeURIComponent(dt) + AMP + "t=" + Date.now(), { redirect: "follow" }).then(function (r) { return r.json(); })
+      ])
+        .then(function (res) {
+          var resStaff = res[0];
+          if (!resStaff || !resStaff.ok) throw new Error((resStaff && resStaff.error) || "Failed");
+          if (showOverlay) setAttLoading(true, "Building calendar & summary...", 85);
+
+          var bundle = {
+            ts: Date.now(),
+            staff: resStaff.staff || [],
+            holidays: res[1] || [],
+            attendance: (res[2] && res[2].ok) ? (res[2].attendance || []) : [],
+            logs: (res[3] && res[3].ok) ? (res[3].logs || []) : []
+          };
+          writeAttCache(bundle);
+          applyAttBundleToUI(bundle);
+
+          if (showOverlay) {
+            setAttLoading(true, "Attendance report loaded!", 100);
+            setTimeout(function () { setAttLoading(false); }, 180);
+            showToast("Attendance report loaded!");
+          }
+        })
+        .catch(function (err) {
+          if (showOverlay) {
+            var msg = '<tr><td colspan="35" style="text-align:center;color:var(--danger);padding:24px;">' + esc(err.message) + '</td></tr>';
+            document.getElementById("dailyTbody").innerHTML = msg;
+            document.getElementById("calTbody").innerHTML = msg;
+            setAttLoading(false);
+          }
+        });
+    }
+
+    function rebuildCalMap() {
+      calMap = {}; staffList.forEach(function (s) { calMap[up(s.EmpID)] = {}; });
+      allAttendance.forEach(function (r) {
+        var id = up(r.EmpID), dt = String(r.Date || "").trim().slice(0, 10);
+        if (id && dt) { if (!calMap[id]) calMap[id] = {}; calMap[id][dt] = normCode(r.Status); }
+      });
+    }
+
+    function applyAutoHolidaysForMonth() {
+      if (isSelfOnly || isReadOnly) return;
+      var ym = document.getElementById("calMonth").value; if (!ym) return;
+      var p = ym.split("-"), days = new Date(Number(p[0]), Number(p[1]), 0).getDate();
+      staffList.forEach(function (s) {
+        var id = up(s.EmpID); if (!calMap[id]) calMap[id] = {};
+        for (var d = 1; d <= days; d++) { var ds = ym + "-" + ("0" + d).slice(-2), h = autoHolidayCode(ds); if (h && !calMap[id][ds]) calMap[id][ds] = h; }
+      });
+      renderAllViews();
+    }
+
+    function applySheetHolidaysToMonth() {
+      if (isSelfOnly || isReadOnly) return;
+      var ym = document.getElementById("calMonth").value; if (!ym) return showToast("Select month");
+      var p = ym.split("-"), days = new Date(Number(p[0]), Number(p[1]), 0).getDate(), count = 0;
+      for (var d = 1; d <= days; d++) {
+        var ds = ym + "-" + ("0" + d).slice(-2);
+        var code = sheetHolidayMap[ds];
+        if (!code) continue;
+        count++;
+        staffList.forEach(function (s) {
+          var id = up(s.EmpID); if (!calMap[id]) calMap[id] = {};
+          undoStack.push({ empId: id, ds: ds, prev: calMap[id][ds] });
+          calMap[id][ds] = code;
+        });
+      }
+      renderAllViews();
+      showToast(count ? ("Applied Holiday_Master on " + count + " date(s) in " + ym) : ("ℹNo Holiday_Master dates in " + ym));
+    }
+
+    function bulkFillPastMonth() {
+      if (isSelfOnly || isReadOnly) return;
+      var curYm = document.getElementById("calMonth").value; if (!curYm) return showToast("Select month");
+      var p = curYm.split("-"), prevDate = new Date(Number(p[0]), Number(p[1]) - 2, 1);
+      var prevYm = prevDate.getFullYear() + "-" + ("0" + (prevDate.getMonth() + 1)).slice(-2);
+      var days = new Date(prevDate.getFullYear(), prevDate.getMonth() + 1, 0).getDate();
+      document.getElementById("calMonth").value = prevYm;
+      getVisibleStaff(null).forEach(function (s) {
+        var id = up(s.EmpID); if (!calMap[id]) calMap[id] = {};
+        for (var d = 1; d <= days; d++) { var ds = prevYm + "-" + ("0" + d).slice(-2); undoStack.push({ empId: id, ds: ds, prev: calMap[id][ds] }); calMap[id][ds] = autoHolidayCode(ds) || "P"; }
+      });
+      renderAllViews(); showToast("Filled " + prevYm + " (Sheet Holidays, Sun=H, 2nd Sat=SS, others=P)");
+    }
+
+    function clearDragHighlights() { document.querySelectorAll(".cal-cell.drag-sel").forEach(function (el) { el.classList.remove("drag-sel"); }); }
+    function getCellCoords(el) { var td = el.closest("td.cal-cell"); if (!td) return null; return { r: td.parentElement.rowIndex, c: td.cellIndex, empId: td.getAttribute("data-emp"), ds: td.getAttribute("data-ds") }; }
+    function highlightDragRect() {
+      clearDragHighlights(); if (!dragStart || !dragEnd) return;
+      var r1 = Math.min(dragStart.r, dragEnd.r), r2 = Math.max(dragStart.r, dragEnd.r), c1 = Math.min(dragStart.c, dragEnd.c), c2 = Math.max(dragStart.c, dragEnd.c), tbl = document.getElementById("calTable");
+      for (var r = r1; r <= r2; r++) { var row = tbl.rows[r]; if (!row) continue; for (var c = c1; c <= c2; c++) { var cell = row.cells[c]; if (cell && cell.classList.contains("cal-cell")) cell.classList.add("drag-sel"); } }
+    }
+    function onCalCellMouseDown(ev) { if (isSelfOnly || isReadOnly || ev.button !== 0) return; var pt = getCellCoords(ev.currentTarget); if (!pt) return; isDraggingCal = true; dragMoved = false; dragStart = pt; dragEnd = pt; highlightDragRect(); }
+    function onCalCellMouseEnter(ev) { if (!isDraggingCal || !dragStart) return; var pt = getCellCoords(ev.currentTarget); if (!pt) return; dragEnd = pt; if (pt.r !== dragStart.r || pt.c !== dragStart.c) dragMoved = true; highlightDragRect(); }
+
+    document.addEventListener("mouseup", function () {
+      if (!isDraggingCal || !dragStart || !dragEnd) return;
+      isDraggingCal = false;
+      var r1 = Math.min(dragStart.r, dragEnd.r), r2 = Math.max(dragStart.r, dragEnd.r), c1 = Math.min(dragStart.c, dragEnd.c), c2 = Math.max(dragStart.c, dragEnd.c), moved = dragMoved, tbl = document.getElementById("calTable"), targets = [];
+      if (moved) { for (var r = r1; r <= r2; r++) { var row = tbl.rows[r]; if (!row) continue; for (var c = c1; c <= c2; c++) { var cell = row.cells[c]; if (cell && cell.classList.contains("cal-cell")) targets.push({ empId: cell.getAttribute("data-emp"), ds: cell.getAttribute("data-ds") }); } } }
+      dragStart = null; dragEnd = null; clearDragHighlights();
+      if (moved && targets.length > 1) {
+        var code = (document.getElementById("dragCodeSel") && document.getElementById("dragCodeSel").value) || "P";
+        targets.forEach(function (t) { if (!calMap[t.empId]) calMap[t.empId] = {}; undoStack.push({ empId: t.empId, ds: t.ds, prev: calMap[t.empId][t.ds] }); calMap[t.empId][t.ds] = code; });
+        renderAllViews(); showToast("Marked " + targets.length + " cells as " + code);
+      }
+      setTimeout(function () { dragMoved = false; }, 0);
+    });
+
+    function onDateChange() { applyDateAttendanceToDaily(); renderDailyTable(); }
+    function applyDateAttendanceToDaily() {
+      var dt = document.getElementById("attDate").value, def = autoHolidayCode(dt) || "-";
+      staffList.forEach(function (s) { dailyStatus[s.EmpID] = { status: def, remarks: "" }; });
+      allAttendance.forEach(function (r) { if (String(r.Date || "").trim().slice(0, 10) === dt && up(r.EmpID)) dailyStatus[up(r.EmpID)] = { status: normCode(r.Status || def), remarks: r.Remarks || "" }; });
+    }
+    function onEmployeeSelectChange() { if (isSelfOnly) return; selectedEmpId = document.getElementById("selEmpSummary").value; renderAllViews(); }
+    function getVisibleStaff(wingId) { var onlySel = document.getElementById("onlySelectedChk").checked, fw = wingId ? up(document.getElementById(wingId).value) : "ALL"; return staffList.filter(function (s) { return !(onlySel && selectedEmpId && up(s.EmpID) !== up(selectedEmpId)) && !(fw && fw !== "ALL" && up(s.Wing) !== fw); }); }
+
+    function summarizeEmp(empId, ym) {
+      var c = { P: 0, A: 0, H: 0, PH: 0, SS: 0, CL: 0, S: 0, EL: 0, PL: 0, HD: 0, total: 0 }, map = calMap[up(empId)] || {};
+      Object.keys(map).forEach(function (dt) { if (ym && dt.slice(0, 7) !== ym) return; var code = normCode(map[dt]); if (VALID_CODES.indexOf(code) >= 0) { c[code]++; c.total++; } });
+      return c;
+    }
+
+    function renderEmployeeSummary() {
+      var mKey = document.getElementById("calMonth").value || ""; document.getElementById("sumMonthLabel").innerText = mKey || "-";
+      var emp = staffList.find(function (s) { return up(s.EmpID) === up(selectedEmpId); });
+      if (!emp) { document.getElementById("selEmpMeta").innerText = "No employee selected"; return; }
+      document.getElementById("selEmpMeta").innerText = emp.FullName + " • " + emp.Wing + " • " + emp.Designation;
+      var mSum = summarizeEmp(emp.EmpID, mKey), oSum = summarizeEmp(emp.EmpID, "");
+      var worked = mSum.P + (mSum.HD * 0.5), base = worked + mSum.A + mSum.CL + mSum.S + mSum.EL + mSum.PL + (mSum.HD * 0.5);
+      var pct = base > 0 ? ((worked / base) * 100).toFixed(1) + "%" : "0%";
+      document.getElementById("sumMonthPct").innerText = "Attendance: " + pct;
+      document.getElementById("sumMonthPills").innerHTML = '<span class="sum-pill c-P">P:' + mSum.P + '</span><span class="sum-pill c-A">A:' + mSum.A + '</span><span class="sum-pill c-H">H:' + mSum.H + '</span><span class="sum-pill c-PH">PH:' + mSum.PH + '</span><span class="sum-pill c-SS">SS:' + mSum.SS + '</span><span class="sum-pill c-CL">CL:' + mSum.CL + '</span><span class="sum-pill c-S">S:' + mSum.S + '</span><span class="sum-pill c-EL">EL:' + mSum.EL + '</span><span class="sum-pill c-PL">PL:' + mSum.PL + '</span><span class="sum-pill c-HD">HD:' + mSum.HD + '</span>';
+      document.getElementById("sumAllRecords").innerText = oSum.total + " Days Logged";
+      document.getElementById("sumAllPills").innerHTML = '<span class="sum-pill c-P">P:' + oSum.P + '</span><span class="sum-pill c-A">A:' + oSum.A + '</span><span class="sum-pill c-H">H:' + oSum.H + '</span><span class="sum-pill c-PH">PH:' + oSum.PH + '</span><span class="sum-pill c-SS">SS:' + oSum.SS + '</span><span class="sum-pill c-CL">CL:' + oSum.CL + '</span><span class="sum-pill c-S">S:' + oSum.S + '</span><span class="sum-pill c-EL">EL:' + oSum.EL + '</span><span class="sum-pill c-PL">PL:' + oSum.PL + '</span><span class="sum-pill c-HD">HD:' + oSum.HD + '</span>';
+    }
+
+    function updateDailyKpis() {
+      var p = 0, a = 0, h = 0, l = 0;
+      staffList.forEach(function (s) { var st = normCode((dailyStatus[s.EmpID] && dailyStatus[s.EmpID].status) || "-"); if (st === "P") p++; else if (st === "A") a++; else if (st === "H" || st === "PH" || st === "SS") h++; else if (VALID_CODES.indexOf(st) >= 0) l++; });
+      document.getElementById("kTotal").innerText = staffList.length; document.getElementById("kPresent").innerText = p;
+      document.getElementById("kAbsent").innerText = a; document.getElementById("kHoliday").innerText = h; document.getElementById("kLeave").innerText = l;
+    }
+
+    function setDailyStatus(empId, st) {
+      if (isSelfOnly || isReadOnly) return;
+      if (!dailyStatus[empId]) dailyStatus[empId] = { status: st, remarks: "" }; dailyStatus[empId].status = st;
+      var dt = document.getElementById("attDate").value; if (!calMap[up(empId)]) calMap[up(empId)] = {};
+      if (st === "-") delete calMap[up(empId)][dt]; else calMap[up(empId)][dt] = st;
+      selectedEmpId = empId; document.getElementById("selEmpSummary").value = empId; renderAllViews();
+    }
+    function setDailyRemark(empId, val) { if (isSelfOnly || isReadOnly) return; if (!dailyStatus[empId]) dailyStatus[empId] = { status: "-", remarks: "" }; dailyStatus[empId].remarks = val; }
+    function markAllDaily(st) { if (isSelfOnly || isReadOnly) return; getVisibleStaff("dWing").forEach(function (s) { dailyStatus[s.EmpID] = { status: st, remarks: (dailyStatus[s.EmpID] && dailyStatus[s.EmpID].remarks) || "" }; }); renderDailyTable(); }
+    function clearAllDaily() { if (isSelfOnly || isReadOnly) return; getVisibleStaff("dWing").forEach(function (s) { dailyStatus[s.EmpID] = { status: "-", remarks: "" }; }); renderDailyTable(); }
+
+    function renderDailyTable() {
+      var rows = getVisibleStaff("dWing"), tb = document.getElementById("dailyTbody");
+      if (!rows.length) { tb.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px;">No matching staff.</td></tr>'; updateDailyKpis(); return; }
+      var codes = ["-"].concat(VALID_CODES);
+      var dtVal = document.getElementById("attDate").value;
+      var now = new Date();
+      var todayStr = now.getFullYear() + "-" + ("0" + (now.getMonth() + 1)).slice(-2) + "-" + ("0" + now.getDate()).slice(-2);
+      var autoHol = autoHolidayCode(dtVal);
+
+      tb.innerHTML = rows.map(function (s) {
+        var cur = dailyStatus[s.EmpID] || { status: "-", remarks: "" };
+
+        var calCode = (calMap[up(s.EmpID)] && calMap[up(s.EmpID)][dtVal]) || "";
+        if (calCode === "P" && normCode(cur.status) !== "P") {
+          cur = { status: "P", remarks: (cur.remarks && cur.remarks !== "MONTH_REGISTER") ? cur.remarks : "SELF_GPS_SYNC" };
+          dailyStatus[s.EmpID] = cur;
+        }
+
+        if (!autoHol && dtVal && todayStr && dtVal < todayStr && normCode(cur.status) === "-") {
+          cur = { status: "A", remarks: cur.remarks || "AUTO_ABSENT (UNMARKED)" };
+        }
+
+        var st = normCode(cur.status);
+        var opts = codes.map(function (c) { return '<option value="' + c + '"' + (st === c ? ' selected' : '') + '>' + c + '</option>'; }).join("");
+        return '<tr' + (up(s.EmpID) === up(selectedEmpId) ? ' class="selected-row"' : '') + ' onclick="selectedEmpId=\'' + esc(s.EmpID) + '\';document.getElementById(\'selEmpSummary\').value=\'' + esc(s.EmpID) + '\';renderAllViews();" style="cursor:pointer;">' +
+          '<td style="color:var(--blue);font-size:13.5px;">' + esc(s.EmpID) + '</td><td>' + esc(s.FullName) + '</td><td>' + esc(s.Wing) + '<br><span style="font-size:13px;color:var(--muted);">' + esc(s.Designation) + '</span></td>' +
+          '<td onclick="event.stopPropagation();"><select class="sel c-' + (st === "-" ? "N" : st) + '"' + (isReadOnly ? ' disabled' : '') + ' onchange="setDailyStatus(\'' + esc(s.EmpID) + '\', this.value)">' + opts + '</select></td>' +
+          '<td onclick="event.stopPropagation();"><input type="text" class="inp" style="width:100%;max-width:220px;padding:5px 8px;" value="' + esc(cur.remarks === "-" ? "" : cur.remarks) + '"' + (isReadOnly ? ' disabled' : '') + ' oninput="setDailyRemark(\'' + esc(s.EmpID) + '\', this.value)"></td></tr>';
+      }).join("");
+      updateDailyKpis();
+    }
+
+    function toggleSelfCalendarView() {
+      selfMiniMode = !selfMiniMode;
+      var tBtn = document.getElementById("selfViewToggleBtn");
+      if (tBtn) tBtn.innerText = selfMiniMode ? "Row View" : "Mini Grid";
+      renderCalendarTable();
+    }
+
+    function renderSelfMiniCalendar() {
+      var wrap = document.getElementById("selfMiniCalWrap");
+      var grid = document.getElementById("selfMiniCalGrid");
+      var tblWrap = document.querySelector("#viewCalendar .table-wrap");
+      if (!wrap || !grid) return;
+
+      var showMini = isSelfOnly && selfMiniMode;
+      wrap.style.display = showMini ? "block" : "none";
+      if (tblWrap) tblWrap.style.display = showMini ? "none" : "block";
+      if (!showMini) return;
+
+      var ym = document.getElementById("calMonth").value;
+      if (!ym) return;
+      var p = ym.split("-"), y = Number(p[0]), m = Number(p[1]);
+      var firstDow = new Date(y, m - 1, 1).getDay();
+      var days = new Date(y, m, 0).getDate();
+      var empId = up(selectedEmpId || (sessionUser && sessionUser.id) || "");
+      var map = calMap[empId] || {};
+
+      var dows = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+      var html = dows.map(function (d) { return '<div class="mini-dow">' + d + '</div>'; }).join("");
+
+      for (var e = 0; e < firstDow; e++) html += '<div class="mini-day empty"></div>';
+      for (var day = 1; day <= days; day++) {
+        var ds = ym + "-" + ("0" + day).slice(-2);
+        var code = map[ds] || autoHolidayCode(ds) || "-";
+        var cls = VALID_CODES.indexOf(code) >= 0 ? "c-" + code : "c-N";
+        var tip = esc(getHolidayTooltip(ds, code));
+        html += '<div class="mini-day ' + cls + '" title="' + tip + '" onclick="showToast(\'' + tip.replace(/'/g, "") + '\')">' +
+          '<span class="d-num">' + ("0" + day).slice(-2) + '</span>' +
+          '<span class="d-code">' + code + '</span>' +
+        '</div>';
+      }
+      grid.innerHTML = html;
+    }
+
+    function renderCalendarTable() {
+      var ym = document.getElementById("calMonth").value; if (!ym) return;
+      var p = ym.split("-"), y = Number(p[0]), m = Number(p[1]);
+      var days = new Date(y, m, 0).getDate(), rows = getVisibleStaff(null);
+      var DOW = ["S", "M", "T", "W", "T", "F", "S"];
+
+      var th = '<tr><th>Emp ID</th><th>Employee Name</th>';
+      for (var d = 1; d <= days; d++) {
+        var ds = ym + "-" + ("0" + d).slice(-2);
+        var dow = new Date(y, m - 1, d).getDay();
+        var h = autoHolidayCode(ds);
+        var topTag = h ? '<span style="color:#e3b45c;">' + h + '</span>' : '<span style="color:#e2e8f0;">' + DOW[dow] + '</span>';
+        var tip = esc(getHolidayTooltip(ds, h || DOW[dow]));
+        th += '<th title="' + tip + '" style="text-align:center;min-width:38px;">' + ("0" + d).slice(-2) + '<br>' + topTag + '</th>';
+      }
+      th += '<th>P</th><th>A</th><th>H</th><th>PH</th><th>SS</th><th>CL</th><th>HD</th></tr>';
+      document.getElementById("calThead").innerHTML = th;
+
+      document.getElementById("calTbody").innerHTML = rows.map(function (s) {
+        var id = up(s.EmpID), map = calMap[id] || {}, sum = summarizeEmp(id, ym);
+        var cells = '<td style="color:var(--blue);font-size:13.5px;">' + esc(s.EmpID) + '</td><td>' + esc(s.FullName) + '</td>';
+        for (var day = 1; day <= days; day++) {
+          var ds = ym + "-" + ("0" + day).slice(-2);
+          var code = map[ds] || autoHolidayCode(ds) || "-";
+          var cls = VALID_CODES.indexOf(code) >= 0 ? "c-" + code : "c-N";
+          var tip = esc(getHolidayTooltip(ds, code));
+          cells += '<td title="' + tip + '" class="cal-cell ' + cls + '" data-emp="' + esc(id) + '" data-ds="' + ds + '" onmousedown="onCalCellMouseDown(event)" onmouseenter="onCalCellMouseEnter(event)" onclick="if(!dragMoved)openPicker(event,\'' + esc(id) + '\',\'' + ds + '\')">' + code + '</td>';
+        }
+        return '<tr>' + cells + '<td style="color:#22704f;">' + sum.P + '</td><td style="color:#b3372f;">' + sum.A + '</td><td style="color:#7f5207;">' + sum.H + '</td><td style="color:#7f5207;">' + sum.PH + '</td><td style="color:#3730a3;">' + sum.SS + '</td><td style="color:#1f5f8b;">' + sum.CL + '</td><td style="color:#c2410c;">' + sum.HD + '</td></tr>';
+      }).join("");
+
+      renderSelfMiniCalendar();
+    }
+
+    function openPicker(ev, empId, ds) {
+      if (isSelfOnly || isReadOnly) return;
+      ev.stopPropagation(); var prev = (calMap[empId] && calMap[empId][ds]) || autoHolidayCode(ds) || "-";
+      pickerCtx = { empId: empId, ds: ds, prev: prev }; document.getElementById("pickerLabel").innerText = empId + " • " + ds;
+      var pop = document.getElementById("cellPicker"); pop.style.display = "block";
+      pop.style.left = Math.min(window.innerWidth - 296, Math.max(8, ev.clientX - 100)) + "px";
+      pop.style.top = Math.min(window.innerHeight - 210, Math.max(8, ev.clientY + 8)) + "px";
+    }
+    function closePicker() { document.getElementById("cellPicker").style.display = "none"; pickerCtx = null; }
+    function pickCode(code) { if (!pickerCtx) return; var id = pickerCtx.empId, ds = pickerCtx.ds; if (!calMap[id]) calMap[id] = {}; undoStack.push({ empId: id, ds: ds, prev: calMap[id][ds] }); calMap[id][ds] = code; closePicker(); renderAllViews(); }
+    function undoPickerCell() { var last = undoStack.pop() || pickerCtx; if (!last) return closePicker(); if (!calMap[last.empId]) calMap[last.empId] = {}; if (last.prev) calMap[last.empId][last.ds] = last.prev; else delete calMap[last.empId][last.ds]; closePicker(); renderAllViews(); }
+    function clearPickerCell() { if (!pickerCtx) return; var id = pickerCtx.empId, ds = pickerCtx.ds; if (calMap[id]) { undoStack.push({ empId: id, ds: ds, prev: calMap[id][ds] }); delete calMap[id][ds]; } closePicker(); renderAllViews(); showToast("— Cleared " + ds); }
+    function resetPickerToAuto() { if (!pickerCtx) return; var id = pickerCtx.empId, ds = pickerCtx.ds; if (!calMap[id]) calMap[id] = {}; var h = autoHolidayCode(ds); if (h) calMap[id][ds] = h; else delete calMap[id][ds]; closePicker(); renderAllViews(); }
+
+    function saveDailyAttendance() {
+      if (isSelfOnly || isReadOnly) return;
+      var dt = document.getElementById("attDate").value; if (!dt) return showToast("Select date");
+      var btn = document.getElementById("saveAttBtn"); btn.disabled = true; btn.innerText = "Saving...";
+      var records = staffList.map(function (s) { var cur = dailyStatus[s.EmpID] || { status: "-", remarks: "" }; return { empId: s.EmpID, fullName: s.FullName, wing: s.Wing, designation: s.Designation, status: cur.status, remarks: cur.remarks || "" }; });
+      fetch(SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, redirect: "follow", body: JSON.stringify({ action: "saveStaffAttendance", date: dt, records: records, markedBy: (sessionUser && sessionUser.id) || "ADMIN" }) })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          if (res && res.ok) {
+            clearAttCache();
+            showToast("Saved " + dt);
+          } else {
+            showToast("Save failed");
+          }
+        })
+        .finally(function () { btn.disabled = false; btn.innerText = "Save Daily Attendance"; });
+    }
+
+    function saveMonthRegisterToSheet() {
+      if (isSelfOnly || isReadOnly) return;
+      var ym = document.getElementById("calMonth").value;
+      if (!ym) return showToast("Select month");
+
+      var p = ym.split("-");
+      var days = new Date(Number(p[0]), Number(p[1]), 0).getDate();
+      var btn = document.getElementById("saveCalBtn");
+      btn.disabled = true;
+      btn.innerText = "Saving Month...";
+
+      var records = [];
+      for (var d = 1; d <= days; d++) {
+        var ds = ym + "-" + ("0" + d).slice(-2);
+        staffList.forEach(function (s) {
+          var id = up(s.EmpID);
+          var st = (calMap[id] && calMap[id][ds]) || autoHolidayCode(ds) || "-";
+          records.push({
+            date: ds,
+            empId: s.EmpID,
+            fullName: s.FullName,
+            wing: s.Wing,
+            designation: s.Designation,
+            status: st,
+            remarks: "MONTH_REGISTER"
+          });
+        });
+      }
+
+      fetch(SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        redirect: "follow",
+        body: JSON.stringify({
+          action: "saveMonthRegister",
+          monthKey: ym,
+          records: records,
+          markedBy: (sessionUser && sessionUser.id) || "MONTH_REGISTER"
+        })
+      })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (res && res.ok) {
+          clearAttCache();
+          showToast("Saved full " + ym + " (" + (res.count || records.length) + " rows) in 1 shot!");
+          loadStaffAndSync(true);
+        } else {
+          showToast("" + ((res && res.error) || "Bulk save failed"));
+        }
+      })
+      .catch(function (err) {
+        showToast("Network error: " + err.message);
+      })
+      .finally(function () {
+        btn.disabled = false;
+        btn.innerText = "Save Month Register";
+      });
+    }
+
+    function importAttendanceExcel(ev) {
+      if (isSelfOnly || isReadOnly) return;
+      var file = ev.target.files && ev.target.files[0]; if (!file) return; var reader = new FileReader();
+      reader.onload = function (e) {
+        var wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" }), rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" }), ym = document.getElementById("calMonth").value;
+        rows.forEach(function (r) { var id = up(r["Emp ID"] || r["EmpID"] || ""); if (!id) return; if (!calMap[id]) calMap[id] = {}; Object.keys(r).forEach(function (k) { var dn = k.replace(/\D/g, ""); if (/^(0[1-9]|[12][0-9]|3[01])$/.test(dn) && k.length <= 3) { var c = normCode(r[k]); if (VALID_CODES.indexOf(c) >= 0) calMap[id][ym + "-" + dn] = c; } }); });
+        renderAllViews(); showToast("Imported Excel");
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function loadSelfieLogs() {
+      var dt = document.getElementById("logDate").value, tb = document.getElementById("selfieTbody"); tb.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;">Fetching logs...</td></tr>';
+      fetch(SCRIPT_URL + "?action=getSelfAttendanceLogs" + AMP + "date=" + encodeURIComponent(dt) + AMP + "t=" + Date.now(), { redirect: "follow" }).then(function (r) { return r.json(); }).then(function (res) {
+        var logs = (res && res.logs) || [];
+        if (isSelfOnly && sessionUser && sessionUser.id) {
+          var myId = up(sessionUser.id);
+          logs = logs.filter(function (l) { return up(l.EmpID) === myId; });
+        }
+        if (!logs.length) { tb.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;">No logs for ' + esc(dt) + '.</td></tr>'; return; }
+        var staffWingMap = {};
+        staffList.forEach(function (s) { staffWingMap[up(s.EmpID)] = s.Wing; });
+        tb.innerHTML = logs.map(function (l) { return '<tr><td>' + esc(l.Date) + '</td><td>' + esc(l.EmpID) + '</td><td>' + esc(l.FullName) + '</td><td>' + esc(l.Wing || staffWingMap[up(l.EmpID)] || "-") + '</td><td><span class="badge b-ok">' + esc(l.PunchType) + '</span></td><td>' + esc(l.PunchTime) + '</td><td>' + esc(l.DistanceMeters) + 'm</td><td>' + (l.SelfieURL ? '<a href="' + esc(l.SelfieURL) + '" target="_blank" class="btn btn-white btn-sm">View</a>' : '-') + '</td></tr>'; }).join("");
+      });
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+    }
+
+    function downloadEmployeeReportCardPNG() {
+      var emp = staffList.find(function (s) { return up(s.EmpID) === up(selectedEmpId); }); if (!emp) return showToast("Select employee");
+      var ym = document.getElementById("calMonth").value || "2026-12", p = ym.split("-"), days = new Date(Number(p[0]), Number(p[1]), 0).getDate();
+      var map = calMap[up(emp.EmpID)] || {}, sum = summarizeEmp(emp.EmpID, ym);
+      var worked = sum.P + (sum.HD * 0.5), base = worked + sum.A + sum.CL + sum.S + sum.EL + sum.PL + (sum.HD * 0.5);
+      var pct = base > 0 ? ((worked / base) * 100).toFixed(2) + "%" : "0.00%";
+
+      var canvas = document.createElement("canvas"); canvas.width = 1440; canvas.height = 820; var ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#e3edf4"; ctx.fillRect(0, 0, 1440, 820);
+
+      var g = ctx.createLinearGradient(0, 0, 1440, 0); g.addColorStop(0, "#12304a"); g.addColorStop(0.55, "#1f5f8b"); g.addColorStop(1, "#1f5f8b");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 1440, 86);
+      roundRect(ctx, 28, 16, 54, 54, 12); ctx.fillStyle = "#ffffff"; ctx.fill();
+      ctx.fillStyle = "#1f5f8b"; ctx.font = "900 32px sans-serif"; ctx.fillText("G", 43, 55);
+      ctx.fillStyle = "#ffffff"; ctx.font = "bold 24px Georgia, serif"; ctx.fillText("The Globe", 96, 44);
+      ctx.fillStyle = "#e3b45c"; ctx.font = "800 11px sans-serif"; ctx.fillText("SCHOOL & JUNIOR COLLEGE", 96, 63);
+      ctx.strokeStyle = "rgba(255,255,255,0.4)"; ctx.beginPath(); ctx.moveTo(310, 20); ctx.lineTo(310, 68); ctx.stroke();
+      ctx.fillStyle = "#ffffff"; ctx.font = "italic 700 20px Georgia, serif"; ctx.fillText("Educate  •  Empower  •  Excel", 335, 52);
+      roundRect(ctx, 1215, 22, 195, 42, 10); ctx.fillStyle = "rgba(255,255,255,0.16)"; ctx.fill();
+      ctx.fillStyle = "#ffffff"; ctx.font = "800 15px sans-serif"; ctx.fillText("Month: " + ym, 1236, 49);
+
+      roundRect(ctx, 28, 106, 1384, 72, 12);
+      var eg = ctx.createLinearGradient(28, 106, 1412, 106); eg.addColorStop(0, "#12304a"); eg.addColorStop(0.55, "#1f5f8b"); eg.addColorStop(1, "#1f5f8b");
+      ctx.fillStyle = eg; ctx.fill();
+      ctx.fillStyle = "#ffffff"; ctx.font = "900 23px sans-serif"; ctx.fillText(String(emp.FullName || ""), 54, 140);
+      ctx.fillStyle = "#e3edf4"; ctx.font = "700 13px sans-serif"; ctx.fillText("ID: " + emp.EmpID + "   |   Wing: " + (emp.Wing || "-") + "   |   Designation: " + (emp.Designation || "-"), 54, 165);
+      ctx.fillStyle = "#e3b45c"; ctx.font = "italic 700 28px Georgia, serif"; ctx.fillText("Attendance Overview", 1070, 152);
+
+      var cards = [
+        ["P", "Present", sum.P, "#22704f", "#e0f1e8"], ["A", "Absent", sum.A, "#b3372f", "#fbeceb"],
+        ["H", "Holiday", sum.H, "#7f5207", "#fbf1dc"], ["PH", "Festival Holiday", sum.PH, "#7f5207", "#f0d9a4"],
+        ["SS", "2nd Saturday", sum.SS, "#3730a3", "#e3edf4"], ["CL", "Casual Leave", sum.CL, "#1f5f8b", "#e3edf4"],
+        ["S", "Sick Leave", sum.S, "#be185d", "#fce7f3"], ["HD", "Half Day", sum.HD, "#c2410c", "#ffedd5"]
+      ];
+      var cw = 163, gap = 14, cx = 28;
+      cards.forEach(function (c) {
+        roundRect(ctx, cx, 198, cw, 118, 14); ctx.fillStyle = "#ffffff"; ctx.fill();
+        ctx.strokeStyle = "#d5dde4"; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx + cw / 2, 230, 18, 0, Math.PI * 2); ctx.fillStyle = c[4]; ctx.fill();
+        ctx.fillStyle = c[3]; ctx.font = "900 13px sans-serif"; ctx.fillText(c[0], cx + cw / 2 - (c[0].length * 4.5), 235);
+        ctx.fillStyle = "#334155"; ctx.font = "800 12px sans-serif"; ctx.fillText(c[1], cx + 16, 270);
+        ctx.fillStyle = "#142636"; ctx.font = "900 28px sans-serif"; ctx.fillText(String(c[2]), cx + 16, 304);
+        cx += cw + gap;
+      });
+
+      roundRect(ctx, 28, 336, 1384, 344, 16); ctx.fillStyle = "#ffffff"; ctx.fill();
+      roundRect(ctx, 28, 336, 1384, 46, 14); ctx.fillStyle = "#1f5f8b"; ctx.fill();
+      ctx.fillStyle = "#ffffff"; ctx.font = "800 16px sans-serif"; ctx.fillText(" " + ym + "  •  Monthly Register (01 - " + days + ")", 48, 365);
+
+      var cols = 16, cellW = (1336 - 8 * 15) / 16, cellH = 116;
+      for (var d = 1; d <= days; d++) {
+        var idx = d - 1, r = Math.floor(idx / cols), col = idx % cols, x = 52 + col * (cellW + 8), y = 398 + r * (cellH + 10);
+        var ds = ym + "-" + ("0" + d).slice(-2), code = map[ds] || autoHolidayCode(ds) || "-";
+        var bg = code === "P" ? "#e0f1e8" : code === "A" ? "#fbeceb" : code === "H" ? "#fbf1dc" : code === "PH" ? "#f0d9a4" : code === "SS" ? "#e3edf4" : code === "CL" ? "#e3edf4" : code === "HD" ? "#ffedd5" : "#f8fafc";
+        var fg = code === "P" ? "#22704f" : code === "A" ? "#b3372f" : code === "H" ? "#7f5207" : code === "PH" ? "#7f5207" : code === "SS" ? "#3730a3" : code === "CL" ? "#1f5f8b" : code === "HD" ? "#c2410c" : "#94a3b8";
+        roundRect(ctx, x, y, cellW, cellH, 10); ctx.fillStyle = bg; ctx.fill();
+        ctx.strokeStyle = "#d5dde4"; ctx.stroke();
+        ctx.fillStyle = "#334155"; ctx.font = "800 13px sans-serif"; ctx.fillText(("0" + d).slice(-2), x + 10, y + 24);
+        var label = code === "PH" ? (sheetHolidayTitleMap[ds] || "PH") : code;
+        ctx.fillStyle = fg;
+        ctx.font = code === "PH" ? "900 12px sans-serif" : "900 26px sans-serif";
+        var textW = ctx.measureText(label).width;
+        ctx.fillText(label, x + (cellW - textW) / 2, y + 80);
+      }
+
+      var phNames = [];
+      for (var d2 = 1; d2 <= days; d2++) {
+        var ds2 = ym + "-" + ("0" + d2).slice(-2);
+        if ((map[ds2] || autoHolidayCode(ds2)) === "PH" && sheetHolidayTitleMap[ds2]) {
+          phNames.push(("0" + d2).slice(-2) + ": " + sheetHolidayTitleMap[ds2]);
+        }
+      }
+      var phNote = phNames.length ? ("  |  PH: " + phNames.join(", ")) : "";
+      roundRect(ctx, 28, 700, 920, 86, 14); ctx.fillStyle = "#ffffff"; ctx.fill();
+      ctx.fillStyle = "#1f5f8b"; ctx.font = "900 17px sans-serif";
+      ctx.fillText("Present: " + sum.P + "  |  Absent: " + sum.A + "  |  H: " + sum.H + "  |  PH: " + sum.PH + "  |  SS: " + sum.SS + phNote, 50, 750);
+      roundRect(ctx, 964, 700, 448, 86, 14); ctx.fillStyle = "#ffffff"; ctx.fill();
+      ctx.fillStyle = "#22704f"; ctx.font = "900 24px sans-serif"; ctx.fillText("Attendance %: " + pct, 990, 752);
+
+      var a = document.createElement("a"); a.download = emp.EmpID + "_Attendance_Overview_" + ym + ".png"; a.href = canvas.toDataURL("image/png"); a.click();
+      showToast("Attendance Overview PNG downloaded!");
+    }
+
+    function downloadFYReportCardPNG() {
+      var emp = staffList.find(function (s) { return up(s.EmpID) === up(selectedEmpId); });
+      if (!emp) return showToast("Select employee");
+
+      var months = [
+        "2026-04","2026-05","2026-06","2026-07","2026-08","2026-09",
+        "2026-10","2026-11","2026-12","2027-01","2027-02","2027-03"
+      ];
+      var tot = { P:0, A:0, H:0, PH:0, SS:0, CL:0, S:0, EL:0, PL:0, HD:0 };
+      var rows = months.map(function (ym) {
+        var s = summarizeEmp(emp.EmpID, ym);
+        VALID_CODES.forEach(function (k) { tot[k] += s[k]; });
+        var w = s.P + s.HD * 0.5, b = w + s.A + s.CL + s.S + s.EL + s.PL + s.HD * 0.5;
+        var pct = b > 0 ? ((w / b) * 100).toFixed(1) + "%" : "-";
+        return { ym: ym, s: s, pct: pct };
+      });
+      var tw = tot.P + tot.HD * 0.5, tb = tw + tot.A + tot.CL + tot.S + tot.EL + tot.PL + tot.HD * 0.5;
+      var overallPct = tb > 0 ? ((tw / tb) * 100).toFixed(2) + "%" : "0.00%";
+
+      var canvas = document.createElement("canvas");
+      canvas.width = 1440; canvas.height = 920;
+      var ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#e3edf4"; ctx.fillRect(0, 0, 1440, 920);
+
+      var g = ctx.createLinearGradient(0, 0, 1440, 0);
+      g.addColorStop(0, "#12304a"); g.addColorStop(0.55, "#1f5f8b"); g.addColorStop(1, "#1f5f8b");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 1440, 84);
+      ctx.fillStyle = "#ffffff"; ctx.font = "bold 24px Georgia, serif"; ctx.fillText("The Globe — SCHOOL & JUNIOR COLLEGE", 32, 46);
+      ctx.fillStyle = "#e3b45c"; ctx.font = "800 14px sans-serif"; ctx.fillText("FY 2026-27 CONSOLIDATED ATTENDANCE REPORT (APR 2026 – MAR 2027)", 32, 70);
+
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(32, 102, 1376, 68);
+      ctx.fillStyle = "#12304a"; ctx.font = "900 22px sans-serif"; ctx.fillText(String(emp.FullName || ""), 52, 134);
+      ctx.fillStyle = "#526270"; ctx.font = "700 13px sans-serif";
+      ctx.fillText("ID: " + emp.EmpID + " | Wing: " + (emp.Wing || "-") + " | Overall %: " + overallPct, 52, 158);
+
+      var cols = ["Month","P","A","H","PH","SS","CL","S","EL","PL","HD","Attendance %"];
+      var xs = [32, 200, 290, 380, 470, 560, 650, 740, 830, 920, 1010, 1140];
+      ctx.fillStyle = "#1f5f8b"; ctx.fillRect(32, 186, 1376, 40);
+      ctx.fillStyle = "#ffffff"; ctx.font = "800 13px sans-serif";
+      cols.forEach(function (c, i) { ctx.fillText(c, xs[i] + 10, 211); });
+
+      rows.forEach(function (r, idx) {
+        var y = 226 + idx * 44;
+        ctx.fillStyle = idx % 2 === 0 ? "#ffffff" : "#f8fafc";
+        ctx.fillRect(32, y, 1376, 44);
+        ctx.strokeStyle = "#e2e8f0"; ctx.strokeRect(32, y, 1376, 44);
+        ctx.fillStyle = "#142636"; ctx.font = "800 14px sans-serif";
+        var vals = [r.ym, r.s.P, r.s.A, r.s.H, r.s.PH, r.s.SS, r.s.CL, r.s.S, r.s.EL, r.s.PL, r.s.HD, r.pct];
+        vals.forEach(function (v, i) { ctx.fillText(String(v), xs[i] + 10, y + 28); });
+      });
+
+      var ty = 226 + rows.length * 44;
+      ctx.fillStyle = "#e0f1e8"; ctx.fillRect(32, ty, 1376, 48);
+      ctx.fillStyle = "#22704f"; ctx.font = "900 15px sans-serif";
+      var tvals = ["FY TOTAL", tot.P, tot.A, tot.H, tot.PH, tot.SS, tot.CL, tot.S, tot.EL, tot.PL, tot.HD, overallPct];
+      tvals.forEach(function (v, i) { ctx.fillText(String(v), xs[i] + 10, ty + 30); });
+
+      var fyPh = [];
+      months.forEach(function (mKey) {
+        var mp = mKey.split("-"), mdays = new Date(Number(mp[0]), Number(mp[1]), 0).getDate();
+        for (var k = 1; k <= mdays; k++) {
+          var ds = mKey + "-" + ("0" + k).slice(-2);
+          if (sheetHolidayMap[ds] === "PH" && sheetHolidayTitleMap[ds]) {
+            fyPh.push(ds + " (" + sheetHolidayTitleMap[ds] + ")");
+          }
+        }
+      });
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(32, ty + 60, 1376, 48);
+      ctx.fillStyle = "#12304a"; ctx.font = "700 13px sans-serif";
+      ctx.fillText("Public / Festival Holidays (PH): " + (fyPh.length ? fyPh.join(", ") : "None listed in Holiday_Master"), 48, ty + 90);
+
+      var a = document.createElement("a");
+      a.download = emp.EmpID + "_FY_26-27_Attendance.png";
+      a.href = canvas.toDataURL("image/png");
+      a.click();
+      showToast("FY 26-27 Report Card PNG downloaded!");
+    }
+
+    function exportCalendarExcel() {
+      var ym = document.getElementById("calMonth").value || "MONTH", p = ym.split("-"), days = new Date(Number(p[0]), Number(p[1]), 0).getDate();
+      var rows = getVisibleStaff(null).map(function (s) { var obj = { "Emp ID": s.EmpID, "Employee Name": s.FullName, "Wing": s.Wing }, map = calMap[up(s.EmpID)] || {}; for (var d = 1; d <= days; d++) { var ds = ym + "-" + ("0" + d).slice(-2); obj[("0" + d).slice(-2)] = map[ds] || autoHolidayCode(ds) || "-"; } return obj; });
+      var ws = XLSX.utils.json_to_sheet(rows), wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Month_Register"); XLSX.writeFile(wb, "Globe_Month_Register_" + ym + ".xlsx");
+    }
+
+    function exportAttendanceExcel() {
+      if (!staffList.length) return showToast("No staff");
+      var mStr = document.getElementById("calMonth").value || "MONTH";
+      var rows = staffList.map(function (s, i) { var sum = summarizeEmp(s.EmpID, mStr), o = summarizeEmp(s.EmpID, ""); return { "S.No": i + 1, "Month": mStr, "Emp ID": s.EmpID, "Employee Name": s.FullName, "Wing": s.Wing, "P": sum.P, "A": sum.A, "H": sum.H, "PH": sum.PH, "SS": sum.SS, "CL": sum.CL, "S": sum.S, "EL": sum.EL, "PL": sum.PL, "HD": sum.HD, "Overall P": o.P }; });
+      var ws = XLSX.utils.json_to_sheet(rows), wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Attendance"); XLSX.writeFile(wb, "Globe_Staff_Attendance_" + mStr + ".xlsx");
+    }
+
+    function renderAllViews() { renderEmployeeSummary(); renderDailyTable(); renderCalendarTable(); }
+    document.addEventListener("click", function (e) { var pop = document.getElementById("cellPicker"); if (pop && pop.style.display === "block" && !pop.contains(e.target)) closePicker(); });
+    window.onload = function () {
+      if (window.parent && window.parent !== window) {
+        var tb = document.querySelector(".topbar, .sticky-header");
+        
+      }
+      initDates(); initRoleFromSession(); loadStaffAndSync(false);
+    };
+  </script>
+</body>
+</html>

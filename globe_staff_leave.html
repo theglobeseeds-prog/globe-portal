@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="globe_secure.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Globe School & Junior College - Staff Leave</title>
+  
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" integrity="sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H" crossorigin="anonymous"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --blue: #1f5f8b; --blue-mid: #1f5f8b; --blue-deep: #12304a; --blue-soft: #e3edf4;
+      --emerald: #2f8a63; --emerald-dark: #22704f; --emerald-soft: #e0f1e8;
+      --gold: #e3b45c; --gold-light: #e3b45c; --surface: #edf1f5;
+      --text: #142636; --muted: #526270; --border: #d5dde4;
+      --danger: #b3372f;
+    }
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: Outfit, 'Segoe UI', sans-serif; background: var(--surface); color: var(--text); min-height: 100vh; }
+
+    .topbar { background: linear-gradient(135deg, var(--blue) 0%, var(--blue-mid) 55%, var(--blue-deep) 100%); color: #fff; padding: 10px 16px; border-bottom: 3px solid var(--gold); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .brand h1 { font-family: Outfit, sans-serif; font-size: 15px; font-weight: 600; }
+    .brand span { font-size: 13px; color: var(--gold); font-weight: 500; letter-spacing: 0.6px; text-transform: uppercase; display: block; }
+
+    .btn { font-family: Outfit, sans-serif; font-size: 13px; font-weight: 500; letter-spacing: 0.35px; text-transform: uppercase; padding: 7px 12px; border-radius: 7px; border: 1.5px solid transparent; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-white { background: #fff; color: var(--blue-deep); border-color: var(--border); }
+    .btn-gold { background: var(--gold); color: var(--blue-deep); border-color: var(--gold-light); }
+    .btn-green { background: var(--emerald-dark); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-glass { background: rgba(255,255,255,0.14); color: #fff; border-color: rgba(227,180,92,0.45); }
+    .btn-sm { padding: 4px 8px; font-size: 13px; border-radius: 5px; }
+
+    .workspace { padding: 12px; display: flex; flex-direction: column; gap: 10px; max-width: 1360px; margin: 0 auto; }
+    .card { background: #fff; border: 1.5px solid var(--blue); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+    .card-title { font-family: Outfit, sans-serif; font-size: 13.5px; font-weight: 600; color: var(--blue-deep); text-transform: uppercase; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+    .form-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; align-items: end; }
+    .field label { display: block; font-size: 13px; font-weight: 500; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
+    .inp, .sel, .ta { width: 100%; padding: 7px 9px; border: 1.5px solid var(--border); border-radius: 7px; font-family: Outfit, sans-serif; font-size: 14px; font-weight: 700; background: #fff; color: var(--text); outline: none; }
+    .ta { min-height: 82px; resize: vertical; }
+
+    .rep-banner { display: none; background: linear-gradient(135deg, var(--blue-deep), var(--blue)); color: #fff; border-radius: 8px; padding: 10px 14px; border-bottom: 3px solid var(--gold); align-items: center; justify-content: space-between; gap: 12px; }
+    .rep-logo { width: 38px; height: 38px; border-radius: 8px; background: #fff; color: var(--blue-deep); font-family: Outfit, sans-serif; font-weight: 900; font-size: 20px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+    .rep-kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; font-size: 12px; }
+    .rep-kpi { border-radius: 8px; padding: 8px 10px; font-weight: 700; }
+
+    .table-wrap { background: #fff; border: 1.5px solid var(--blue); border-radius: 10px; overflow: auto; }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 960px; font-size: 13.5px; }
+    .matrix-table { min-width: 1180px; font-size: 13px; }
+    thead th { background: var(--blue); color: #fff; font-family: Outfit, sans-serif; font-size: 12px; font-weight: 500; text-transform: uppercase; padding: 7px 6px; border-bottom: 2.5px solid var(--gold); text-align: left; white-space: nowrap; }
+    tbody td { padding: 6px 6px; border-bottom: 1px solid #e2e8f0; font-weight: 700; vertical-align: top; }
+    tbody tr:nth-child(even) td { background: #fff; }
+
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-family: Outfit, sans-serif; font-size: 12px; font-weight: 600; text-transform: uppercase; }
+    .b-pending { background: #fbf1dc; color: #7f5207; border: 1px solid #d9a13c; }
+    .b-approved { background: #e0f1e8; color: #22704f; border: 1px solid #2f8a63; }
+    .b-rejected { background: #fbeceb; color: #b3372f; border: 1px solid #b3372f; }
+    .remark-txt { color: var(--danger); font-weight: 500; font-size: 13.5px; }
+    .lv-chip { display: inline-block; background: #e3edf4; color: var(--blue-deep); border: 1px solid #c3d5e2; border-radius: 4px; padding: 1px 4px; font-size: 12px; font-weight: 500; margin: 1px 0; }
+
+    .pop-overlay { display: none; position: fixed; inset: 0; z-index: 99990; background: rgba(18,48,74, 0.58); backdrop-filter: blur(2px); align-items: center; justify-content: center; padding: 16px; }
+    .pop-card { background: #fff; width: 100%; max-width: 440px; border-radius: 12px; border: 2px solid var(--blue-deep); overflow: hidden; box-shadow: 0 20px 48px rgba(18,48,74, 0.35); }
+    .pop-head { background: var(--blue-deep); color: #fff; padding: 12px 16px; border-bottom: 3px solid var(--gold); display: flex; justify-content: space-between; align-items: center; font-family: Outfit, sans-serif; font-size: 14px; font-weight: 600; }
+    .pop-body { padding: 16px; display: flex; flex-direction: column; gap: 10px; font-size: 14.5px; font-weight: 700; white-space: pre-line; }
+    .pop-foot { padding: 0 16px 16px; display: flex; justify-content: flex-end; gap: 8px; }
+
+    @media (max-width: 900px) { .form-grid { grid-template-columns: 1fr 1fr; } .rep-kpis { grid-template-columns: repeat(2, 1fr); } }
+    @page { size: A4 landscape; margin: 8mm; }
+    @media print {
+      body { background: #fff; }
+      .topbar, #leaveFormCard, #adminLeaveCard, #historyWrap, .no-print { display: none !important; }
+      .workspace { max-width: 100%; padding: 0; }
+      .card { border: none; padding: 0; box-shadow: none; }
+      .rep-banner { display: flex !important; }
+      .table-wrap { overflow: visible !important; border: 1px solid var(--blue); }
+      table, .matrix-table { min-width: 0 !important; width: 100% !important; font-size: 8.5px !important; }
+      thead th, tbody td { padding: 4px 3px !important; white-space: normal !important; word-break: break-word; }
+    }
+  </style>
+  <link rel="stylesheet" href="globe_navy.css">
+  <script src="globe_navy.js"></script>
+
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <h1>Leave</h1><span class="sub">Apply, approve and see the yearly report</span>
+    </div>
+    <div style="display:flex;gap:7px;">
+      <button class="btn btn-white home-btn" onclick="goPortalHome()">← Home</button>
+      <button class="btn btn-glass" onclick="loadLeaves()">Refresh</button>
+    </div>
+  </div>
+
+  <div class="workspace">
+    <div class="card" id="leaveFormCard">
+      <div class="card-title">
+        <span>Apply for Leave</span>
+        <span id="empTag" class="badge b-pending">STAFF</span>
+      </div>
+      <div class="form-grid">
+        <div class="field"><label>From Date</label><input type="date" id="fromDate" class="inp" onchange="calcDays()"></div>
+        <div class="field"><label>To Date</label><input type="date" id="toDate" class="inp" onchange="calcDays()"></div>
+        <div class="field">
+          <label>Leave Type</label>
+          <select id="leaveType" class="sel" onchange="calcDays()">
+            <option value="CL">Casual Leave (CL)</option>
+            <option value="HD">Half Day (HD)</option>
+            <option value="SL">Sick Leave (SL)</option>
+            <option value="EL">Earned Leave (EL)</option>
+            <option value="PL">Paternity Leave (PL)</option>
+            <option value="ML">Maternity Leave (ML)</option>
+            <option value="LOP">Loss of Pay (LOP)</option>
+          </select>
+        </div>
+        <div class="field"><label>Days</label><input type="number" id="leaveDays" class="inp" step="0.5" min="0.5" value="1"></div>
+        <div class="field"><button class="btn btn-gold" style="width:100%;" id="submitLeaveBtn" onclick="submitLeave()">Submit Leave</button></div>
+      </div>
+      <div class="field"><label>Reason</label><input type="text" id="leaveReason" class="inp" placeholder="Enter leave reason..."></div>
+    </div>
+
+    <div class="card" id="adminLeaveCard" style="display:none;">
+      <div class="card-title">
+        <span>Pending Leave Approvals</span>
+        <span style="font-size:13px;color:var(--muted);">Approved leaves sync to Staff Attendance</span>
+      </div>
+      <div id="pendingLeaveList" style="display:flex;flex-direction:column;gap:6px;font-size:14px;"></div>
+    </div>
+
+    <!-- ADMIN FY LEAVE MATRIX REPORT -->
+    <div class="card" id="adminReportCard" style="display:none;">
+      <div id="reportCaptureBox" style="display:flex;flex-direction:column;gap:10px;background:#fff;padding:4px;">
+        <div class="rep-banner" id="reportBanner">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div class="rep-logo">G</div>
+            <div>
+              <div style="font-family:Outfit,serif;font-size:15.5px;font-weight:600;">THE GLOBE SCHOOL & JUNIOR COLLEGE</div>
+              <div style="font-size:13px;color:var(--gold);font-weight:500;letter-spacing:0.5px;">STAFF LEAVE REPORT • <span id="repFyLabel">FY 2026–27</span></div>
+            </div>
+          </div>
+          <div style="text-align:right;font-size:13px;font-weight:700;">
+            <div>Visakhapatnam, AP</div>
+            <div id="repGenDate"></div>
+          </div>
+        </div>
+
+        <div class="card-title">
+          <span>Admin Leave Report (Apr–Mar Matrix)</span>
+          <div class="no-print" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <select id="repFySelect" class="sel" style="width:auto;" onchange="renderLeaveReport()">
+              <option value="2025">FY 2025–26</option>
+              <option value="2026" selected>FY 2026–27</option>
+              <option value="2027">FY 2027–28</option>
+            </select>
+            <select id="repStatus" class="sel" style="width:auto;" onchange="renderLeaveReport()">
+              <option value="ALL">All Status</option>
+              <option value="APPROVED">Approved Only</option>
+              <option value="PENDING">Pending Only</option>
+              <option value="REJECTED">Rejected Only</option>
+            </select>
+            <button class="btn btn-gold btn-sm" id="downloadPngBtn" onclick="downloadReportPng()">Download PNG</button>
+            <button class="btn btn-white btn-sm" onclick="exportLeaveReportCsv()">CSV</button>
+            <button class="btn btn-white btn-sm" onclick="printReportLandscape()">Print</button>
+          </div>
+        </div>
+
+        <div class="rep-kpis">
+          <div class="rep-kpi" style="background:#f8fafc;border:1px solid var(--border);"><b>Requests:</b> <span id="rTotal">0</span></div>
+          <div class="rep-kpi" style="background:#fbf1dc;border:1px solid #d9a13c;"><b>Pending:</b> <span id="rPending">0</span></div>
+          <div class="rep-kpi" style="background:#e0f1e8;border:1px solid #2f8a63;"><b>Approved:</b> <span id="rApproved">0</span></div>
+          <div class="rep-kpi" style="background:#fbeceb;border:1px solid #b3372f;"><b>Rejected:</b> <span id="rRejected">0</span></div>
+          <div class="rep-kpi" style="background:#e3edf4;border:1px solid var(--blue);"><b>Total Days:</b> <span id="rDays">0</span></div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="matrix-table">
+            <thead>
+              <tr id="matrixHeadRow"></tr>
+            </thead>
+            <tbody id="reportTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-wrap" id="historyWrap">
+      <table>
+        <thead>
+          <tr id="leaveHeadRow">
+            <th>Req ID</th><th>Emp ID</th><th>Name</th><th>Wing</th>
+            <th>From</th><th>To</th><th>Days</th><th>Type</th><th>Reason</th><th>Status</th><th>Remarks</th>
+          </tr>
+        </thead>
+        <tbody id="leaveTbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="pop-overlay" id="notifyPopup" onclick="if(event.target===this)closeNotifyPopup()">
+    <div class="pop-card">
+      <div class="pop-head">
+        <span id="notifyTitle">Notification</span>
+        <button class="btn btn-white btn-sm" onclick="closeNotifyPopup()">✖</button>
+      </div>
+      <div class="pop-body" id="notifyMsg">Leave status updated.</div>
+      <div class="pop-foot">
+        <button class="btn btn-gold" onclick="closeNotifyPopup()">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="pop-overlay" id="rejectPopup" onclick="if(event.target===this)closeRejectPopup()">
+    <div class="pop-card">
+      <div class="pop-head">
+        <span>Reject Leave — Enter Remarks</span>
+        <button class="btn btn-white btn-sm" onclick="closeRejectPopup()">✖</button>
+      </div>
+      <div class="pop-body">
+        <div id="rejectMeta" style="color:var(--muted);font-size:14px;"></div>
+        <div class="field">
+          <label>Rejection Remarks (Visible to Employee)</label>
+          <textarea id="rejectRemarksInput" class="ta" placeholder="Enter reason for rejecting this leave..."></textarea>
+        </div>
+      </div>
+      <div class="pop-foot">
+        <button class="btn btn-white" onclick="closeRejectPopup()">Cancel</button>
+        <button class="btn btn-danger" id="confirmRejectBtn" onclick="confirmReject()">Confirm Reject</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx0ita_SccSbDP8W9B6DfAzNG6vuKZBUxCsh4YcYWfKXuXR3NTDecMpvuFnAxXbv1Hc/exec";
+    var AMP = String.fromCharCode(38);
+    var sessionUser = null, isAdmin = false, leaves = [], pendingRejectReqId = "";
+
+    var FY_MONTHS = [
+      { key: "04", label: "Apr" }, { key: "05", label: "May" }, { key: "06", label: "Jun" },
+      { key: "07", label: "Jul" }, { key: "08", label: "Aug" }, { key: "09", label: "Sep" },
+      { key: "10", label: "Oct" }, { key: "11", label: "Nov" }, { key: "12", label: "Dec" },
+      { key: "01", label: "Jan" }, { key: "02", label: "Feb" }, { key: "03", label: "Mar" }
+    ];
+
+    function goPortalHome() {
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: "CLOSE_MODULE" }, "*");
+          if (typeof window.parent.closeModule === "function") { window.parent.closeModule(); return; }
+        }
+      } catch (e) {}
+      try { window.top.location.href = "index.html"; } catch (e2) { window.location.href = "index.html"; }
+    }
+
+    function showPopup(title, msg) {
+      document.getElementById("notifyTitle").innerText = title || "Notification";
+      document.getElementById("notifyMsg").innerText = msg || "";
+      document.getElementById("notifyPopup").style.display = "flex";
+    }
+    function closeNotifyPopup() { document.getElementById("notifyPopup").style.display = "none"; }
+
+    function openRejectPopup(reqId, empId, lType) {
+      pendingRejectReqId = reqId;
+      document.getElementById("rejectMeta").innerText = "Request: " + reqId + " • Employee: " + empId + " • Type: " + lType;
+      document.getElementById("rejectRemarksInput").value = "";
+      document.getElementById("rejectPopup").style.display = "flex";
+      setTimeout(function () { document.getElementById("rejectRemarksInput").focus(); }, 60);
+    }
+    function closeRejectPopup() {
+      pendingRejectReqId = "";
+      document.getElementById("rejectPopup").style.display = "none";
+    }
+    function confirmReject() {
+      var remarks = document.getElementById("rejectRemarksInput").value.trim();
+      if (!remarks) {
+        showPopup("Remarks Required", "Please enter rejection remarks before confirming.");
+        return;
+      }
+      var reqId = pendingRejectReqId;
+      closeRejectPopup();
+      decideLeave(reqId, "REJECTED", remarks);
+    }
+
+    function up(s) { return String(s == null ? "" : s).trim().toUpperCase(); }
+    function getRemarks(q) {
+      if (!q) return "";
+      var keys = Object.keys(q);
+      for (var i = 0; i < keys.length; i++) {
+        if (up(keys[i]).indexOf("REMARK") !== -1) {
+          var val = String(q[keys[i]] == null ? "" : q[keys[i]]).trim();
+          if (val) return val;
+        }
+      }
+      return "";
+    }
+
+    function initUser() {
+      try { var raw = sessionStorage.getItem("globeSession"); if (raw) sessionUser = JSON.parse(raw); } catch (e) {}
+      var role = sessionUser && sessionUser.role ? up(sessionUser.role) : "STAFF";
+      isAdmin = (role === "ADMIN" || role === "MANAGEMENT" || role === "PRINCIPAL");
+      document.getElementById("empTag").innerText = ((sessionUser && sessionUser.id) || "STAFF") + " • " + role;
+      if (isAdmin) {
+        document.getElementById("adminLeaveCard").style.display = "flex";
+        document.getElementById("adminReportCard").style.display = "flex";
+      }
+
+      var headRow = document.getElementById("leaveHeadRow");
+      if (headRow && isAdmin && !headRow.querySelector(".th-act")) {
+        var th = document.createElement("th");
+        th.className = "th-act";
+        th.innerText = "Action";
+        headRow.appendChild(th);
+      }
+
+      var today = new Date().toISOString().slice(0, 10);
+      document.getElementById("fromDate").value = today;
+      document.getElementById("toDate").value = today;
+      document.getElementById("repGenDate").innerText = "Generated: " + new Date().toLocaleString("en-IN");
+    }
+
+    function calcDays() {
+      var f = document.getElementById("fromDate").value;
+      var t = document.getElementById("toDate").value;
+      var type = document.getElementById("leaveType").value;
+      if (type === "HD") { document.getElementById("leaveDays").value = 0.5; return; }
+      if (!f || !t) return;
+      var d1 = new Date(f + "T00:00:00"), d2 = new Date(t + "T00:00:00");
+      var diff = Math.round((d2 - d1) / 86400000) + 1;
+      document.getElementById("leaveDays").value = diff > 0 ? diff : 1;
+    }
+
+    function submitLeave() {
+      var empId = (sessionUser && sessionUser.id) || "GLB-EMP-003";
+      var fullName = (sessionUser && sessionUser.name) || empId;
+      var wing = (sessionUser && sessionUser.wing) || "GLOBE SCHOOL";
+      var fromDate = document.getElementById("fromDate").value;
+      var toDate = document.getElementById("toDate").value;
+      var leaveType = document.getElementById("leaveType").value;
+      var days = Number(document.getElementById("leaveDays").value) || 1;
+      var reason = document.getElementById("leaveReason").value.trim();
+      if (!fromDate || !toDate) return showPopup("Missing Dates", "Please select both From Date and To Date.");
+
+      var btn = document.getElementById("submitLeaveBtn");
+      btn.disabled = true; btn.innerText = "Submitting...";
+      fetch(SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        redirect: "follow",
+        body: JSON.stringify({
+          action: "requestLeave",
+          empId: empId, fullName: fullName, wing: wing,
+          fromDate: fromDate, toDate: toDate, days: days,
+          leaveType: leaveType, reason: reason
+        })
+      })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (!res || !res.ok) return showPopup("Submit Failed", (res && res.error) || "Unable to submit leave request.");
+        document.getElementById("leaveReason").value = "";
+        showPopup("Request Submitted", "Your leave request has been submitted. Please wait for Admin approval.");
+        loadLeaves();
+      })
+      .finally(function () { btn.disabled = false; btn.innerText = "Submit Leave"; });
+    }
+
+    function decideLeave(reqId, status, remarks) {
+      fetch(SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        redirect: "follow",
+        body: JSON.stringify({
+          action: "approveLeaveRequest",
+          requestId: reqId,
+          status: status,
+          remarks: remarks || "",
+          approvedBy: (sessionUser && sessionUser.id) || "ADMIN"
+        })
+      })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (!res || !res.ok) return showPopup("Action Failed", (res && res.error) || "Unable to update leave status.");
+        var msg = status === "APPROVED"
+          ? "Leave (" + reqId + ") has been APPROVED and synced to Staff Attendance."
+          : "Leave (" + reqId + ") has been REJECTED.\nRemarks: " + (remarks || "-");
+        showPopup(status === "APPROVED" ? "Leave Approved" : "Leave Rejected", msg);
+        loadLeaves();
+      });
+    }
+
+    function loadLeaves() {
+      var empParam = isAdmin ? "ALL" : ((sessionUser && sessionUser.id) || "ALL");
+      fetch(SCRIPT_URL + "?action=getLeaveRequests" + AMP + "empId=" + encodeURIComponent(empParam) + AMP + "t=" + Date.now(), { redirect: "follow" })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          leaves = (res && res.ok) ? (res.requests || []) : [];
+          renderLeaves();
+          renderLeaveReport();
+        })
+        .catch(function (e) { showPopup("Load Error", e.message); });
+    }
+
+    function buildFyColumns(fyStartYear) {
+      var yy = String((fyStartYear + 1) % 100).padStart(2, "0");
+      return FY_MONTHS.map(function (m) {
+        var yr = Number(m.key) >= 4 ? fyStartYear : (fyStartYear + 1);
+        var ym = yr + "-" + m.key;
+        var hdr = m.key === "03" ? (m.label + " " + yy) : m.label;
+        return { ym: ym, label: hdr };
+      });
+    }
+
+    function renderLeaveReport() {
+      if (!isAdmin) return;
+      var fyStart = Number(document.getElementById("repFySelect").value) || 2026;
+      var stFilter = up(document.getElementById("repStatus").value);
+      var cols = buildFyColumns(fyStart);
+      var fyLabel = "FY " + fyStart + "–" + String((fyStart + 1) % 100).padStart(2, "0");
+      document.getElementById("repFyLabel").innerText = fyLabel;
+
+      var headHtml = "<th>S. No</th><th>Emp ID</th><th>Employee Name</th>";
+      cols.forEach(function (c) { headHtml += "<th>" + c.label + "</th>"; });
+      headHtml += "<th>" + fyLabel.replace("FY ", "") + " Total</th>";
+      document.getElementById("matrixHeadRow").innerHTML = headHtml;
+
+      // Build best available Employee Name map across all records
+      var nameMap = {};
+      leaves.forEach(function (q) {
+        var id = up(q.EmpID || "");
+        var nm = String(q.FullName || "").trim();
+        if (id && nm && up(nm) !== id && !nameMap[id]) nameMap[id] = nm;
+      });
+
+      var validYms = {};
+      cols.forEach(function (c) { validYms[c.ym] = true; });
+
+      var filtered = leaves.filter(function (q) {
+        var ym = String(q.FromDate || q.ToDate || "").slice(0, 7);
+        if (!validYms[ym]) return false;
+        var st = up(q.Status || "PENDING");
+        if (stFilter && stFilter !== "ALL" && st !== stFilter) return false;
+        return true;
+      });
+
+      var pCnt = 0, aCnt = 0, rCnt = 0, totalDays = 0;
+      var staffMap = {};
+
+      filtered.forEach(function (q) {
+        var st = up(q.Status || "PENDING");
+        var days = Number(q.Days) || 0;
+        var type = up(q.LeaveType || "CL");
+        var empId = up(q.EmpID || "");
+        var ym = String(q.FromDate || q.ToDate || "").slice(0, 7);
+
+        totalDays += days;
+        if (st === "APPROVED") aCnt++;
+        else if (st === "REJECTED") rCnt++;
+        else pCnt++;
+
+        if (!staffMap[empId]) {
+          staffMap[empId] = { EmpID: empId, Name: nameMap[empId] || q.FullName || empId, months: {}, total: 0 };
+        }
+        if (!staffMap[empId].months[ym]) staffMap[empId].months[ym] = {};
+        staffMap[empId].months[ym][type] = (staffMap[empId].months[ym][type] || 0) + days;
+        staffMap[empId].total += days;
+      });
+
+      document.getElementById("rTotal").innerText = filtered.length;
+      document.getElementById("rPending").innerText = pCnt;
+      document.getElementById("rApproved").innerText = aCnt;
+      document.getElementById("rRejected").innerText = rCnt;
+      document.getElementById("rDays").innerText = totalDays;
+
+      var ids = Object.keys(staffMap).sort();
+      var tb = document.getElementById("reportTbody");
+      if (!ids.length) {
+        tb.innerHTML = '<tr><td colspan="16" style="text-align:center;padding:16px;">No leave records for ' + fyLabel + '.</td></tr>';
+        return;
+      }
+
+      tb.innerHTML = ids.map(function (id, idx) {
+        var r = staffMap[id];
+        var cells = "<td>" + (idx + 1) + "</td><td>" + r.EmpID + "</td><td>" + r.Name + "</td>";
+        cols.forEach(function (c) {
+          var mObj = r.months[c.ym];
+          if (!mObj) { cells += '<td style="color:#94a3b8;">—</td>'; return; }
+          var chips = Object.keys(mObj).map(function (t) {
+            return '<span class="lv-chip">' + mObj[t] + ' ' + t + '</span>';
+          }).join(" ");
+          cells += "<td>" + chips + "</td>";
+        });
+        cells += "<td><b>" + r.total + "</b></td>";
+        return "<tr>" + cells + "</tr>";
+      }).join("");
+    }
+
+    function exportLeaveReportCsv() {
+      var fyStart = Number(document.getElementById("repFySelect").value) || 2026;
+      var stFilter = up(document.getElementById("repStatus").value);
+      var cols = buildFyColumns(fyStart);
+      var validYms = {};
+      cols.forEach(function (c) { validYms[c.ym] = true; });
+
+      var nameMap = {};
+      var staffMap = {};
+      leaves.forEach(function (q) {
+        var id = up(q.EmpID || "");
+        var nm = String(q.FullName || "").trim();
+        if (id && nm && up(nm) !== id && !nameMap[id]) nameMap[id] = nm;
+      });
+      leaves.forEach(function (q) {
+        var ym = String(q.FromDate || q.ToDate || "").slice(0, 7);
+        if (!validYms[ym]) return;
+        var st = up(q.Status || "PENDING");
+        if (stFilter && stFilter !== "ALL" && st !== stFilter) return;
+        var id = up(q.EmpID || "");
+        var days = Number(q.Days) || 0;
+        var type = up(q.LeaveType || "CL");
+        if (!staffMap[id]) staffMap[id] = { EmpID: id, Name: nameMap[id] || q.FullName || id, months: {}, total: 0 };
+        if (!staffMap[id].months[ym]) staffMap[id].months[ym] = {};
+        staffMap[id].months[ym][type] = (staffMap[id].months[ym][type] || 0) + days;
+        staffMap[id].total += days;
+      });
+
+      var header = ["S. No", "Emp ID", "Employee Name"].concat(cols.map(function (c) { return c.label; })).concat(["Total"]);
+      var lines = [header.join(",")];
+      Object.keys(staffMap).sort().forEach(function (id, idx) {
+        var r = staffMap[id];
+        var row = [idx + 1, r.EmpID, r.Name];
+        cols.forEach(function (c) {
+          var mObj = r.months[c.ym];
+          if (!mObj) { row.push(""); return; }
+          row.push(Object.keys(mObj).map(function (t) { return mObj[t] + " " + t; }).join(" + "));
+        });
+        row.push(r.total);
+        lines.push(row.map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(","));
+      });
+
+      var blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "Globe_Leave_Matrix_FY_" + fyStart + ".csv";
+      a.click();
+    }
+
+    function downloadReportPng() {
+      var box = document.getElementById("reportCaptureBox");
+      var banner = document.getElementById("reportBanner");
+      var btn = document.getElementById("downloadPngBtn");
+      if (!box || typeof html2canvas !== "function") return showPopup("Export Error", "PNG exporter not available.");
+      btn.disabled = true; btn.innerText = "Exporting...";
+      banner.style.display = "flex";
+      html2canvas(box, { scale: 2, backgroundColor: "#ffffff", useCORS: true })
+        .then(function (canvas) {
+          var a = document.createElement("a");
+          a.href = canvas.toDataURL("image/png");
+          a.download = "Globe_Leave_Report_" + document.getElementById("repFyLabel").innerText.replace(/\s+/g, "_") + ".png";
+          a.click();
+          showPopup("PNG Downloaded", "Branded Leave Report image downloaded successfully.");
+        })
+        .catch(function (e) { showPopup("PNG Failed", e.message); })
+        .finally(function () {
+          banner.style.display = "none";
+          btn.disabled = false; btn.innerText = "Download PNG";
+        });
+    }
+
+    function printReportLandscape() {
+      var banner = document.getElementById("reportBanner");
+      banner.style.display = "flex";
+      window.print();
+      setTimeout(function () { banner.style.display = "none"; }, 600);
+    }
+
+    function renderLeaves() {
+      var pending = leaves.filter(function (x) {
+        var st = up(x.Status || x.status || "");
+        return st === "PENDING" || st === "" || st.indexOf("PEND") !== -1;
+      });
+
+      if (isAdmin) {
+        var pBox = document.getElementById("pendingLeaveList");
+        pBox.innerHTML = pending.length ? pending.map(function (q) {
+          var reqId = String(q.RequestID || q.requestId || "").trim();
+          var empId = up(q.EmpID || q.empId || "");
+          var name = q.FullName || q.fullName || "";
+          var lType = up(q.LeaveType || q.leaveType || "CL");
+          var days = q.Days || q.days || 1;
+          var fromD = q.FromDate || q.fromDate || "";
+          var toD = q.ToDate || q.toDate || "";
+          return '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;background:#f8fafc;border:1px solid var(--border);padding:7px 10px;border-radius:8px;">' +
+            '<div><b>' + empId + '</b> • ' + name + ' • <b>' + lType + '</b> (' + days + 'd) • ' + fromD + ' to ' + toD + '</div>' +
+            '<div style="display:flex;gap:6px;">' +
+              '<button class="btn btn-green btn-sm" onclick="decideLeave(\'' + reqId + '\',\'APPROVED\',\'\')">Approve</button>' +
+              '<button class="btn btn-danger btn-sm" onclick="openRejectPopup(\'' + reqId + '\',\'' + empId + '\',\'' + lType + '\')">Reject</button>' +
+            '</div>' +
+          '</div>';
+        }).join("") : '<span style="color:var(--muted);">No pending leave requests.</span>';
+      }
+
+      var tb = document.getElementById("leaveTbody");
+      if (!leaves.length) {
+        tb.innerHTML = '<tr><td colspan="' + (isAdmin ? '12' : '11') + '" style="text-align:center;padding:20px;">No leave records found.</td></tr>';
+        return;
+      }
+
+      tb.innerHTML = leaves.slice().reverse().map(function (q) {
+        var reqId = String(q.RequestID || q.requestId || "").trim();
+        var empId = up(q.EmpID || q.empId || "");
+        var lType = up(q.LeaveType || q.leaveType || "");
+        var st = up(q.Status || q.status || "PENDING");
+        var cls = st === "APPROVED" ? "b-approved" : (st === "REJECTED" ? "b-rejected" : "b-pending");
+        var remarks = getRemarks(q);
+        var actTd = "";
+        if (isAdmin) {
+          actTd = (st === "PENDING" || st.indexOf("PEND") !== -1)
+            ? '<td><div style="display:flex;gap:5px;"><button class="btn btn-green btn-sm" onclick="decideLeave(\'' + reqId + '\',\'APPROVED\',\'\')">Approve</button><button class="btn btn-danger btn-sm" onclick="openRejectPopup(\'' + reqId + '\',\'' + empId + '\',\'' + lType + '\')">Reject</button></div></td>'
+            : '<td><span style="color:var(--muted);font-size:13px;">' + (q.ApprovedBy || "DONE") + '</span></td>';
+        }
+        return '<tr>' +
+          '<td>' + reqId + '</td>' +
+          '<td>' + empId + '</td>' +
+          '<td>' + (q.FullName || "") + '</td>' +
+          '<td>' + (q.Wing || "") + '</td>' +
+          '<td>' + (q.FromDate || "") + '</td>' +
+          '<td>' + (q.ToDate || "") + '</td>' +
+          '<td>' + (q.Days || "") + '</td>' +
+          '<td>' + lType + '</td>' +
+          '<td>' + (q.Reason || "") + '</td>' +
+          '<td><span class="badge ' + cls + '">' + st + '</span></td>' +
+          '<td>' + (remarks ? '<span class="remark-txt">' + remarks + '</span>' : '<span style="color:var(--muted);">—</span>') + '</td>' +
+          actTd +
+        '</tr>';
+      }).join("");
+    }
+
+    window.onload = function () { initUser(); loadLeaves(); };
+  </script>
+</body>
+</html>

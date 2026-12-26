@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="globe_secure.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Globe Institutions - Unified Student Admission Form</title>
+  
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --navy: #12304a; --blue: #1f5f8b; --blue-mid: #1f5f8b; --blue-soft: #e3edf4;
+      --gold: #e3b45c; --emerald: #22704f; --border: #d5dde4; --bg: #edf1f5;
+      --danger: #b3372f;
+    }
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: Outfit, sans-serif; background: var(--bg); color: #142636; min-height: 100vh; }
+
+    .topbar { background: linear-gradient(90deg, var(--navy) 0%, var(--blue) 60%, var(--blue-mid) 100%); color: #fff; padding: 12px 20px; border-bottom: 3px solid var(--gold); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .brand h1 { font-family: Outfit, sans-serif; font-size: 16px; font-weight: 600; }
+    .brand span { font-family: Outfit, sans-serif; font-size: 13px; color: var(--gold); font-weight: 500; letter-spacing: 0.8px; text-transform: uppercase; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .btn { font-family: Outfit, sans-serif; font-size: 13px; font-weight: 500; text-transform: uppercase; padding: 8px 13px; border-radius: 6px; border: 1px solid transparent; cursor: pointer; }
+    .btn-white { background: #fff; color: var(--navy); }
+    .btn-gold { background: var(--gold); color: var(--navy); }
+    .btn-green { background: var(--emerald); color: #fff; }
+    .btn-blue { background: var(--blue); color: #fff; padding: 6px 10px; font-size: 12px; width: 100%; text-align: center; }
+    .btn-danger { background: var(--danger); color: #fff; padding: 5px 10px; font-size: 12px; width: 100%; }
+    .btn-glass { background: rgba(255,255,255,0.14); color: #fff; border-color: rgba(227,180,92,0.45); }
+
+    .wrap { max-width: 1280px; margin: 0 auto; padding: 16px 18px 40px; display: flex; flex-direction: column; gap: 14px; }
+
+    .wing-bar { background: #fff; border: 1.5px solid var(--blue); border-radius: 10px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .wing-switch { display: inline-flex; background: var(--blue-soft); padding: 4px; border-radius: 8px; border: 1px solid var(--border); gap: 4px; }
+    .wing-btn { font-family: Outfit, sans-serif; font-size: 13.5px; font-weight: 500; padding: 8px 16px; border-radius: 6px; border: none; cursor: pointer; background: transparent; color: var(--navy); }
+    .wing-btn.active { background: var(--blue); color: #fff; }
+    .wing-meta { font-size: 13.5px; font-weight: 700; color: #526270; }
+
+    .sec-card { background: #fff; border: 1.5px solid var(--border); border-top: 4px solid var(--blue); border-radius: 10px; overflow: hidden; }
+    .sec-head { background: var(--blue-soft); border-bottom: 1px solid var(--border); padding: 10px 16px; font-family: Outfit, sans-serif; font-size: 14px; font-weight: 600; color: var(--navy); text-transform: uppercase; }
+    .grid { padding: 14px 16px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 14px; align-items: start; }
+    .span-2 { grid-column: span 2; }
+    .span-3 { grid-column: span 3; }
+    .span-4 { grid-column: span 4; }
+
+    .sec1-layout { display: flex; gap: 16px; padding: 14px 16px; align-items: stretch; }
+    .sec1-fields { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 14px; align-content: start; }
+    .photo-card { width: 162px; flex-shrink: 0; background: #f8fafc; border: 1.5px dashed var(--blue); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; }
+    .photo-preview { width: 112px; height: 134px; border-radius: 8px; border: 2.5px solid var(--gold); background: #e2e8f0; display: flex; align-items: center; justify-content: center; font-family: Outfit, sans-serif; font-size: 13px; font-weight: 500; color: #526270; overflow: hidden; cursor: pointer; }
+    .photo-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .photo-hint { font-size: 12px; color: #526270; font-weight: 700; line-height: 1.25; }
+
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-family: Outfit, sans-serif; font-size: 12px; font-weight: 500; color: var(--navy); text-transform: uppercase; }
+    .inp, .sel { height: 38px; padding: 0 10px; border: 1.5px solid var(--border); border-radius: 7px; font-size: 14.5px; font-weight: 700; background: #f8fafc; outline: none; width: 100%; }
+    .inp:focus, .sel:focus { border-color: var(--blue-mid); background: #fff; }
+    .inp[readonly] { background: #e3edf4; color: var(--navy); font-weight: 600; }
+    .uc { text-transform: uppercase; }
+
+    .chk-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 12px; padding: 4px 0; }
+    .chk-item { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 700; color: #142636; background: #f8fafc; border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; cursor: pointer; }
+    .chk-item input { width: 16px; height: 16px; accent-color: var(--blue); }
+
+    .acad-tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    .acad-tbl th, .acad-tbl td { border: 1px solid var(--border); padding: 7px 8px; text-align: left; }
+    .acad-tbl th { background: var(--blue-soft); font-family: Outfit, sans-serif; font-size: 12px; font-weight: 500; color: var(--navy); text-transform: uppercase; }
+    .acad-tbl input { width: 100%; border: 1px solid #d5dde4; border-radius: 5px; padding: 5px 7px; font-size: 13.5px; font-weight: 700; }
+
+    .sign-row { display: flex; justify-content: space-between; gap: 24px; padding: 26px 16px 12px; flex-wrap: wrap; }
+    .sign-box { min-width: 220px; border-top: 1.5px solid var(--navy); padding-top: 6px; text-align: center; font-family: Outfit, sans-serif; font-size: 13px; font-weight: 500; color: var(--navy); text-transform: uppercase; }
+
+    .foot-bar { background: #fff; border: 1.5px solid var(--blue); border-radius: 10px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .summary-txt { font-size: 14.5px; font-weight: 500; color: var(--navy); }
+    #toast { display: none; position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--navy); color: #fff; border: 1.5px solid var(--gold); padding: 9px 18px; border-radius: 999px; font-size: 14px; font-weight: 700; z-index: 9999; }
+
+    @media (max-width: 960px) {
+      .sec1-layout { flex-direction: column-reverse; }
+      .photo-card { width: 100%; flex-direction: row; justify-content: flex-start; text-align: left; }
+      .photo-card .btn-blue, .photo-card .btn-danger { width: auto; }
+      .sec1-fields, .grid, .chk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .span-2, .span-3, .span-4 { grid-column: span 2; }
+    }
+    @media (max-width: 560px) {
+      .sec1-fields, .grid, .chk-grid { grid-template-columns: 1fr; }
+      .span-2, .span-3, .span-4 { grid-column: span 1; }
+    }
+    @media print {
+      .topbar, .wing-bar, .foot-bar, #toast, .photo-card button, .photo-hint { display: none !important; }
+      body { background: #fff; }
+      .wrap { padding: 0; max-width: none; }
+      .sec-card { break-inside: avoid; }
+    }
+  </style>
+  <link rel="stylesheet" href="globe_navy.css">
+  <script src="globe_navy.js"></script>
+
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <h1 id=topTitle>Student admission</h1><span class="sub" id=topSub>LKG to 10th and junior college</span>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn btn-white home-btn" onclick="goHome()">← Home</button>
+      <button type="button" class="btn btn-glass" onclick="saveDraft()">Draft</button>
+      <button type="button" class="btn btn-glass" onclick="window.print()">Print</button>
+      <button type="button" class="btn btn-gold" onclick="clearForm()">↺ Clear</button>
+      <button type="button" class="btn btn-green" id="submitBtn" onclick="submitAdmission()">Save Admission</button>
+    </div>
+  </div>
+
+  <form class="wrap" id="admForm" onsubmit="event.preventDefault(); submitAdmission();">
+    <!-- WING TOGGLE -->
+    <div class="wing-bar">
+      <div class="wing-switch">
+        <button type="button" class="wing-btn active" id="btnWingJC" onclick="setWing('JC')">Globe Junior College</button>
+        <button type="button" class="wing-btn" id="btnWingSCH" onclick="setWing('SCHOOL')">Globe School</button>
+      </div>
+      <div class="wing-meta" id="wingNote">Application Fee: ₹500/- • Unified Student Admission Form (2026–27)</div>
+    </div>
+
+    <!-- 1. ADMISSION & COURSE + TOP-RIGHT PASSPORT PHOTO -->
+    <div class="sec-card">
+      <div class="sec-head">1. Admission & Course Details</div>
+      <div class="sec1-layout">
+        <div class="sec1-fields">
+          <div class="field"><label>Application No.</label><input id="appNo" class="inp uc" placeholder="e.g., 0281"></div>
+          <div class="field"><label>Admission Number *</label><input id="admNo" class="inp uc" required placeholder="e.g., GLB-26-1001"></div>
+          <div class="field"><label>Roll No.</label><input id="rollNo" class="inp uc" placeholder="e.g., JR-MPC-01"></div>
+          <div class="field"><label>Date of Joining</label><input id="entryDate" class="inp" type="date"></div>
+
+          <!-- JUNIOR COLLEGE FIELDS -->
+          <div class="field jc-only"><label>Type of Admission</label>
+            <select id="admType" class="sel">
+              <option value="JUNIOR INTER">JUNIOR INTER</option>
+              <option value="SENIOR INTER">SENIOR INTER</option>
+            </select>
+          </div>
+          <div class="field jc-only"><label>Group / Course *</label>
+            <select id="course" class="sel">
+              <option value="MPC (IIT-JEE CO-G SPARK I-44)">MPC (IIT-JEE CO-G SPARK I-44)</option>
+              <option value="BiPC (NEET/AIIMS G SPARK M-44)">BiPC (NEET/AIIMS G SPARK M-44)</option>
+              <option value="MPC">MPC</option>
+              <option value="BiPC">BiPC</option>
+              <option value="MEC">MEC</option>
+              <option value="CEC">CEC</option>
+            </select>
+          </div>
+          <div class="field jc-only"><label>Second Language</label>
+            <select id="secondLang" class="sel">
+              <option value="SANSKRIT">SANSKRIT</option>
+              <option value="TELUGU">TELUGU</option>
+              <option value="HINDI">HINDI</option>
+            </select>
+          </div>
+          <div class="field jc-only"><label>Score ID</label><input id="scoreId" class="inp uc" placeholder="Score ID"></div>
+
+          <!-- SCHOOL FIELDS -->
+          <div class="field sch-only span-2" style="display:none;"><label>Class in which Admission is Sought *</label><input id="classSought" class="inp uc" placeholder="e.g., LKG / UKG / 1ST TO 10TH"></div>
+          <div class="field sch-only" style="display:none;"><label>Hall Ticket / Ref No.</label><input id="schRefNo" class="inp uc"></div>
+          <div class="field sch-only" style="display:none;"><label>Application Fee</label><input id="schAppFee" class="inp" type="number" value="0"></div>
+
+          <div class="field"><label>Student Type (H/D)</label>
+            <select id="hdMode" class="sel" onchange="recalc()">
+              <option value="D">D — DAY SCHOLAR</option>
+              <option value="H">H — RESIDENTIAL / HOSTEL</option>
+            </select>
+          </div>
+          <div class="field jc-only"><label>Classroom / Hostel AC</label>
+            <select id="acMode" class="sel">
+              <option value="NON-AC">NON-AC</option>
+              <option value="AC">AC</option>
+              <option value="CLASS AC / HOSTEL NON-AC">CLASS AC / HOSTEL NON-AC</option>
+              <option value="CLASS AC / HOSTEL AC">CLASS AC / HOSTEL AC</option>
+            </select>
+          </div>
+          <div class="field"><label>Medium</label>
+            <select id="medium" class="sel">
+              <option value="ENGLISH">ENGLISH</option>
+              <option value="TELUGU">TELUGU</option>
+            </select>
+          </div>
+          <div class="field"><label>Reference</label><input id="reference" class="inp uc" placeholder="School / Parent / Faculty Ref"></div>
+
+          <div class="field span-4 jc-only">
+            <label>1st Year Papers / SSC Hall Ticket No.</label>
+            <input id="papers1st" class="inp uc" placeholder="Hall Ticket No. & 1st Year Papers (Tab → Student Name)"
+              onkeydown="if(event.key==='Tab' && !event.shiftKey){ event.preventDefault(); document.getElementById('studentName').focus(); }">
+          </div>
+        </div>
+
+        <!-- TOP-RIGHT PASSPORT PHOTO CARD -->
+        <div class="photo-card">
+          <div class="photo-preview" id="photoPreview" onclick="document.getElementById('studentPhotoFile').click()" title="Click to upload photo">
+            STUDENT<br>PHOTO
+          </div>
+          <input type="file" id="studentPhotoFile" accept="image/*" style="display:none;" onchange="onPhotoSelected_(this)">
+          <button type="button" tabindex="-1" class="btn btn-blue" onclick="document.getElementById('studentPhotoFile').click()">Upload Photo</button>
+          <button type="button" tabindex="-1" class="btn btn-danger" id="removePhotoBtn" style="display:none;" onclick="removePhoto_()">✖ Remove</button>
+          <div class="photo-hint" id="photoStatus">Passport size (JPG/PNG)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. STUDENT IDENTITY & STATUTORY IDS -->
+    <div class="sec-card">
+      <div class="sec-head">2. Student Identity & Statutory IDs</div>
+      <div class="grid">
+        <div class="field span-2"><label>Name of the Student (Block Letters) *</label><input id="studentName" class="inp uc" required placeholder="Full Name with Surname"></div>
+        <div class="field"><label>Date of Birth</label><input id="dob" class="inp" type="date"></div>
+        <div class="field"><label>Gender</label>
+          <select id="sex" class="sel">
+            <option value="M">MALE</option>
+            <option value="F">FEMALE</option>
+          </select>
+        </div>
+
+        <div class="field"><label>Student Aadhaar *</label><input id="studentAadhaarRef" class="inp" type="text" inputmode="numeric" maxlength="12" placeholder="12-digit Aadhaar" oninput="onlyDigits_(this, 12)"></div>
+        <div class="field"><label>PEN Number</label><input id="penNo" class="inp uc" placeholder="PEN ID"></div>
+        <div class="field"><label>APAAR ID</label><input id="apaarId" class="inp uc" placeholder="APAAR ID"></div>
+        <div class="field"><label>Mobile Number *</label><input id="mobile" class="inp" type="text" inputmode="numeric" required maxlength="10" placeholder="10-digit mobile" oninput="onlyDigits_(this, 10)"></div>
+
+        <div class="field"><label>Community</label><input id="comm" class="inp uc" placeholder="OC / BC / SC / ST"></div>
+        <div class="field"><label>Sub-Caste (Cat)</label><input id="cat" class="inp uc" placeholder="e.g., BC-B"></div>
+        <div class="field"><label>Religion</label><input id="religion" class="inp uc" placeholder="HINDU / CHRISTIAN / MUSLIM"></div>
+        <div class="field"><label>Nationality</label><input id="nationality" class="inp uc" value="INDIAN"></div>
+
+        <div class="field">
+          <label>PH Type</label>
+          <select id="phType" class="sel" onchange="togglePhOther_()">
+            <option value="NONE">NONE</option>
+            <option value="OH">OH — ORTHOPAEDIC</option>
+            <option value="VH">VH — VISUAL</option>
+            <option value="HH">HH — HEARING</option>
+            <option value="OTHER">OTHER</option>
+          </select>
+        </div>
+        <div class="field" id="phOtherWrap" style="display:none;"><label>PH Specify</label><input id="phOther" class="inp uc" placeholder="Specify PH type"></div>
+        <div class="field"><label>Preg No</label><input id="pregNo" class="inp uc"></div>
+        <div class="field"><label>PMY</label><input id="pmy" class="inp uc" placeholder="YES / NO"></div>
+        <div class="field jc-only"><label>Student / Parent Email</label><input id="email" class="inp" type="email" placeholder="email@example.com"></div>
+
+        <div class="field span-2"><label>Door No. / Street / Village / Mandal</label><input id="address" class="inp uc" placeholder="Address for Communication"></div>
+        <div class="field"><label>City / District</label><input id="district" class="inp uc" value="VISAKHAPATNAM"></div>
+        <div class="field"><label>PIN Code</label><input id="pinCode" class="inp" type="text" inputmode="numeric" maxlength="6" placeholder="6-digit PIN" oninput="onlyDigits_(this, 6)"></div>
+      </div>
+    </div>
+
+    <!-- 3. PARENTS & BANK DETAILS -->
+    <div class="sec-card">
+      <div class="sec-head">3. Parents, Occupation & Bank Details</div>
+      <div class="grid">
+        <div class="field"><label>Father Name</label><input id="fatherName" class="inp uc"></div>
+        <div class="field"><label>Father Aadhaar</label><input id="fatherAadhaarRef" class="inp" type="text" inputmode="numeric" maxlength="12" placeholder="12-digit Aadhaar" oninput="onlyDigits_(this, 12)"></div>
+        <div class="field"><label>Father PAN No.</label><input id="fatherPan" class="inp uc" maxlength="10"></div>
+        <div class="field"><label>Father Occupation / Mobile</label><input id="fatherOcc" class="inp uc" placeholder="Occupation / Mobile"></div>
+
+        <div class="field"><label>Mother Name</label><input id="motherName" class="inp uc"></div>
+        <div class="field"><label>Mother Aadhaar</label><input id="motherAadhaarRef" class="inp" type="text" inputmode="numeric" maxlength="12" placeholder="12-digit Aadhaar" oninput="onlyDigits_(this, 12)"></div>
+        <div class="field"><label>Mother PAN No.</label><input id="motherPan" class="inp uc" maxlength="10"></div>
+        <div class="field"><label>Mother Occupation / Mobile</label><input id="motherOcc" class="inp uc" placeholder="Occupation / Mobile"></div>
+
+        <div class="field span-2"><label>Bank Account</label><input id="bankAccount" class="inp uc" placeholder="Account Number"></div>
+        <div class="field"><label>Bank</label><input id="bankShort" class="inp uc" placeholder="SBI / HDFC / ICICI"></div>
+        <div class="field"><label>Bank Name</label><input id="bankName" class="inp uc" placeholder="Full Bank & Branch Name"></div>
+      </div>
+    </div>
+
+    <!-- 4A. PREVIOUS ACADEMIC RECORD (BOTH WINGS) -->
+    <div class="sec-card">
+      <div class="sec-head">4. Previous Academic Record</div>
+      <div style="padding:12px 16px; overflow:auto;">
+        <table class="acad-tbl">
+          <thead>
+            <tr>
+              <th>Standard (10th / Inter / Prev Class)</th>
+              <th>Academic Year</th>
+              <th>School / College Last Attended</th>
+              <th>Code</th>
+              <th>Marks / Grade</th>
+              <th>CGPA / %</th>
+              <th>Regular / Private</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><input id="prevStd" class="uc" placeholder="10th / Junior Inter"></td>
+              <td><input id="prevYear" class="uc" placeholder="2025-26"></td>
+              <td><input id="prevSchool" class="uc" placeholder="School / College Name"></td>
+              <td><input id="prevCode" class="uc" placeholder="Code"></td>
+              <td><input id="prevMarks" class="uc" placeholder="Marks / Grade"></td>
+              <td><input id="prevPct" class="uc" placeholder="% / CGPA"></td>
+              <td><input id="prevMode" class="uc" value="REGULAR"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 4B. RECEIVED DOCUMENTS CHECKLIST (SCHOOL WING) -->
+    <div class="sec-card sch-only" id="docChecklistCard" style="display:none;">
+      <div class="sec-head">5. Received Documents Checklist</div>
+      <div style="padding:12px 16px;">
+        <div class="chk-grid">
+          <label class="chk-item"><input type="checkbox" id="docTC"> T.C.</label>
+          <label class="chk-item"><input type="checkbox" id="docStuAadhaar"> Student Aadhaar</label>
+          <label class="chk-item"><input type="checkbox" id="docFatAadhaar"> Father Aadhaar</label>
+          <label class="chk-item"><input type="checkbox" id="docMotAadhaar"> Mother Aadhaar</label>
+          <label class="chk-item"><input type="checkbox" id="docDOB"> Date of Birth</label>
+          <label class="chk-item"><input type="checkbox" id="docCaste"> Caste</label>
+          <label class="chk-item"><input type="checkbox" id="docRation"> Ration Card</label>
+          <label class="chk-item"><input type="checkbox" id="docBank"> Bank Account</label>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. FEE COMMITMENT & LEDGER (JUNIOR COLLEGE) -->
+    <div class="sec-card jc-only" id="feeLedgerCard">
+      <div class="sec-head">5. Fee Commitment, Payments & Auto Balances</div>
+      <div class="grid">
+        <div class="field"><label>Application Fee (₹)</label><input id="appFee" class="inp" type="number" value="500" oninput="recalc()"></div>
+        <div class="field"><label>Confirmation Fee (₹)</label><input id="confFee" class="inp" type="number" value="0" oninput="recalc()"></div>
+        <div class="field"><label>Commitment</label><input id="commitment" class="inp" type="number" value="0" oninput="recalc()"></div>
+        <div class="field"><label>College Commitment</label><input id="colCommit" class="inp" type="number" value="0" oninput="recalc()"></div>
+
+        <div class="field"><label>College Fee Paid</label><input id="colPaid" class="inp" type="number" value="0" oninput="recalc()"></div>
+        <div class="field"><label>College Balance</label><input id="colBal" class="inp" readonly value="0"></div>
+        <div class="field"><label>Hostel Commitment</label><input id="hosCommit" class="inp" type="number" value="0" oninput="recalc()"></div>
+        <div class="field"><label>Hostel Fee Paid</label><input id="hosPaid" class="inp" type="number" value="0" oninput="recalc()"></div>
+
+        <div class="field"><label>Hostel Balance</label><input id="hosBal" class="inp" readonly value="0"></div>
+        <div class="field"><label>Books</label><input id="books" class="inp" type="number" value="0" oninput="recalc()"></div>
+        <div class="field"><label>Transport</label><input id="transport" class="inp" type="number" value="0" oninput="recalc()"></div>
+        <div class="field"><label>Transport Paid</label><input id="trnPaid" class="inp" type="number" value="0" oninput="recalc()"></div>
+
+        <div class="field"><label>Transport Balance</label><input id="trnBal" class="inp" readonly value="0"></div>
+        <div class="field"><label>Uniform</label><input id="uniform" class="inp" type="number" value="0" oninput="recalc()"></div>
+        <div class="field"><label>Total Commitment</label><input id="totCommit" class="inp" readonly value="0"></div>
+        <div class="field"><label>Total Paid</label><input id="totPaid" class="inp" readonly value="0"></div>
+
+        <div class="field span-4"><label>Total Balance</label><input id="totBal" class="inp" readonly value="0"></div>
+      </div>
+    </div>
+
+    <!-- DECLARATION & SIGNATURES -->
+    <div class="sec-card">
+      <div class="sec-head">Declaration & Verification</div>
+      <p style="padding:12px 16px 0; font-size:14px; color:#334155; font-weight:600; line-height:1.5;">
+        I solemnly affirm that the date of birth and particulars given above are correct to the best of my knowledge and belief, and I request that admission be granted under institution rules.
+      </p>
+      <div class="sign-row">
+        <div class="sign-box">Signature of the Parent / Guardian</div>
+        <div class="sign-box">Signature of the Principal</div>
+      </div>
+    </div>
+
+    <div class="foot-bar">
+      <div class="summary-txt" id="sumBar">Total Commitment: ₹0 • Total Paid: ₹0 • Balance: ₹0</div>
+      <button type="submit" class="btn btn-green">Save Admission</button>
+    </div>
+  </form>
+
+  <div id="toast"></div>
+
+  <script>
+    var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx0ita_SccSbDP8W9B6DfAzNG6vuKZBUxCsh4YcYWfKXuXR3NTDecMpvuFnAxXbv1Hc/exec";
+    var DRAFT_KEY = "globe_unified_student_draft_v1";
+    var currentWing = "JC";
+    var photoBase64 = "";
+    var photoFileName = "";
+
+    function n(id) { var el = document.getElementById(id); var v = el ? Number(el.value) : 0; return isNaN(v) ? 0 : v; }
+    function inr(v) { return "₹" + Number(v || 0).toLocaleString("en-IN"); }
+    function onlyDigits_(el, maxLen) { el.value = String(el.value || "").replace(/\D/g, "").slice(0, maxLen); }
+
+    function setWing(wing) {
+      currentWing = wing;
+      var isJC = wing === "JC";
+      document.getElementById("btnWingJC").classList.toggle("active", isJC);
+      document.getElementById("btnWingSCH").classList.toggle("active", !isJC);
+      
+      
+      document.getElementById("wingNote").innerText = isJC
+        ? "Application Fee: ₹500/- • Junior College Mode"
+        : "School Mode • Includes Received Documents Checklist";
+
+      document.querySelectorAll(".jc-only").forEach(function (el) { el.style.display = isJC ? "" : "none"; });
+      document.querySelectorAll(".sch-only").forEach(function (el) { el.style.display = isJC ? "none" : ""; });
+      recalc();
+    }
+
+    function togglePhOther_() {
+      var val = document.getElementById("phType").value;
+      document.getElementById("phOtherWrap").style.display = (val === "OTHER") ? "flex" : "none";
+      if (val !== "OTHER") document.getElementById("phOther").value = "";
+    }
+
+    function onPhotoSelected_(input) {
+      var file = input.files && input.files[0];
+      if (!file || !file.type || file.type.indexOf("image/") !== 0) {
+        showToast("Select a valid image (JPG/PNG/WEBP)");
+        input.value = "";
+        return;
+      }
+      var reader = new FileReader();
+      reader.onload = function (ev) {
+        var img = new Image();
+        img.onload = function () {
+          var maxW = 500, scale = Math.min(1, maxW / img.width);
+          var canvas = document.createElement("canvas");
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          photoBase64 = canvas.toDataURL("image/jpeg", 0.82);
+          photoFileName = (document.getElementById("admNo").value.trim() || "STUDENT") + ".jpg";
+          document.getElementById("photoPreview").innerHTML = '<img src="' + photoBase64 + '" alt="Photo">';
+          document.getElementById("photoStatus").innerText = "Photo ready ✓";
+          document.getElementById("removePhotoBtn").style.display = "block";
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removePhoto_() {
+      photoBase64 = ""; photoFileName = "";
+      document.getElementById("studentPhotoFile").value = "";
+      document.getElementById("photoPreview").innerHTML = "STUDENT<br>PHOTO";
+      document.getElementById("photoStatus").innerText = "Passport size (JPG/PNG)";
+      document.getElementById("removePhotoBtn").style.display = "none";
+    }
+
+    function recalc() {
+      var isHostel = document.getElementById("hdMode").value === "H";
+      var hosC = document.getElementById("hosCommit"), hosP = document.getElementById("hosPaid");
+      if (hosC && hosP) {
+        hosC.disabled = !isHostel; hosP.disabled = !isHostel;
+        if (!isHostel) { hosC.value = 0; hosP.value = 0; }
+      }
+      var colBal = Math.max(0, n("colCommit") - n("colPaid"));
+      var hosBal = Math.max(0, n("hosCommit") - n("hosPaid"));
+      var trnBal = Math.max(0, n("transport") - n("trnPaid"));
+      var baseCommit = n("commitment");
+      var totCommit = baseCommit > 0 ? baseCommit : (n("colCommit") + n("hosCommit") + n("transport") + n("books") + n("uniform"));
+      var totPaid = n("colPaid") + n("hosPaid") + n("trnPaid");
+      var totBal = colBal + hosBal + trnBal;
+
+      document.getElementById("colBal").value = colBal;
+      document.getElementById("hosBal").value = hosBal;
+      document.getElementById("trnBal").value = trnBal;
+      document.getElementById("totCommit").value = totCommit;
+      document.getElementById("totPaid").value = totPaid;
+      document.getElementById("totBal").value = totBal;
+      document.getElementById("sumBar").innerText =
+        "Total Commitment: " + inr(totCommit) + " • Total Paid: " + inr(totPaid) + " • Balance: " + inr(totBal);
+    }
+
+    function collectPayload() {
+      var ids = ["appNo","admNo","rollNo","entryDate","admType","course","secondLang","scoreId",
+        "classSought","schRefNo","schAppFee","hdMode","acMode","medium","reference","papers1st",
+        "studentName","dob","sex","studentAadhaarRef","penNo","apaarId","mobile","comm","cat",
+        "religion","nationality","pregNo","pmy","email","address","district","pinCode",
+        "fatherName","fatherAadhaarRef","fatherPan","fatherOcc","motherName","motherAadhaarRef",
+        "motherPan","motherOcc","bankAccount","bankShort","bankName","prevStd","prevYear",
+        "prevSchool","prevCode","prevMarks","prevPct","prevMode","appFee","confFee","commitment",
+        "colCommit","colPaid","colBal","hosCommit","hosPaid","hosBal","books","transport",
+        "trnPaid","trnBal","uniform","totCommit","totPaid","totBal"];
+      var obj = { action: "saveStudentAdmission", wing: currentWing };
+      ids.forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) obj[id] = el.value;
+      });
+
+      var phVal = document.getElementById("phType").value;
+      var phOther = (document.getElementById("phOther").value || "").trim().toUpperCase();
+      obj.phType = (phVal === "OTHER" && phOther) ? ("OTHER: " + phOther) : phVal;
+
+      obj.receivedDocs = ["docTC","docStuAadhaar","docFatAadhaar","docMotAadhaar","docDOB","docCaste","docRation","docBank"]
+        .filter(function (id) { var el = document.getElementById(id); return el && el.checked; });
+
+      if (photoBase64) { obj.photoBase64 = photoBase64; obj.photoName = photoFileName; }
+      return obj;
+    }
+
+    function saveDraft() {
+      try {
+        var d = collectPayload();
+        delete d.photoBase64;
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(d));
+        showToast("Draft saved locally");
+      } catch (e) {}
+    }
+
+    function loadDraft() {
+      try {
+        var raw = localStorage.getItem(DRAFT_KEY);
+        if (!raw) return;
+        var d = JSON.parse(raw);
+        if (d.wing) setWing(d.wing);
+        Object.keys(d).forEach(function (k) {
+          var el = document.getElementById(k);
+          if (el && k !== "phType") el.value = d[k];
+        });
+        if (Array.isArray(d.receivedDocs)) {
+          d.receivedDocs.forEach(function (id) { var el = document.getElementById(id); if (el) el.checked = true; });
+        }
+        togglePhOther_();
+      } catch (e) {}
+    }
+
+    function clearForm() {
+      document.getElementById("admForm").reset();
+      removePhoto_();
+      setWing("JC");
+      togglePhOther_();
+      localStorage.removeItem(DRAFT_KEY);
+      recalc();
+    }
+
+    function submitAdmission() {
+      var data = collectPayload();
+      if (!String(data.admNo || "").trim() || !String(data.studentName || "").trim()) {
+        return showToast("Admission Number & Student Name required");
+      }
+      if (String(data.mobile || "").length !== 10) return showToast("Mobile Number must be 10 digits");
+      if (data.studentAadhaarRef && data.studentAadhaarRef.length !== 12) return showToast("Student Aadhaar must be 12 digits");
+      if (data.fatherAadhaarRef && data.fatherAadhaarRef.length !== 12) return showToast("Father Aadhaar must be 12 digits");
+      if (data.motherAadhaarRef && data.motherAadhaarRef.length !== 12) return showToast("Mother Aadhaar must be 12 digits");
+
+      var btn = document.getElementById("submitBtn");
+      btn.disabled = true; btn.innerText = "Saving...";
+      saveDraft();
+
+      fetch(SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        redirect: "follow",
+        body: JSON.stringify(data)
+      })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (res && res.ok) { showToast("Admission saved to Sheet!"); localStorage.removeItem(DRAFT_KEY); }
+        else showToast("ℹSaved to local draft");
+      })
+      .catch(function () { showToast("ℹSaved to local draft (offline/CORS)"); })
+      .finally(function () { btn.disabled = false; btn.innerText = "Save Admission"; });
+    }
+
+    function goHome() {
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: "CLOSE_MODULE", action: "closeModule" }, "*");
+          return;
+        }
+      } catch (e) {}
+      window.location.href = "index.html";
+    }
+
+    function showToast(msg) {
+      var t = document.getElementById("toast");
+      t.innerText = msg; t.style.display = "block";
+      setTimeout(function () { t.style.display = "none"; }, 3000);
+    }
+
+    setWing("JC");
+    loadDraft();
+    togglePhOther_();
+    recalc();
+  </script>
+</body>
+</html>

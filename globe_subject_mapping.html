@@ -1,78 +1,82 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script src="globe_secure.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>The Globe School & Junior College - Subject & Class Mapping</title>
-  <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@700;900&family=Montserrat:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --blue: #14369e; --blue-mid: #1d4ed8; --blue-deep: #0b1f66; --blue-soft: #eef4ff;
-      --emerald: #10b981; --emerald-dark: #059669; --emerald-soft: #e6f9f0;
-      --gold: #facc15; --gold-light: #fde047; --surface: #f1f5fb;
-      --text: #0f172a; --muted: #475569; --border: #d7e0ee;
-      --danger: #dc2626;
+      --blue: #1f5f8b; --blue-mid: #1f5f8b; --blue-deep: #12304a; --blue-soft: #e3edf4;
+      --emerald: #2f8a63; --emerald-dark: #22704f; --emerald-soft: #e0f1e8;
+      --gold: #e3b45c; --gold-light: #e3b45c; --surface: #edf1f5;
+      --text: #142636; --muted: #526270; --border: #d5dde4;
+      --danger: #b3372f;
     }
     *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif; background: var(--surface); color: var(--text); min-height: 100vh; }
+    body { font-family: Outfit, 'Segoe UI', sans-serif; background: var(--surface); color: var(--text); min-height: 100vh; }
 
     .topbar { background: linear-gradient(135deg, var(--blue) 0%, var(--blue-mid) 55%, var(--blue-deep) 100%); color: #fff; padding: 10px 16px; border-bottom: 3px solid var(--gold); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
-    .brand h1 { font-family: 'Merriweather', serif; font-size: 15px; font-weight: 900; }
-    .brand span { font-size: 10px; color: var(--gold); font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; display: block; }
+    .brand h1 { font-family: Outfit, sans-serif; font-size: 15px; font-weight: 600; }
+    .brand span { font-size: 13px; color: var(--gold); font-weight: 500; letter-spacing: 0.6px; text-transform: uppercase; display: block; }
 
-    .btn { font-family: 'Montserrat', sans-serif; font-size: 10.5px; font-weight: 800; letter-spacing: 0.35px; text-transform: uppercase; padding: 7px 12px; border-radius: 7px; border: 1.5px solid transparent; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+    .btn { font-family: Outfit, sans-serif; font-size: 13px; font-weight: 500; letter-spacing: 0.35px; text-transform: uppercase; padding: 7px 12px; border-radius: 7px; border: 1.5px solid transparent; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .btn-white { background: #fff; color: var(--blue-deep); border-color: var(--border); }
     .btn-gold { background: var(--gold); color: var(--blue-deep); border-color: var(--gold-light); }
     .btn-green { background: var(--emerald-dark); color: #fff; }
     .btn-danger { background: var(--danger); color: #fff; }
-    .btn-glass { background: rgba(255,255,255,0.14); color: #fff; border-color: rgba(250,204,21,0.45); }
-    .btn-sm { padding: 4px 8px; font-size: 10px; border-radius: 5px; }
+    .btn-glass { background: rgba(255,255,255,0.14); color: #fff; border-color: rgba(227,180,92,0.45); }
+    .btn-sm { padding: 4px 8px; font-size: 13px; border-radius: 5px; }
 
     .workspace { padding: 12px; display: flex; flex-direction: column; gap: 10px; max-width: 1320px; margin: 0 auto; }
     .card { background: #fff; border: 1.5px solid var(--blue); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
-    .card-title { font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 900; color: var(--blue-deep); text-transform: uppercase; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .card-title { font-family: Outfit, sans-serif; font-size: 13.5px; font-weight: 600; color: var(--blue-deep); text-transform: uppercase; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
 
     .form-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; align-items: end; }
     .matrix-pick-grid { display: grid; grid-template-columns: 1fr 1.4fr 1.4fr; gap: 10px; margin-top: 4px; }
     .pick-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
-    .chk-row { display: flex; flex-wrap: wrap; gap: 6px 10px; font-size: 11px; font-weight: 800; }
+    .chk-row { display: flex; flex-wrap: wrap; gap: 6px 10px; font-size: 13.5px; font-weight: 500; }
     .chk-row label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
 
-    .field label { display: block; font-size: 10px; font-weight: 800; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
-    .inp, .sel { width: 100%; padding: 7px 9px; border: 1.5px solid var(--border); border-radius: 7px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12px; font-weight: 700; background: #f9fbff; color: var(--text); outline: none; }
+    .field label { display: block; font-size: 13px; font-weight: 500; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
+    .inp, .sel { width: 100%; padding: 7px 9px; border: 1.5px solid var(--border); border-radius: 7px; font-family: Outfit, sans-serif; font-size: 14px; font-weight: 700; background: #fff; color: var(--text); outline: none; }
 
     .tabs-bar { display: flex; gap: 6px; flex-wrap: wrap; }
-    .tab-btn { font-family: 'Montserrat', sans-serif; font-size: 10.5px; font-weight: 800; text-transform: uppercase; padding: 7px 14px; border-radius: 7px; border: 1.5px solid var(--border); background: #fff; color: var(--blue-deep); cursor: pointer; }
+    .tab-btn { font-family: Outfit, sans-serif; font-size: 13px; font-weight: 500; text-transform: uppercase; padding: 7px 14px; border-radius: 7px; border: 1.5px solid var(--border); background: #fff; color: var(--blue-deep); cursor: pointer; }
     .tab-btn.active { background: var(--blue); color: #fff; border-color: var(--blue); }
 
     .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
     .kpi-card { background: #f8fafc; border: 1.5px solid var(--border); border-top: 3px solid var(--blue); border-radius: 8px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; }
-    .kpi-card span { font-size: 10px; font-weight: 800; color: var(--muted); text-transform: uppercase; }
-    .kpi-card b { font-family: 'Montserrat', sans-serif; font-size: 16px; font-weight: 900; color: var(--blue-deep); }
+    .kpi-card span { font-size: 13px; font-weight: 500; color: var(--muted); text-transform: uppercase; }
+    .kpi-card b { font-family: Outfit, sans-serif; font-size: 16px; font-weight: 600; color: var(--blue-deep); }
 
     .table-wrap { background: #fff; border: 1.5px solid var(--blue); border-radius: 10px; overflow: auto; }
-    table { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 860px; font-size: 12px; }
-    thead th { background: var(--blue); color: #fff; font-family: 'Montserrat', sans-serif; font-size: 9.5px; font-weight: 800; text-transform: uppercase; padding: 8px 8px; border-bottom: 2.5px solid var(--gold); text-align: left; }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 860px; font-size: 14px; }
+    thead th { background: var(--blue); color: #fff; font-family: Outfit, sans-serif; font-size: 12px; font-weight: 500; text-transform: uppercase; padding: 8px 8px; border-bottom: 2.5px solid var(--gold); text-align: left; }
     tbody td { padding: 7px 8px; border-bottom: 1px solid #e2e8f0; font-weight: 700; }
-    tbody tr:nth-child(even) td { background: #f8fafd; }
+    tbody tr:nth-child(even) td { background: #fff; }
 
-    .chip { display: inline-block; background: #eef4ff; color: var(--blue-deep); border: 1px solid #bfdbfe; border-radius: 5px; padding: 2px 7px; font-size: 10.5px; font-weight: 800; margin: 2px 3px 2px 0; }
-    #toast { display: none; position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--blue-deep); color: #fff; border: 1.5px solid var(--gold); padding: 10px 20px; border-radius: 26px; font-size: 12.5px; font-weight: 700; z-index: 99999; }
+    .chip { display: inline-block; background: #e3edf4; color: var(--blue-deep); border: 1px solid #c3d5e2; border-radius: 5px; padding: 2px 7px; font-size: 13px; font-weight: 500; margin: 2px 3px 2px 0; }
+    #toast { display: none; position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--blue-deep); color: #fff; border: 1.5px solid var(--gold); padding: 10px 20px; border-radius: 26px; font-size: 14.5px; font-weight: 700; z-index: 99999; }
 
     @media (max-width: 960px) { .form-grid, .matrix-pick-grid, .kpi-grid { grid-template-columns: 1fr 1fr; } }
     @media (max-width: 600px) { .form-grid, .matrix-pick-grid, .kpi-grid { grid-template-columns: 1fr; } }
   </style>
+  <link rel="stylesheet" href="globe_navy.css">
+  <script src="globe_navy.js"></script>
+
 </head>
 <body>
   <div class="topbar">
     <div class="brand">
-      <h1>THE GLOBE SCHOOL & JUNIOR COLLEGE — SUBJECT MAPPING</h1>
-      <span>Educate • Empower • Excel</span>
+      <h1>Subject mapping</h1><span class="sub">Who teaches which class and subject</span>
     </div>
     <div style="display:flex;gap:7px;">
-      <button class="btn btn-white" onclick="goPortalHome()">← Home</button>
-      <button class="btn btn-glass" onclick="loadAllData()">🔄 Refresh</button>
+      <button class="btn btn-white home-btn" onclick="goPortalHome()">← Home</button>
+      <button class="btn btn-glass" onclick="loadAllData()">Refresh</button>
     </div>
   </div>
 
@@ -80,7 +84,7 @@
     <!-- ADMIN ADD / EDIT MAPPING FORM -->
     <div class="card" id="adminFormCard" style="display:none;">
       <div class="card-title">
-        <span id="formTitle">➕ Assign Teacher to Class(es) & Subject(s)</span>
+        <span id="formTitle">Assign Teacher to Class(es) & Subject(s)</span>
         <button class="btn btn-white btn-sm" id="cancelEditBtn" style="display:none;" onclick="resetForm()">Cancel Edit</button>
       </div>
 
@@ -157,29 +161,29 @@
       </div>
 
       <div style="display:flex;justify-content:flex-end;margin-top:4px;">
-        <button class="btn btn-gold" id="saveMapBtn" onclick="saveMapping()">💾 Save Allocation(s)</button>
+        <button class="btn btn-gold" id="saveMapBtn" onclick="saveMapping()">Save Allocation(s)</button>
       </div>
     </div>
 
     <!-- KPI STRIP -->
     <div class="kpi-grid">
       <div class="kpi-card"><span>Total Mappings</span><b id="kMaps">0</b></div>
-      <div class="kpi-card" style="border-top-color:#059669;"><span>Mapped Teachers</span><b id="kTeachers">0</b></div>
-      <div class="kpi-card" style="border-top-color:#d97706;"><span>Classes Covered</span><b id="kClasses">0</b></div>
-      <div class="kpi-card" id="kFourthCard" style="border-top-color:#dc2626;"><span id="kFourthLabel">Unmapped Staff</span><b id="kUnmapped" style="color:var(--danger);">0</b></div>
+      <div class="kpi-card" style="border-top-color:#22704f;"><span>Mapped Teachers</span><b id="kTeachers">0</b></div>
+      <div class="kpi-card" style="border-top-color:#7f5207;"><span>Classes Covered</span><b id="kClasses">0</b></div>
+      <div class="kpi-card" id="kFourthCard" style="border-top-color:#b3372f;"><span id="kFourthLabel">Unmapped Staff</span><b id="kUnmapped" style="color:var(--danger);">0</b></div>
     </div>
 
     <!-- VIEW TABS & FILTER -->
     <div class="card">
       <div class="card-title">
         <div class="tabs-bar">
-          <button class="tab-btn active" id="tabClass" onclick="setView('CLASS')">🏫 Class-wise View</button>
-          <button class="tab-btn" id="tabTeacher" onclick="setView('TEACHER')">👩‍🏫 Teacher-wise View</button>
-          <button class="tab-btn" id="tabAll" onclick="setView('ALL')">📋 Full Mapping List</button>
+          <button class="tab-btn active" id="tabClass" onclick="setView('CLASS')">Class-wise View</button>
+          <button class="tab-btn" id="tabTeacher" onclick="setView('TEACHER')">Teacher-wise View</button>
+          <button class="tab-btn" id="tabAll" onclick="setView('ALL')">Full Mapping List</button>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <input type="text" id="searchBox" class="inp" style="width:220px;" placeholder="Search class / teacher / subject" oninput="renderCurrentView()">
-          <button class="btn btn-white btn-sm" onclick="exportCsv()">📥 CSV</button>
+          <button class="btn btn-white btn-sm" onclick="exportCsv()">CSV</button>
         </div>
       </div>
       <div class="table-wrap" style="border:none;">
@@ -252,13 +256,13 @@
       if (isAdmin) {
         document.getElementById("adminFormCard").style.display = "flex";
         document.getElementById("kFourthLabel").innerText = "Unmapped Staff";
-        document.getElementById("kFourthCard").style.borderTopColor = "#dc2626";
+        document.getElementById("kFourthCard").style.borderTopColor = "#b3372f";
         document.getElementById("kUnmapped").style.color = "var(--danger)";
         setView("CLASS");
       } else {
         document.getElementById("kFourthLabel").innerText = "My Subjects";
-        document.getElementById("kFourthCard").style.borderTopColor = "#4f46e5";
-        document.getElementById("kUnmapped").style.color = "#4f46e5";
+        document.getElementById("kFourthCard").style.borderTopColor = "#1f5f8b";
+        document.getElementById("kUnmapped").style.color = "#1f5f8b";
         setView("TEACHER");
       }
     }
@@ -280,7 +284,7 @@
         .then(function (res) {
           staffList = (res && res.ok) ? (res.staff || []).filter(function (s) {
             var st = up(s.Status || "ACTIVE");
-            return st !== "RESIGNED" && st !== "TERMINATED";
+            return st !== "RESIGNED" && st !== "TERMINATED" && st !== "PENDING";
           }) : [];
           var sel = document.getElementById("mEmpId");
           if (sel) {
@@ -290,13 +294,13 @@
           }
           updateKpis();
         })
-        .catch(function (e) { showToast("❌ Staff load: " + e.message); });
+        .catch(function (e) { showToast("Staff load: " + e.message); });
 
       fetch(SCRIPT_URL + "?action=getSubjectMappings" + AMP + "empId=" + encodeURIComponent(empParam) + AMP + "t=" + Date.now(), { redirect: "follow" })
         .then(function (r) { return r.json(); })
         .then(function (res) {
           if (!res || !res.ok) {
-            showToast("⚠️ " + ((res && res.error) || "Subject_Mapping not ready yet"));
+            showToast("" + ((res && res.error) || "Subject_Mapping not ready yet"));
             mappings = [];
           } else {
             mappings = res.mappings || [];
@@ -308,7 +312,7 @@
           mappings = [];
           updateKpis();
           renderCurrentView();
-          showToast("❌ Mapping API: " + e.message);
+          showToast("Mapping API: " + e.message);
         });
     }
 
@@ -331,7 +335,7 @@
     }
 
     function saveMapping() {
-      if (!isAdmin) return showToast("🔒 Only Admin can update subject mappings.");
+      if (!isAdmin) return showToast("Only Admin can update subject mappings.");
       var empId = document.getElementById("mEmpId").value;
       var empObj = staffList.find(function (s) { return up(s.EmpID) === up(empId); });
       var teacherName = empObj ? empObj.FullName : empId;
@@ -345,10 +349,10 @@
       var rawSubjects = document.getElementById("mSubject").value.trim();
       var subjects = rawSubjects.split(",").map(function (x) { return x.trim(); }).filter(Boolean);
 
-      if (!wings.length) return showToast("⚠️ Select at least one Wing");
-      if (!classes.length) return showToast("⚠️ Select at least one Class");
-      if (!sections.length) return showToast("⚠️ Select at least one Section");
-      if (!subjects.length) return showToast("⚠️ Enter Subject(s)");
+      if (!wings.length) return showToast("Select at least one Wing");
+      if (!classes.length) return showToast("Select at least one Class");
+      if (!sections.length) return showToast("Select at least one Section");
+      if (!subjects.length) return showToast("Enter Subject(s)");
 
       var payloads = [];
       if (editingMapId) {
@@ -398,7 +402,7 @@
       }
 
       var btn = document.getElementById("saveMapBtn");
-      btn.disabled = true; btn.innerText = "⏳ Saving (" + payloads.length + ")...";
+      btn.disabled = true; btn.innerText = "Saving (" + payloads.length + ")...";
 
       Promise.all(payloads.map(function (p) {
         return fetch(SCRIPT_URL, {
@@ -410,12 +414,12 @@
       }))
       .then(function (results) {
         var okCount = results.filter(function (x) { return x && x.ok; }).length;
-        showToast("✅ Saved " + okCount + " of " + payloads.length + " mapping(s)!");
+        showToast("Saved " + okCount + " of " + payloads.length + " mapping(s)!");
         resetForm();
         loadAllData();
       })
-      .catch(function (e) { showToast("❌ " + e.message); })
-      .finally(function () { btn.disabled = false; btn.innerText = "💾 Save Allocation(s)"; });
+      .catch(function (e) { showToast("" + e.message); })
+      .finally(function () { btn.disabled = false; btn.innerText = "Save Allocation(s)"; });
     }
 
     function editMapping(mapId) {
@@ -437,13 +441,13 @@
       document.getElementById("mSubject").value = sub;
       document.getElementById("mPeriods").value = m.PeriodsPerWeek || 0;
       document.getElementById("mAy").value = m.AcademicYear || "2026-27";
-      document.getElementById("formTitle").innerText = "✏️ Edit Mapping (" + m.MapID + ")";
+      document.getElementById("formTitle").innerText = "Edit Mapping (" + m.MapID + ")";
       document.getElementById("cancelEditBtn").style.display = "inline-flex";
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     function deleteMapping(mapId) {
-      if (!isAdmin) return showToast("🔒 Only Admin can delete subject mappings.");
+      if (!isAdmin) return showToast("Only Admin can delete subject mappings.");
       fetch(SCRIPT_URL, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -452,8 +456,8 @@
       })
       .then(function (r) { return r.json(); })
       .then(function (res) {
-        if (!res || !res.ok) return showToast("❌ Delete failed");
-        showToast("🗑️ Mapping removed");
+        if (!res || !res.ok) return showToast("Delete failed");
+        showToast("Mapping removed");
         loadAllData();
       });
     }
@@ -467,7 +471,7 @@
       setCheckedValues(".chk-wing", ["GLOBE SCHOOL"]);
       setCheckedValues(".chk-cls", []);
       setCheckedValues(".chk-sec", ["A"]);
-      document.getElementById("formTitle").innerText = "➕ Assign Teacher to Class(es) & Subject(s)";
+      document.getElementById("formTitle").innerText = "Assign Teacher to Class(es) & Subject(s)";
       document.getElementById("cancelEditBtn").style.display = "none";
     }
 
@@ -553,7 +557,7 @@
     window.onload = function () {
       if (window.parent && window.parent !== window) {
         var tb = document.querySelector(".topbar, .sticky-header");
-        if (tb) tb.style.display = "none";
+        
       }
       initUser();
       loadAllData();
