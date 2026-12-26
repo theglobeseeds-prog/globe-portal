@@ -170,19 +170,23 @@
   <script src="globe_navy.js"></script>
   <link rel="stylesheet" href="globe_gloss.css">
   <script src="globe_gloss.js"></script>
+  <script src="globe_phone.js"></script>
+  <link rel="stylesheet" href="globe_punch.css">
 
 </head>
 <body>
-  <div class="topbar">
-    <div class="tb-brand">
-      <h1>Punch in</h1><span class="sub">Campus GPS and a live selfie</span>
+  <header class="pg-head">
+    <img src="logo_full.webp" alt="">
+    <div>
+      <h1>The Globe School & Junior College</h1>
+      <p>Staff attendance</p>
     </div>
-    <div class="tb-actions">
-      <button type="button" class="btn btn-white home-btn" onclick="goPortalHome()">← Home</button>
-      <button type="button" class="btn btn-glass" id="campusGpsBtn" onclick="openCampusModal()">Campus GPS</button>
+    <div class="pg-tools">
+      <button type="button" class="btn btn-glass home-btn" onclick="goPortalHome()">Home</button>
+      <button type="button" class="btn btn-glass" id="campusGpsBtn" style="display:none;" onclick="openCampusModal()">Campus GPS</button>
       <button type="button" class="btn btn-glass" id="topLogoutBtn" style="display:none;" onclick="logoutEmp()">Logout</button>
     </div>
-  </div>
+  </header>
 
   <div class="wrap">
     <div class="login-wrap" id="loginWrap">
@@ -205,46 +209,43 @@
     </div>
 
     <div id="attSection" style="display:none;">
-      <div class="card">
-        <div class="emp-strip">
-          <div>
-            <div class="emp-name" id="eName">-</div>
-            <div class="emp-sub" id="eSub">-</div>
-          </div>
-          <span class="status-box st-ok" style="margin:0;padding:6px 12px;font-size:13.5px;" id="sessionTag">PORTAL ACTIVE</span>
+      <div class="pg-grid">
+        <div class="pg-col">
+          <section class="pg-card">
+            <div class="pg-me">
+              <div class="pg-face"><span id="eInitials"></span><img id="ePhoto" alt="" style="display:none;" onerror="this.style.display='none'"></div>
+              <div>
+                <div class="emp-name" id="eName">-</div>
+                <div class="emp-sub" id="eSub">-</div>
+              </div>
+            </div>
+            <div class="pg-day"><span id="liveDate"></span><b id="liveClock">--:--</b></div>
+            <div id="todayLogList"></div>
+          </section>
+          <div id="phoneBox"></div>
         </div>
 
-        <div class="att-grid">
-          <div>
-            <div class="sec-title">
-              <span>Live Face Selfie</span>
-              <span style="font-size:13.5px;color:var(--muted);" id="liveClock">--:--</span>
-            </div>
+        <div class="pg-col" id="punchWork">
+          <section class="pg-card">
+            <h2>Selfie</h2>
             <div class="cam-wrap">
               <video id="camVideo" autoplay playsinline muted></video>
-              <img id="capturedImg" style="display:none;" alt="Captured Selfie">
+              <img id="capturedImg" style="display:none;" alt="Captured selfie">
               <div class="face-guide" id="faceGuide"></div>
-              <div class="cam-overlay-txt" id="camHint">Align your face inside the circle</div>
+              <div class="cam-overlay-txt" id="camHint">Keep your face inside the oval</div>
             </div>
-            <button type="button" class="btn btn-gold btn-full" id="capBtn" onclick="captureSelfie()">Capture Live Selfie</button>
-            <button type="button" class="btn btn-white btn-full" id="retakeBtn" style="display:none;margin-top:8px;" onclick="retakeSelfie()">↺ Retake Selfie</button>
-          </div>
-
-          <div>
-            <div class="sec-title">Campus Geofence & Punch</div>
-            <div id="gpsBox" class="status-box st-warn">Checking Campus GPS Location...</div>
-            <button type="button" class="btn btn-white btn-full" style="margin-bottom:14px;" onclick="checkGPS()">Refresh GPS Location</button>
-
-            <div class="punch-grid">
-              <button type="button" class="btn btn-green btn-full" id="btnPunchIn" onclick="submitPunch('PUNCH IN')" disabled>Punch In</button>
-              <button type="button" class="btn btn-red btn-full" id="btnPunchOut" onclick="submitPunch('PUNCH OUT')" disabled>Punch Out</button>
+            <button type="button" class="btn btn-blue btn-full" id="capBtn" onclick="captureSelfie()">Take selfie</button>
+            <button type="button" class="btn btn-white btn-full" id="retakeBtn" style="display:none;" onclick="retakeSelfie()">Take again</button>
+          </section>
+          <section class="pg-card">
+            <div class="pg-row">
+              <svg class="pg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg>
+              <div><h2>Location</h2><div id="gpsBox" class="status-box st-warn">Checking your location...</div></div>
+              <button type="button" class="pg-link" onclick="checkGPS()">Refresh</button>
             </div>
-
-            <div class="card" style="margin-top:16px;margin-bottom:0;border-top-color:var(--emerald);">
-              <div class="sec-title">Today's Attendance Status</div>
-              <div id="todayLogList" style="font-size:14.5px;color:var(--muted);font-weight:700;">No punch recorded yet today.</div>
-            </div>
-          </div>
+            <button type="button" class="btn btn-gold btn-full" id="btnPunchIn" onclick="submitPunch('PUNCH IN')" disabled>Punch in</button>
+            <button type="button" class="btn btn-gold btn-full" id="btnPunchOut" style="display:none;" onclick="submitPunch('PUNCH OUT')" disabled>Punch out</button>
+          </section>
         </div>
       </div>
     </div>
@@ -277,6 +278,8 @@
     var curGPS = { lat: null, lng: null, acc: 0, dist: 0, inside: false };
     var videoStream = null;
     var capturedBase64 = "";
+    var camAsked = false;                       // the camera was started or is starting
+    var punchRule = false, punchSent = false;   // punchRule: the server says both punches are needed for Present
     var todayPunchState = { hasIn: false, hasOut: false, inTime: "", outTime: "", logs: [] };
 
     function isPortalAdmin() {
@@ -316,7 +319,8 @@
 
     setInterval(function () {
       var el = document.getElementById("liveClock");
-      if (el) el.innerText = new Date().toLocaleTimeString("en-IN");
+      if (el) el.innerText = new Date().toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", second: "2-digit" }).toUpperCase();
+      document.getElementById("liveDate").innerText = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
     }, 1000);
 
     function todayKey() {
@@ -328,6 +332,20 @@
       var s = String(val || "").trim();
       if (!s || s.indexOf("1899-") === 0 || s.indexOf("1899/") === 0) return "MARKED";
       return s;
+    }
+
+    // "09:00:06 AM" is shown as "9:00 AM".
+    function shortTime(t) {
+      var m = cleanPunchTime(t).match(/^0?(\d{1,2}:\d{2})(?::\d{2})?\s*([ap]m)$/i);
+      return m ? m[1] + " " + m[2].toUpperCase() : "Done";
+    }
+
+    function showPerson(emp) {
+      var name = emp.fullName || emp.name || "Employee", img = document.getElementById("ePhoto");
+      document.getElementById("eName").innerText = name;
+      document.getElementById("eSub").innerText = [emp.designation || emp.role || "Staff", emp.empId || emp.id].filter(Boolean).join(", ");
+      document.getElementById("eInitials").innerText = name.split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0); }).join("").toUpperCase();
+      if (emp.photoUrl) { img.style.display = ""; img.src = emp.photoUrl; }
     }
 
     function cacheTodayState(empId) {
@@ -403,18 +421,14 @@
     function renderTodayLogs(logs) {
       if (logs && logs.length) applyLogsToState(logs);
       if (curEmp) cacheTodayState(curEmp.empId);
-      var el = document.getElementById("todayLogList");
-      var list = todayPunchState.logs || [];
-      if (list.length) {
-        el.innerHTML = list.map(function (l) {
-          return '<div class="log-item"><span>' + l.PunchType + '</span><span style="color:var(--success);">' + cleanPunchTime(l.PunchTime) + ' (' + (l.DistanceMeters || 0) + 'm)</span></div>';
-        }).join("");
-      } else {
-        var parts = [];
-        if (todayPunchState.hasIn) parts.push('<div class="log-item"><span>PUNCH IN</span><span style="color:var(--success);">' + cleanPunchTime(todayPunchState.inTime || "MARKED") + '</span></div>');
-        if (todayPunchState.hasOut) parts.push('<div class="log-item"><span>PUNCH OUT</span><span style="color:var(--success);">' + cleanPunchTime(todayPunchState.outTime || "MARKED") + '</span></div>');
-        el.innerHTML = parts.length ? parts.join("") : "No punch recorded yet today.";
-      }
+      var p = todayPunchState, plate = function (name, on, t) {
+        return '<div><span>' + name + '</span><b' + (on ? '>' + shortTime(t) : ' class="none">Not yet') + '</b></div>';
+      };
+      var state = p.hasOut ? ["done", "Present", "Both punches are done. See you tomorrow."]
+        : p.hasIn ? ["wait", "Punch out pending", punchRule ? "Punch out before you leave. Without it, this day is counted as Absent." : "Punch out when you leave the campus."]
+        : ["", "Not punched in yet", punchRule ? "Punch in when you come and punch out when you leave. Both are needed for Present." : ""];
+      document.getElementById("todayLogList").innerHTML = '<div class="pg-times">' + plate("Punch in", p.hasIn, p.inTime) + plate("Punch out", p.hasOut, p.outTime) + '</div>' +
+        '<div class="pg-state ' + state[0] + '"><b>' + state[1] + '</b>' + state[2] + '</div>';
       updatePunchButtons();
     }
 
@@ -422,9 +436,7 @@
       curEmp = emp;
       applyCampusConfig(cfg);
       loadCachedTodayState(emp.empId);
-      document.getElementById("eName").innerText = emp.fullName || emp.name || "Employee";
-      document.getElementById("eSub").innerText = (emp.empId || emp.id || "-") + " • " + (emp.wing || "GLOBE") + " • " + (emp.designation || emp.role || "STAFF");
-      document.getElementById("sessionTag").innerText = isPortalSession ? "PORTAL ACTIVE" : "SELF LOGIN";
+      showPerson(emp);
       document.getElementById("topLogoutBtn").style.display = isPortalSession ? "none" : "inline-flex";
       document.getElementById("campusGpsBtn").style.display = isPortalAdmin() ? "inline-flex" : "none";
       renderTodayLogs(logs || []);
@@ -453,7 +465,12 @@
         .then(function (res) {
           if (res && res.ok) {
             if (res.config) applyCampusConfig(res.config);
-            if (res.todayLogs && res.todayLogs.length) renderTodayLogs(res.todayLogs);
+            punchRule = !!res.punchRule;
+            if (res.employee) showPerson(res.employee);
+            GlobePhone.show(res.phone);
+            // The server's list replaces what this phone remembered, unless a punch was sent meanwhile.
+            if (!punchSent) todayPunchState = { hasIn: false, hasOut: false, inTime: "", outTime: "", logs: [] };
+            renderTodayLogs(punchSent ? [] : res.todayLogs);
             checkGPS();
           }
         }).catch(function () {});
@@ -474,6 +491,7 @@
       })
       .then(function (r) { return r.json(); })
       .then(function (res) {
+        if (res && res.ok) punchRule = !!res.punchRule;
         if (res && res.ok) activateEmployeeSession(res.employee, res.todayLogs, res.config, false);
         else { errBox.innerText = "" + ((res && res.error) || "Login failed"); errBox.style.display = "flex"; }
       })
@@ -484,7 +502,7 @@
     function checkGPS() {
       var box = document.getElementById("gpsBox");
       box.className = "status-box st-warn";
-      box.innerText = "Fetching GPS Location...";
+      box.innerText = "Checking your location...";
       if (!navigator.geolocation) { box.className = "status-box st-err"; box.innerText = "GPS not supported."; return; }
       navigator.geolocation.getCurrentPosition(
         function (pos) {
@@ -498,18 +516,20 @@
           var accurateEnough = acc === 0 || acc <= 150;
           curGPS.inside = accurateEnough && (curGPS.dist <= maxRad);
 
+          var place = curGPS.dist + " m from the campus centre, limit " + maxRad + " m";
           var coordsInfo = " (" + curGPS.lat.toFixed(5) + ", " + curGPS.lng.toFixed(5) + ")";
           var refInfo = " [Campus: " + Number(campusCfg.lat).toFixed(5) + ", " + Number(campusCfg.lng).toFixed(5) + "]";
           if (curGPS.inside) {
             box.className = "status-box st-ok";
-            box.innerText = "Inside Campus: " + curGPS.dist + "m / Max " + maxRad + "m (±" + acc + "m)" + coordsInfo + refInfo;
+            box.innerText = "You are on the campus";
           } else if (!accurateEnough) {
             box.className = "status-box st-warn";
-            box.innerText = "Weak GPS (±" + acc + "m). Need ±150m or better" + coordsInfo + refInfo;
+            box.innerText = "GPS signal is weak (±" + acc + " m). Go near a window or outside, then tap Refresh.";
           } else {
             box.className = "status-box st-err";
-            box.innerText = "Outside Campus: " + curGPS.dist + "m away (Max " + maxRad + "m • ±" + acc + "m)" + coordsInfo + refInfo;
+            box.innerText = "You are outside the campus: " + place;
           }
+          box.title = place + " (±" + acc + " m)" + coordsInfo + refInfo;
           updatePunchButtons();
         },
         function (err) {
@@ -527,10 +547,13 @@
       var hint = document.getElementById("camHint");
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { hint.innerText = "Camera requires HTTPS"; return; }
       stopCamera();
+      camAsked = true;
+      GlobePhone.prepare();
       hint.innerText = "Starting camera...";
       navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "user" } }, audio: false })
         .then(function (stream) {
           videoStream = stream;
+          if (document.getElementById("punchWork").style.display === "none") return stopCamera();
           video.srcObject = stream;
           video.setAttribute("playsinline", "");
           video.muted = true;
@@ -538,22 +561,22 @@
           document.getElementById("capturedImg").style.display = "none";
           document.getElementById("faceGuide").style.display = "block";
           var ret = document.getElementById("retakeBtn");
-          if (ret) { ret.innerText = "↺ Retake Selfie"; ret.style.display = "none"; }
+          if (ret) { ret.innerText = "Take again"; ret.style.display = "none"; }
           video.onloadedmetadata = function () {
             video.play().catch(function () { hint.innerText = "Tap video to start"; });
           };
-          hint.innerText = "Align your face inside the circle";
+          hint.innerText = "Keep your face inside the oval";
         })
         .catch(function (err) {
           var name = (err && err.name) || "Denied";
-          hint.innerText = "Camera " + name + " — Tap Retry Camera";
+          hint.innerText = "Camera: " + name + ". Tap Try camera again";
           var ret = document.getElementById("retakeBtn");
-          if (ret) { ret.innerText = "Retry Camera"; ret.style.display = "inline-flex"; }
+          if (ret) { ret.innerText = "Try camera again"; ret.style.display = "inline-flex"; }
         });
     }
 
     function stopCamera() {
-      if (videoStream) { videoStream.getTracks().forEach(function (t) { t.stop(); }); videoStream = null; }
+      if (videoStream) { videoStream.getTracks().forEach(function (t) { t.stop(); }); videoStream = null; camAsked = false; }
     }
 
     function captureSelfie() {
@@ -575,10 +598,10 @@
       var img = document.getElementById("capturedImg");
       img.src = dataUrl; img.style.display = "block"; video.style.display = "none";
       document.getElementById("faceGuide").style.display = "none";
-      document.getElementById("camHint").innerText = "Selfie Captured!";
+      document.getElementById("camHint").innerText = "Selfie taken";
       document.getElementById("capBtn").style.display = "none";
       var ret = document.getElementById("retakeBtn");
-      ret.innerText = "↺ Retake Selfie";
+      ret.innerText = "Take again";
       ret.style.display = "inline-flex";
       updatePunchButtons();
     }
@@ -588,10 +611,10 @@
       document.getElementById("capturedImg").style.display = "none";
       document.getElementById("camVideo").style.display = "block";
       document.getElementById("faceGuide").style.display = "block";
-      document.getElementById("camHint").innerText = "Align your face inside the circle";
+      document.getElementById("camHint").innerText = "Keep your face inside the oval";
       document.getElementById("capBtn").style.display = "inline-flex";
       var ret = document.getElementById("retakeBtn");
-      ret.innerText = "↺ Retake Selfie";
+      ret.innerText = "Take again";
       ret.style.display = "none";
       startCamera();
       updatePunchButtons();
@@ -599,11 +622,17 @@
 
     function updatePunchButtons() {
       var bIn = document.getElementById("btnPunchIn"), bOut = document.getElementById("btnPunchOut");
-      var ok = !!(curGPS.inside && capturedBase64);
+      var ok = !!(curGPS.inside && capturedBase64) && GlobePhone.ready();
       bIn.disabled = !ok || todayPunchState.hasIn;
       bOut.disabled = !ok || !todayPunchState.hasIn || todayPunchState.hasOut;
-      bIn.innerText = todayPunchState.hasIn ? "✓ Punched In (" + cleanPunchTime(todayPunchState.inTime || "Done") + ")" : "Punch In";
-      bOut.innerText = todayPunchState.hasOut ? "✓ Punched Out (" + cleanPunchTime(todayPunchState.outTime || "Done") + ")" : "Punch Out";
+      // One button at a time: the punch that comes next.
+      bIn.style.display = todayPunchState.hasIn ? "none" : "";
+      bOut.style.display = todayPunchState.hasIn && !todayPunchState.hasOut ? "" : "none";
+      // Nothing to photograph while the phone is not approved, or when the day is done.
+      var open = GlobePhone.ready() && !todayPunchState.hasOut;
+      document.getElementById("punchWork").style.display = open ? "" : "none";
+      if (!open) stopCamera();
+      else if (curEmp && !videoStream && !camAsked) startCamera();
     }
 
     function submitPunch(punchType) {
@@ -611,11 +640,12 @@
       if (punchType === "PUNCH OUT" && (!todayPunchState.hasIn || todayPunchState.hasOut)) return showToast("Punch Out not available!");
       if (!curGPS.inside) return showToast("Outside allowed campus radius!");
       if (!capturedBase64) return showToast("Capture selfie first!");
+      punchSent = true;
       document.getElementById("btnPunchIn").disabled = true;
       document.getElementById("btnPunchOut").disabled = true;
-      fetch(SCRIPT_URL, {
+      GlobePhone.sign(punchType).then(function (proof) { return fetch(SCRIPT_URL, {
         method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, redirect: "follow",
-        body: JSON.stringify({
+        body: JSON.stringify(Object.assign(proof, {
           action: "selfPunch",
           empId: curEmp.empId,
           fullName: curEmp.fullName,
@@ -627,25 +657,28 @@
           accuracyMeters: curGPS.acc,
           distanceMeters: curGPS.dist,
           selfieBase64: capturedBase64
-        })
-      })
+        }))
+      }); })
       .then(function (r) { return r.json(); })
       .then(function (res) {
         if (res && res.ok) {
+          punchRule = !!res.punchRule;
           var pTime = cleanPunchTime(res.punchTime || new Date().toLocaleTimeString("en-IN"));
           if (punchType === "PUNCH IN") { todayPunchState.hasIn = true; todayPunchState.inTime = pTime; }
           if (punchType === "PUNCH OUT") { todayPunchState.hasOut = true; todayPunchState.outTime = pTime; }
           todayPunchState.logs.push({ PunchType: punchType, PunchTime: pTime, DistanceMeters: res.distance != null ? res.distance : curGPS.dist });
           cacheTodayState(curEmp.empId);
           renderTodayLogs(todayPunchState.logs);
-          showToast("" + punchType + " Marked!");
+          showToast(punchType === "PUNCH IN" ? "Punch in saved" : "Punch out saved");
           stopCamera(); capturedBase64 = "";
           document.getElementById("camVideo").style.display = "none";
           document.getElementById("faceGuide").style.display = "none";
           document.getElementById("capBtn").style.display = "none";
-          document.getElementById("retakeBtn").style.display = "none";
-          document.getElementById("camHint").innerText = "Punch Saved • Camera Off";
-        } else { showToast("" + ((res && res.error) || "Failed")); updatePunchButtons(); }
+          camAsked = true;   // stays off until "Take another selfie"
+          document.getElementById("camHint").innerText = "Punch saved. Camera is off.";
+          var more = document.getElementById("retakeBtn");
+          more.innerText = "Take another selfie"; more.style.display = "inline-flex";
+        } else { if (res && res.phone) GlobePhone.show(res.phone); showToast("" + ((res && res.error) || "Failed")); updatePunchButtons(); }
       })
       .catch(function (err) { showToast("" + err.message); updatePunchButtons(); });
     }

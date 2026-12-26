@@ -83,6 +83,7 @@
     .c-EL { background: #ede9fe !important; color: #1f5f8b !important; }
     .c-PL { background: #ccfbf1 !important; color: #1f5f8b !important; }
     .c-HD { background: #ffedd5 !important; color: #c2410c !important; }
+    .c-IN { background: #fef3c7 !important; color: #92600a !important; }
     .c-N  { background: #f8fafc !important; color: #94a3b8 !important; }
 
     .picker-pop { display: none; position: fixed; z-index: 1200; background: #fff; border: 2px solid var(--blue); border-top: 4px solid var(--gold); border-radius: 10px; padding: 10px; width: 280px; box-shadow: 0 12px 30px rgba(18,48,74, 0.25); }
@@ -222,140 +223,140 @@
   <script src="globe_navy.js"></script>
   <link rel="stylesheet" href="globe_gloss.css">
   <script src="globe_gloss.js"></script>
+  <script src="globe_phone_admin.js"></script>
+  <link rel="stylesheet" href="globe_punch.css">
+  <link rel="stylesheet" href="globe_attendance.css">
 
 </head>
 <body>
 
-  <div class="topbar">
-    <div class="brand">
-      <h1>Staff attendance</h1><span class="sub">Daily register, month register and selfie logs</span>
+  <header class="pg-head">
+    <img src="logo_full.webp" alt="">
+    <div>
+      <h1>The Globe School & Junior College</h1>
+      <p>Staff attendance</p>
     </div>
-    <div class="top-actions">
-      <button class="btn btn-white home-btn" onclick="goPortalHome()">← Home</button>
+    <div class="pg-tools">
+      <button class="btn btn-glass home-btn" onclick="goPortalHome()">Home</button>
+      <button class="btn btn-glass" onclick="loadStaffAndSync(true)">Refresh</button>
       <label class="btn btn-glass" id="importExcelLabel" style="cursor:pointer;">
         Import Excel <input type="file" id="excelImportInput" accept=".xlsx,.xls,.csv" style="display:none;" onchange="importAttendanceExcel(event)">
       </label>
-      <button class="btn btn-gold" onclick="exportAttendanceExcel()">Attendance Excel</button>
-      <button class="btn btn-glass" onclick="loadStaffAndSync(true)">Refresh</button>
+      <button class="btn btn-gold" onclick="exportAttendanceExcel()">Excel report</button>
     </div>
-  </div>
+  </header>
 
   <div class="workspace">
     <div class="tabs-bar">
-      <button class="tab-btn active" id="tabDaily" onclick="switchTab('DAILY')">Daily Attendance</button>
-      <button class="tab-btn" id="tabCalendar" onclick="switchTab('CALENDAR')">Month Register (1–31)</button>
-      <button class="tab-btn" id="tabSelfie" onclick="switchTab('SELFIE')">GPS Selfie Logs</button>
+      <button class="tab-btn active" id="tabDaily" onclick="switchTab('DAILY')">Daily</button>
+      <button class="tab-btn" id="tabCalendar" onclick="switchTab('CALENDAR')">Month<span class="xl"> register</span></button>
+      <button class="tab-btn" id="tabSelfie" onclick="switchTab('SELFIE')">Selfie<span class="xl"> punches</span></button>
+      <button class="tab-btn" id="tabPhones" style="display:none;" onclick="switchTab('PHONES')">Phones<span class="xl"> and selfie check</span></button>
     </div>
 
     <div id="roleLockBanner" class="role-lock-banner"></div>
 
-    <div class="kpi-grid">
-      <div class="kpi-card" style="border-top-color:#1f5f8b;"><div class="kpi-title">Total Active</div><div class="kpi-val" id="kTotal">0</div></div>
-      <div class="kpi-card" style="border-top-color:#2f8a63;"><div class="kpi-title">Present (P)</div><div class="kpi-val" id="kPresent" style="color:#22704f;">0</div></div>
-      <div class="kpi-card" style="border-top-color:#b3372f;"><div class="kpi-title">Absent (A)</div><div class="kpi-val" id="kAbsent" style="color:#b3372f;">0</div></div>
-      <div class="kpi-card" style="border-top-color:#d9a13c;"><div class="kpi-title">Holiday (H / PH / SS)</div><div class="kpi-val" id="kHoliday" style="color:#7f5207;">0</div></div>
-      <div class="kpi-card" style="border-top-color:#1f5f8b;"><div class="kpi-title">Leaves (CL/S/EL/PL/HD)</div><div class="kpi-val" id="kLeave" style="color:#1f5f8b;">0</div></div>
+    <div class="at-figs" id="dayFigs">
+      <div><span>Staff</span><b id="kTotal">0</b></div>
+      <div><span>Present</span><b id="kPresent">0</b></div>
+      <div class="wait"><span>Punch out pending</span><b id="kPending">0</b></div>
+      <div><span>Absent</span><b id="kAbsent">0</b></div>
+      <div><span>Holiday</span><b id="kHoliday">0</b></div>
+      <div><span>Leave</span><b id="kLeave">0</b></div>
     </div>
 
-    <div class="emp-summary-card">
-      <div class="emp-sum-top">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <label style="font-size:13.5px;font-weight:600;color:var(--blue-deep);">EMPLOYEE:</label>
-          <select id="selEmpSummary" class="sel" style="min-width:260px;" onchange="onEmployeeSelectChange()">
+    <details class="at-card at-emp" id="empReport">
+      <summary><span>Employee report</span><b id="selEmpMeta">No employee selected</b><span id="sumMonthPct"></span><span class="at-only">Lists show only this employee</span></summary>
+      <div class="at-emp-in">
+        <div class="at-emp-top">
+          <select id="selEmpSummary" class="sel" style="min-width:260px;" aria-label="Employee" onchange="onEmployeeSelectChange()">
             <option value="">-- Select Employee --</option>
           </select>
-          <label style="display:inline-flex;align-items:center;gap:5px;font-size:13.5px;font-weight:500;color:var(--blue-deep);cursor:pointer;">
-            <input type="checkbox" id="onlySelectedChk" onchange="renderAllViews()"> Show Only Selected Employee
-          </label>
+          <label class="at-check"><input type="checkbox" id="onlySelectedChk" onchange="renderAllViews()"> Show only this employee in the lists</label>
+          <span class="grow"></span>
+          <button class="btn btn-white" onclick="downloadEmployeeReportCardPNG()">Month picture</button>
+          <button class="btn btn-white" onclick="downloadFYReportCardPNG()">Year 2026-27 picture</button>
         </div>
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span id="selEmpMeta" style="font-size:13.5px;font-weight:500;color:var(--muted);">Select employee above</span>
-          <button class="btn btn-gold btn-sm" onclick="downloadEmployeeReportCardPNG()">Report Card PNG</button>
-          <button class="btn btn-blue btn-sm" onclick="downloadFYReportCardPNG()">FY 26-27 PNG</button>
-        </div>
-      </div>
-
-      <div class="emp-sum-grid">
-        <div class="sum-box">
-          <div class="sum-box-title">
-            <span>Selected Month (<span id="sumMonthLabel">-</span>)</span>
-            <span id="sumMonthPct" style="color:var(--blue);">0%</span>
-          </div>
-          <div class="sum-pills" id="sumMonthPills"></div>
-        </div>
-        <div class="sum-box overall">
-          <div class="sum-box-title">
-            <span>Overall Summary (All History)</span>
-            <span id="sumAllRecords" style="color:var(--emerald-dark);">0 Days</span>
-          </div>
-          <div class="sum-pills" id="sumAllPills"></div>
+        <div class="at-sums">
+          <div><h3><span id="sumMonthLabel">-</span><span id="sumMonthPct2"></span></h3><div class="at-sum" id="sumMonthPills"></div></div>
+          <div><h3><span>All records</span><span id="sumAllRecords">0 days</span></h3><div class="at-sum" id="sumAllPills"></div></div>
         </div>
       </div>
-    </div>
+    </details>
 
     <div id="viewDaily">
-      <div class="filter-bar">
-        <label style="font-size:13.5px;font-weight:500;color:var(--blue-deep);">DATE:</label>
-        <input type="date" id="attDate" class="inp" onchange="onDateChange()">
-        <select id="dWing" class="sel" onchange="renderDailyTable()">
-          <option value="ALL">ALL WINGS</option><option value="GLOBE SCHOOL">GLOBE SCHOOL</option>
-          <option value="GLOBE JUNIOR COLLEGE">GLOBE JUNIOR COLLEGE</option><option value="BOTH (SCHOOL & COLLEGE)">BOTH (SCHOOL & COLLEGE)</option>
-          <option value="HOSTEL">HOSTEL</option><option value="TRANSPORT">TRANSPORT</option>
-        </select>
-        <button class="btn btn-white" id="markAllPBtn" onclick="markAllDaily('P')">✓ Mark All P</button>
-        <button class="btn btn-white" id="resetAllBtn" onclick="clearAllDaily()">— Reset All (-)</button>
-        <button class="btn btn-green" style="margin-left:auto;" id="saveAttBtn" onclick="saveDailyAttendance()">Save Daily Attendance</button>
-      </div>
-      <div class="table-wrap" style="margin-top:8px;">
-        <table>
-          <thead><tr><th>Emp ID</th><th>Employee Name</th><th>Wing & Designation</th><th>Status</th><th>Remarks</th></tr></thead>
-          <tbody id="dailyTbody"></tbody>
-        </table>
+      <div class="at-card">
+        <div class="at-bar">
+          <label class="at-f">Date<input type="date" id="attDate" class="inp" onchange="onDateChange()"></label>
+          <label class="at-f">Wing<select id="dWing" class="sel" onchange="renderDailyTable()">
+            <option value="ALL">All wings</option><option value="GLOBE SCHOOL">Globe School</option>
+            <option value="GLOBE JUNIOR COLLEGE">Globe Junior College</option><option value="BOTH (SCHOOL & COLLEGE)">Both (school and college)</option>
+            <option value="HOSTEL">Hostel</option><option value="TRANSPORT">Transport</option>
+          </select></label>
+          <span class="grow"></span>
+          <button class="btn btn-white" id="resetAllBtn" onclick="clearAllDaily()">Clear all marks</button>
+          <button class="btn btn-white" id="markAllPBtn" onclick="markAllDaily('P')">Mark all present</button>
+          <button class="btn btn-gold wide" id="saveAttBtn" onclick="saveDailyAttendance()">Save attendance</button>
+        </div>
+        <div class="table-wrap">
+          <table class="at-list">
+            <thead><tr><th>Employee</th><th>Wing and designation</th><th style="width:230px;">Status</th><th style="width:36%;">Remarks</th></tr></thead>
+            <tbody id="dailyTbody"></tbody>
+          </table>
+        </div>
       </div>
     </div>
 
     <div id="viewCalendar" style="display:none;">
-      <div class="filter-bar">
-        <label style="font-size:13.5px;font-weight:500;color:var(--blue-deep);">MONTH:</label>
-        <input type="month" id="calMonth" class="inp" onchange="applyAutoHolidaysForMonth();renderCalendarTable();renderEmployeeSummary();">
-        <select id="dragCodeSel" class="sel" style="width:94px;" title="Drag Fill Code">
-          <option value="P" selected>Drag: P</option><option value="A">Drag: A</option><option value="H">Drag: H</option>
-          <option value="PH">Drag: PH</option><option value="SS">Drag: SS</option><option value="CL">Drag: CL</option>
-          <option value="S">Drag: S</option><option value="EL">Drag: EL</option><option value="PL">Drag: PL</option><option value="HD">Drag: HD</option>
-        </select>
-        <button class="btn btn-white" id="autoSunBtn" onclick="applyAutoHolidaysForMonth()">Sun=H & 2nd Sat=SS</button>
-        <button class="btn btn-white" id="sheetHolBtn" onclick="applySheetHolidaysToMonth()">Apply Sheet Holidays</button>
-        <button class="btn btn-blue" id="bulkPrevBtn" onclick="bulkFillPastMonth()">Bulk Fill Prev Month</button>
-        <button class="btn btn-green" id="saveCalBtn" onclick="saveMonthRegisterToSheet()">Save Month Register</button>
-        <button class="btn btn-white" id="selfViewToggleBtn" style="display:none;" onclick="toggleSelfCalendarView()">Row View</button>
-        <button class="btn btn-gold" style="margin-left:auto;" onclick="exportCalendarExcel()">Month Excel</button>
-      </div>
-      <div class="filter-bar legend-bar" style="margin-top:6px;">
-        <span class="leg-item c-P">P = Present</span><span class="leg-item c-A">A = Absent</span><span class="leg-item c-H">H = Sunday Holiday</span>
-        <span class="leg-item c-PH">PH = Festival/Sheet Holiday</span><span class="leg-item c-SS">SS = 2nd Saturday</span>
-        <span class="leg-item c-CL">CL = Casual</span><span class="leg-item c-S">S = Sick</span><span class="leg-item c-EL">EL = Earned</span>
-        <span class="leg-item c-PL">PL = Paternity</span><span class="leg-item c-HD">HD = Half Day</span>
-        <span style="margin-left:auto;color:var(--muted);">Hover PH for festival • Drag 2D to fill • Click 1 cell to edit/Undo/Clear (-)</span>
-      </div>
-      <div class="table-wrap" style="margin-top:6px;">
-        <table id="calTable"><thead id="calThead"></thead><tbody id="calTbody"></tbody></table>
-      </div>
-      <div class="mini-cal-wrap" id="selfMiniCalWrap">
-        <div class="mini-cal-grid" id="selfMiniCalGrid"></div>
+      <div class="at-card">
+        <div class="at-bar">
+          <label class="at-f">Month<input type="month" id="calMonth" class="inp" onchange="applyAutoHolidaysForMonth();renderCalendarTable();renderEmployeeSummary();"></label>
+          <label class="at-f" id="dragCodeBox">Dragging marks<select id="dragCodeSel" class="sel">
+            <option value="P" selected>Present</option><option value="A">Absent</option><option value="H">Sunday holiday</option>
+            <option value="PH">Festival holiday</option><option value="SS">2nd Saturday</option><option value="CL">Casual leave</option>
+            <option value="S">Sick leave</option><option value="EL">Earned leave</option><option value="PL">Paternity leave</option><option value="HD">Half day</option>
+          </select></label>
+          <details class="at-tools" id="fillTools">
+            <summary class="btn btn-white">Fill days</summary>
+            <div>
+              <button class="btn btn-white" id="autoSunBtn" onclick="applyAutoHolidaysForMonth()">Sundays and 2nd Saturdays</button>
+              <button class="btn btn-white" id="sheetHolBtn" onclick="applySheetHolidaysToMonth()">Holidays from the sheet</button>
+              <button class="btn btn-white" id="bulkPrevBtn" onclick="bulkFillPastMonth()">Whole previous month</button>
+            </div>
+          </details>
+          <button class="btn btn-white" id="selfViewToggleBtn" style="display:none;" onclick="toggleSelfCalendarView()">Table view</button>
+          <span class="grow"></span>
+          <button class="btn btn-white" onclick="exportCalendarExcel()">Month Excel</button>
+          <button class="btn btn-gold wide" id="saveCalBtn" onclick="saveMonthRegisterToSheet()">Save month</button>
+        </div>
+        <div class="table-wrap" id="calWrap">
+          <table id="calTable"><thead id="calThead"></thead><tbody id="calTbody"></tbody></table>
+        </div>
+        <div class="mini-cal-wrap" id="selfMiniCalWrap">
+          <div class="mini-cal-grid" id="selfMiniCalGrid"></div>
+        </div>
+        <div class="at-key">
+          <span><b>P</b> Present</span><span><b>IN</b> Punch out pending</span><span><b>A</b> Absent</span><span><b>H</b> Sunday</span><span><b>PH</b> Festival</span><span><b>SS</b> 2nd Saturday</span>
+          <span><b>CL</b> Casual</span><span><b>S</b> Sick</span><span><b>EL</b> Earned</span><span><b>PL</b> Paternity</span><span><b>HD</b> Half day</span>
+          <span id="calHint">Click a day to change it. Drag over days to fill them.</span>
+        </div>
       </div>
     </div>
 
+    <div id="viewPhones" class="at-view" style="display:none;"></div>
+
     <div id="viewSelfie" style="display:none;">
-      <div class="filter-bar">
-        <label style="font-size:13.5px;font-weight:500;color:var(--blue-deep);">DATE:</label>
-        <input type="date" id="logDate" class="inp" onchange="loadSelfieLogs()">
-        <button class="btn btn-blue" onclick="loadSelfieLogs()">Load GPS Selfie Logs</button>
-      </div>
-      <div class="table-wrap" style="margin-top:8px;">
-        <table>
-          <thead><tr><th>Date</th><th>Emp ID</th><th>Name</th><th>Wing</th><th>Punch Type</th><th>Punch Time</th><th>Distance</th><th>Selfie</th></tr></thead>
-          <tbody id="selfieTbody"></tbody>
-        </table>
+      <div class="at-card">
+        <div class="at-bar">
+          <label class="at-f">Date<input type="date" id="logDate" class="inp" onchange="loadSelfieLogs()"></label>
+          <button class="btn btn-white" onclick="loadSelfieLogs()">Load again</button>
+        </div>
+        <div class="table-wrap">
+          <table class="at-list">
+            <thead><tr><th>Employee</th><th>Wing</th><th>Punch</th><th>Time</th><th>Distance</th><th>Selfie</th></tr></thead>
+            <tbody id="selfieTbody"></tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>
@@ -396,11 +397,13 @@
     var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx0ita_SccSbDP8W9B6DfAzNG6vuKZBUxCsh4YcYWfKXuXR3NTDecMpvuFnAxXbv1Hc/exec";
     var AMP = String.fromCharCode(38);
     var VALID_CODES = ["P", "A", "H", "PH", "SS", "CL", "S", "EL", "PL", "HD"];
+    var CODE_NAMES = { "-": "Not marked", IN: "Punch out pending", P: "Present", A: "Absent", H: "Sunday holiday", PH: "Festival holiday", SS: "2nd Saturday", CL: "Casual leave", S: "Sick leave", EL: "Earned leave", PL: "Paternity leave", HD: "Half day" };
     var ATT_CACHE_KEY = "globe_attendance_cache_v2";
     var ATT_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes instant cache
     var cachedAttBundle = null;
 
     var staffList = [], allAttendance = [], dailyStatus = {}, calMap = {}, undoStack = [];
+    var punchRuleFrom = "";   // from the server: first day of the punch in + punch out rule, "" = off
     var sheetHolidayMap = {};
     var sheetHolidayTitleMap = {};
     var selectedEmpId = "", pickerCtx = null;
@@ -456,6 +459,7 @@
       if (u === "B") return "A";
       if (u === "L") return "CL";
       if (u === "HALF" || u === "HALF DAY") return "HD";
+      if (u === "IN") return "IN";   // punched in, punch out pending (only from the server, never picked by hand)
       return VALID_CODES.indexOf(u) >= 0 ? u : "-";
     }
 
@@ -490,6 +494,7 @@
     function writeAttCache(bundle) {
       var slimBundle = {
         ts: bundle.ts,
+        punchRuleFrom: bundle.punchRuleFrom || "",
         staff: bundle.staff || [],
         holidays: bundle.holidays || [],
         attendance: compactAttendanceRows_(bundle.attendance || []),
@@ -525,23 +530,22 @@
       isViewAllReadOnly = (userRole === "PRINCIPAL" || userRole === "ACCOUNTS");
       isSelfOnly = (!isAdminEditor && !isViewAllReadOnly);
       isReadOnly = !isAdminEditor;
+      document.getElementById("tabPhones").style.display = isAdminEditor ? "" : "none";
 
       var banner = document.getElementById("roleLockBanner");
       if (isSelfOnly && sessionUser && sessionUser.id) {
         banner.style.display = "block";
         banner.innerText = "Self-Service Mode (" + userRole + "): Showing only your own attendance, selfie logs & PNG report cards (" + sessionUser.id + ").";
         document.getElementById("tabDaily").style.display = "none";
-        ["importExcelLabel", "dragCodeSel", "autoSunBtn", "sheetHolBtn", "bulkPrevBtn", "saveCalBtn", "saveAttBtn", "markAllPBtn", "resetAllBtn"].forEach(function (id) {
+        ["importExcelLabel", "dragCodeSel", "fillTools", "autoSunBtn", "sheetHolBtn", "bulkPrevBtn", "saveCalBtn", "saveAttBtn", "markAllPBtn", "resetAllBtn"].forEach(function (id) {
           var el = document.getElementById(id);
           if (el) el.classList.add("read-only-hide");
         });
-        var tBtn = document.getElementById("selfViewToggleBtn");
-        if (tBtn) tBtn.style.display = "inline-flex";
         switchTab("CALENDAR");
       } else if (isViewAllReadOnly) {
         banner.style.display = "block";
         banner.innerText = "View-Only Mode (" + userRole + "): Full staff visibility, Excel & PNG reports enabled. Only ADMIN can edit/save.";
-        ["importExcelLabel", "dragCodeSel", "autoSunBtn", "sheetHolBtn", "bulkPrevBtn", "saveCalBtn", "saveAttBtn", "markAllPBtn", "resetAllBtn"].forEach(function (id) {
+        ["importExcelLabel", "dragCodeSel", "fillTools", "autoSunBtn", "sheetHolBtn", "bulkPrevBtn", "saveCalBtn", "saveAttBtn", "markAllPBtn", "resetAllBtn"].forEach(function (id) {
           var el = document.getElementById(id);
           if (el) el.classList.add("read-only-hide");
         });
@@ -604,6 +608,7 @@
       if (sheetHolidayTitleMap[ds]) return ds + " • " + code + " (" + sheetHolidayTitleMap[ds] + ")";
       if (code === "H") return ds + " • Sunday Holiday";
       if (code === "SS") return ds + " • 2nd Saturday";
+      if (code === "IN") return ds + " • Punched in, punch out pending";
       return ds + " • " + code;
     }
 
@@ -616,17 +621,22 @@
 
     function switchTab(tab) {
       if (isSelfOnly && tab === "DAILY") return;
-      ["DAILY", "CALENDAR", "SELFIE"].forEach(function (t) {
+      ["DAILY", "CALENDAR", "SELFIE", "PHONES"].forEach(function (t) {
         var k = t.charAt(0) + t.slice(1).toLowerCase();
         document.getElementById("tab" + k).classList.toggle("active", t === tab);
         document.getElementById("view" + k).style.display = t === tab ? "block" : "none";
       });
+      document.getElementById("dayFigs").style.display = tab === "DAILY" ? "" : "none";
+      document.getElementById("empReport").style.display = tab === "DAILY" || tab === "CALENDAR" ? "" : "none";
+      document.getElementById("empReport").open = tab === "CALENDAR" && !PHONE.matches;
       if (tab === "CALENDAR") renderCalendarTable();
       if (tab === "SELFIE") loadSelfieLogs();
+      if (tab === "PHONES") GlobePhoneAdmin.open(document.getElementById("viewPhones"));
     }
 
     function applyAttBundleToUI(bundle) {
       expandHolidaysToMap(bundle.holidays || []);
+      punchRuleFrom = bundle.punchRuleFrom || "";
 
       staffList = (bundle.staff || []).filter(function (s) {
         return up(s.Status || "ACTIVE") !== "RESIGNED" && up(s.Status || "ACTIVE") !== "TERMINATED" && up(s.Status) !== "PENDING";
@@ -672,6 +682,7 @@
         var id = up(l.EmpID);
         var dt = String(l.Date || "").trim().slice(0, 10);
         if (!id || !dt || up(l.PunchType) !== "PUNCH IN") return;
+        if (punchRuleFrom && dt >= punchRuleFrom) return;   // the server has already worked out P / IN / A
 
         if (!calMap[id]) calMap[id] = {};
         var curCal = normCode(calMap[id][dt]);
@@ -708,8 +719,8 @@
 
     function fetchFreshAttBundle_(showOverlay) {
       if (showOverlay) {
-        document.getElementById("dailyTbody").innerHTML = '<tr><td colspan="5" style="text-align:center;padding:30px;color:var(--blue);font-weight:500;">Loading active staff & attendance...</td></tr>';
-        document.getElementById("calTbody").innerHTML = '<tr><td colspan="35" style="text-align:center;padding:30px;color:var(--blue);font-weight:500;">Loading holidays, month register & selfie punches...</td></tr>';
+        document.getElementById("dailyTbody").innerHTML = '<tr><td colspan="5" class="at-empty">Loading active staff & attendance...</td></tr>';
+        document.getElementById("calTbody").innerHTML = '<tr><td colspan="35" class="at-empty">Loading holidays, month register & selfie punches...</td></tr>';
         setAttLoading(true, "Fetching staff, holidays & attendance...", 25);
       }
 
@@ -730,6 +741,7 @@
             staff: resStaff.staff || [],
             holidays: res[1] || [],
             attendance: (res[2] && res[2].ok) ? (res[2].attendance || []) : [],
+            punchRuleFrom: (res[2] && res[2].punchRuleFrom) || "",
             logs: (res[3] && res[3].ok) ? (res[3].logs || []) : []
           };
           writeAttCache(bundle);
@@ -738,7 +750,6 @@
           if (showOverlay) {
             setAttLoading(true, "Attendance report loaded!", 100);
             setTimeout(function () { setAttLoading(false); }, 180);
-            showToast("Attendance report loaded!");
           }
         })
         .catch(function (err) {
@@ -757,7 +768,23 @@
         var id = up(r.EmpID), dt = String(r.Date || "").trim().slice(0, 10);
         if (id && dt) { if (!calMap[id]) calMap[id] = {}; calMap[id][dt] = normCode(r.Status); }
       });
+      markNoPunchDays();
     }
+
+    // From the rule's first day, a finished working day with no punch and no mark is Absent, as in the Daily tab.
+    function markNoPunchDays() {
+      if (!punchRuleFrom) return;
+      var today = dayText(new Date()), d = new Date(punchRuleFrom + "T00:00:00");
+      for (var ds = punchRuleFrom; ds < today; d.setDate(d.getDate() + 1), ds = dayText(d)) {
+        if (autoHolidayCode(ds)) continue;
+        staffList.forEach(function (s) {
+          var map = calMap[up(s.EmpID)], doj = String(s.DOJ || "").slice(0, 10);
+          if (/^\d{4}-/.test(doj) && doj > ds) return;
+          if (!map[ds] || map[ds] === "-") map[ds] = "A";
+        });
+      }
+    }
+    function dayText(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
 
     function applyAutoHolidaysForMonth() {
       if (isSelfOnly || isReadOnly) return;
@@ -843,23 +870,27 @@
     }
 
     function renderEmployeeSummary() {
-      var mKey = document.getElementById("calMonth").value || ""; document.getElementById("sumMonthLabel").innerText = mKey || "-";
+      var put = function (id, t) { document.getElementById(id).innerText = t; };
+      var mKey = document.getElementById("calMonth").value || "", month = mKey ? new Date(mKey + "-01T00:00:00").toLocaleDateString("en-IN", { month: "long", year: "numeric" }) : "-";
+      put("sumMonthLabel", month);
       var emp = staffList.find(function (s) { return up(s.EmpID) === up(selectedEmpId); });
-      if (!emp) { document.getElementById("selEmpMeta").innerText = "No employee selected"; return; }
-      document.getElementById("selEmpMeta").innerText = emp.FullName + " • " + emp.Wing + " • " + emp.Designation;
+      if (!emp) { put("selEmpMeta", "No employee selected"); put("sumMonthPct", ""); return; }
+      put("selEmpMeta", emp.FullName);
       var mSum = summarizeEmp(emp.EmpID, mKey), oSum = summarizeEmp(emp.EmpID, "");
       var worked = mSum.P + (mSum.HD * 0.5), base = worked + mSum.A + mSum.CL + mSum.S + mSum.EL + mSum.PL + (mSum.HD * 0.5);
       var pct = base > 0 ? ((worked / base) * 100).toFixed(1) + "%" : "0%";
-      document.getElementById("sumMonthPct").innerText = "Attendance: " + pct;
-      document.getElementById("sumMonthPills").innerHTML = '<span class="sum-pill c-P">P:' + mSum.P + '</span><span class="sum-pill c-A">A:' + mSum.A + '</span><span class="sum-pill c-H">H:' + mSum.H + '</span><span class="sum-pill c-PH">PH:' + mSum.PH + '</span><span class="sum-pill c-SS">SS:' + mSum.SS + '</span><span class="sum-pill c-CL">CL:' + mSum.CL + '</span><span class="sum-pill c-S">S:' + mSum.S + '</span><span class="sum-pill c-EL">EL:' + mSum.EL + '</span><span class="sum-pill c-PL">PL:' + mSum.PL + '</span><span class="sum-pill c-HD">HD:' + mSum.HD + '</span>';
-      document.getElementById("sumAllRecords").innerText = oSum.total + " Days Logged";
-      document.getElementById("sumAllPills").innerHTML = '<span class="sum-pill c-P">P:' + oSum.P + '</span><span class="sum-pill c-A">A:' + oSum.A + '</span><span class="sum-pill c-H">H:' + oSum.H + '</span><span class="sum-pill c-PH">PH:' + oSum.PH + '</span><span class="sum-pill c-SS">SS:' + oSum.SS + '</span><span class="sum-pill c-CL">CL:' + oSum.CL + '</span><span class="sum-pill c-S">S:' + oSum.S + '</span><span class="sum-pill c-EL">EL:' + oSum.EL + '</span><span class="sum-pill c-PL">PL:' + oSum.PL + '</span><span class="sum-pill c-HD">HD:' + oSum.HD + '</span>';
+      put("sumMonthPct", pct + " in " + month); put("sumMonthPct2", pct);
+      var cells = function (sum) { return VALID_CODES.map(function (c) { return '<div' + (sum[c] ? "" : ' class="zero"') + ' title="' + CODE_NAMES[c] + '"><b>' + sum[c] + '</b><span>' + c + '</span></div>'; }).join(""); };
+      document.getElementById("sumMonthPills").innerHTML = cells(mSum);
+      put("sumAllRecords", oSum.total + (oSum.total === 1 ? " day" : " days"));
+      document.getElementById("sumAllPills").innerHTML = cells(oSum);
     }
 
     function updateDailyKpis() {
-      var p = 0, a = 0, h = 0, l = 0;
-      staffList.forEach(function (s) { var st = normCode((dailyStatus[s.EmpID] && dailyStatus[s.EmpID].status) || "-"); if (st === "P") p++; else if (st === "A") a++; else if (st === "H" || st === "PH" || st === "SS") h++; else if (VALID_CODES.indexOf(st) >= 0) l++; });
+      var p = 0, a = 0, h = 0, l = 0, w = 0;
+      staffList.forEach(function (s) { var st = normCode((dailyStatus[s.EmpID] && dailyStatus[s.EmpID].status) || "-"); if (st === "P") p++; else if (st === "IN") w++; else if (st === "A") a++; else if (st === "H" || st === "PH" || st === "SS") h++; else if (VALID_CODES.indexOf(st) >= 0) l++; });
       document.getElementById("kTotal").innerText = staffList.length; document.getElementById("kPresent").innerText = p;
+      document.getElementById("kPending").innerText = w;
       document.getElementById("kAbsent").innerText = a; document.getElementById("kHoliday").innerText = h; document.getElementById("kLeave").innerText = l;
     }
 
@@ -876,7 +907,7 @@
 
     function renderDailyTable() {
       var rows = getVisibleStaff("dWing"), tb = document.getElementById("dailyTbody");
-      if (!rows.length) { tb.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px;">No matching staff.</td></tr>'; updateDailyKpis(); return; }
+      if (!rows.length) { tb.innerHTML = '<tr><td colspan="4" class="at-empty">No staff in this wing.</td></tr>'; updateDailyKpis(); return; }
       var codes = ["-"].concat(VALID_CODES);
       var dtVal = document.getElementById("attDate").value;
       var now = new Date();
@@ -897,29 +928,38 @@
         }
 
         var st = normCode(cur.status);
-        var opts = codes.map(function (c) { return '<option value="' + c + '"' + (st === c ? ' selected' : '') + '>' + c + '</option>'; }).join("");
+        var opts = (st === "IN" ? ["IN"] : []).concat(codes).map(function (c) { return '<option value="' + c + '"' + (st === c ? ' selected' : '') + '>' + CODE_NAMES[c] + '</option>'; }).join("");
         return '<tr' + (up(s.EmpID) === up(selectedEmpId) ? ' class="selected-row"' : '') + ' onclick="selectedEmpId=\'' + esc(s.EmpID) + '\';document.getElementById(\'selEmpSummary\').value=\'' + esc(s.EmpID) + '\';renderAllViews();" style="cursor:pointer;">' +
-          '<td style="color:var(--blue);font-size:13.5px;">' + esc(s.EmpID) + '</td><td>' + esc(s.FullName) + '</td><td>' + esc(s.Wing) + '<br><span style="font-size:13px;color:var(--muted);">' + esc(s.Designation) + '</span></td>' +
-          '<td onclick="event.stopPropagation();"><select class="sel c-' + (st === "-" ? "N" : st) + '"' + (isReadOnly ? ' disabled' : '') + ' onchange="setDailyStatus(\'' + esc(s.EmpID) + '\', this.value)">' + opts + '</select></td>' +
-          '<td onclick="event.stopPropagation();"><input type="text" class="inp" style="width:100%;max-width:220px;padding:5px 8px;" value="' + esc(cur.remarks === "-" ? "" : cur.remarks) + '"' + (isReadOnly ? ' disabled' : '') + ' oninput="setDailyRemark(\'' + esc(s.EmpID) + '\', this.value)"></td></tr>';
+          '<td class="at-who"><b>' + esc(s.FullName) + '</b><span>' + esc(s.EmpID) + '</span></td>' +
+          '<td class="full at-wing">' + esc(s.Wing) + '<span class="at-sub">' + esc(s.Designation) + '</span></td>' +
+          '<td class="at-st" onclick="event.stopPropagation();"><select aria-label="Status of ' + esc(s.FullName) + '" class="sel c-' + (st === "-" ? "N" : st) + '"' + (isReadOnly ? ' disabled' : '') + ' onchange="setDailyStatus(\'' + esc(s.EmpID) + '\', this.value)">' + opts + '</select></td>' +
+          '<td class="full" onclick="event.stopPropagation();"><input type="text" class="inp" aria-label="Remarks for ' + esc(s.FullName) + '" placeholder="Remarks" title="' + esc(cur.remarks) + '" value="' + (cur.remarks && cur.remarks !== "-" ? esc(cur.remarks) : "") + '"' + (isReadOnly ? ' disabled' : '') + ' oninput="setDailyRemark(\'' + esc(s.EmpID) + '\', this.value)"></td></tr>';
       }).join("");
       updateDailyKpis();
     }
 
+    // One person's month as a calendar: always possible for staff, and on phones for everyone.
+    var PHONE = window.matchMedia("(max-width: 700px)");
+    PHONE.addEventListener("change", function () { if (staffList.length) renderCalendarTable(); });
+    function miniLabel() { return selfMiniMode ? (isSelfOnly ? "Table view" : "All staff") : (isSelfOnly ? "Calendar view" : "One employee"); }
+
     function toggleSelfCalendarView() {
       selfMiniMode = !selfMiniMode;
       var tBtn = document.getElementById("selfViewToggleBtn");
-      if (tBtn) tBtn.innerText = selfMiniMode ? "Row View" : "Mini Grid";
+      if (tBtn) tBtn.innerText = miniLabel();
       renderCalendarTable();
     }
 
     function renderSelfMiniCalendar() {
       var wrap = document.getElementById("selfMiniCalWrap");
       var grid = document.getElementById("selfMiniCalGrid");
-      var tblWrap = document.querySelector("#viewCalendar .table-wrap");
+      var tblWrap = document.getElementById("calWrap");
       if (!wrap || !grid) return;
 
-      var showMini = isSelfOnly && selfMiniMode;
+      var showMini = (isSelfOnly || PHONE.matches) && selfMiniMode, tBtn = document.getElementById("selfViewToggleBtn");
+      tBtn.style.display = isSelfOnly || PHONE.matches ? "" : "none"; tBtn.innerText = miniLabel();
+      document.getElementById("calHint").innerText = isReadOnly ? "" : showMini ? "Tap a day to change it. Choose the employee in Employee report." : "Click a day to change it. Drag over days to fill them.";
+      document.getElementById("dragCodeBox").style.display = isReadOnly || PHONE.matches ? "none" : "";
       wrap.style.display = showMini ? "block" : "none";
       if (tblWrap) tblWrap.style.display = showMini ? "none" : "block";
       if (!showMini) return;
@@ -939,12 +979,10 @@
       for (var day = 1; day <= days; day++) {
         var ds = ym + "-" + ("0" + day).slice(-2);
         var code = map[ds] || autoHolidayCode(ds) || "-";
-        var cls = VALID_CODES.indexOf(code) >= 0 ? "c-" + code : "c-N";
+        var cls = VALID_CODES.indexOf(code) >= 0 || code === "IN" ? "c-" + code : "c-N";
         var tip = esc(getHolidayTooltip(ds, code));
-        html += '<div class="mini-day ' + cls + '" title="' + tip + '" onclick="showToast(\'' + tip.replace(/'/g, "") + '\')">' +
-          '<span class="d-num">' + ("0" + day).slice(-2) + '</span>' +
-          '<span class="d-code">' + code + '</span>' +
-        '</div>';
+        html += '<button type="button" class="mini-day ' + cls + '" title="' + tip + '" onclick="' + (isReadOnly ? 'showToast(\'' + tip.replace(/'/g, "") + '\')' : 'openPicker(event,\'' + esc(empId) + '\',\'' + ds + '\')') + '">' +
+          '<span class="d-num">' + day + '</span><span class="d-code">' + (code === "-" ? "" : code) + '</span></button>';
       }
       grid.innerHTML = html;
     }
@@ -955,29 +993,24 @@
       var days = new Date(y, m, 0).getDate(), rows = getVisibleStaff(null);
       var DOW = ["S", "M", "T", "W", "T", "F", "S"];
 
-      var th = '<tr><th>Emp ID</th><th>Employee Name</th>';
+      var th = '<tr><th class="nm">Employee</th>';
       for (var d = 1; d <= days; d++) {
-        var ds = ym + "-" + ("0" + d).slice(-2);
-        var dow = new Date(y, m - 1, d).getDay();
-        var h = autoHolidayCode(ds);
-        var topTag = h ? '<span style="color:#e3b45c;">' + h + '</span>' : '<span style="color:#e2e8f0;">' + DOW[dow] + '</span>';
-        var tip = esc(getHolidayTooltip(ds, h || DOW[dow]));
-        th += '<th title="' + tip + '" style="text-align:center;min-width:38px;">' + ("0" + d).slice(-2) + '<br>' + topTag + '</th>';
+        var ds = ym + "-" + ("0" + d).slice(-2), h = autoHolidayCode(ds), letter = DOW[new Date(y, m - 1, d).getDay()];
+        th += '<th' + (h ? ' class="off"' : '') + ' title="' + esc(getHolidayTooltip(ds, h || letter)) + '">' + d + '<small>' + letter + '</small></th>';
       }
-      th += '<th>P</th><th>A</th><th>H</th><th>PH</th><th>SS</th><th>CL</th><th>HD</th></tr>';
-      document.getElementById("calThead").innerHTML = th;
+      var TOTALS = ["P", "A", "H", "PH", "SS", "CL", "HD"];
+      document.getElementById("calThead").innerHTML = th + TOTALS.map(function (c) { return '<th class="tot" title="Total ' + CODE_NAMES[c] + '">' + c + '</th>'; }).join("") + '</tr>';
 
       document.getElementById("calTbody").innerHTML = rows.map(function (s) {
         var id = up(s.EmpID), map = calMap[id] || {}, sum = summarizeEmp(id, ym);
-        var cells = '<td style="color:var(--blue);font-size:13.5px;">' + esc(s.EmpID) + '</td><td>' + esc(s.FullName) + '</td>';
+        var cells = '<td class="nm at-who"><b>' + esc(s.FullName) + '</b><span>' + esc(s.EmpID) + '</span></td>';
         for (var day = 1; day <= days; day++) {
           var ds = ym + "-" + ("0" + day).slice(-2);
           var code = map[ds] || autoHolidayCode(ds) || "-";
-          var cls = VALID_CODES.indexOf(code) >= 0 ? "c-" + code : "c-N";
-          var tip = esc(getHolidayTooltip(ds, code));
-          cells += '<td title="' + tip + '" class="cal-cell ' + cls + '" data-emp="' + esc(id) + '" data-ds="' + ds + '" onmousedown="onCalCellMouseDown(event)" onmouseenter="onCalCellMouseEnter(event)" onclick="if(!dragMoved)openPicker(event,\'' + esc(id) + '\',\'' + ds + '\')">' + code + '</td>';
+          var cls = VALID_CODES.indexOf(code) >= 0 || code === "IN" ? "c-" + code : "c-N";
+          cells += '<td title="' + esc(getHolidayTooltip(ds, code)) + '" class="cal-cell ' + cls + '" data-emp="' + esc(id) + '" data-ds="' + ds + '" onmousedown="onCalCellMouseDown(event)" onmouseenter="onCalCellMouseEnter(event)" onclick="if(!dragMoved)openPicker(event,\'' + esc(id) + '\',\'' + ds + '\')">' + code + '</td>';
         }
-        return '<tr>' + cells + '<td style="color:#22704f;">' + sum.P + '</td><td style="color:#b3372f;">' + sum.A + '</td><td style="color:#7f5207;">' + sum.H + '</td><td style="color:#7f5207;">' + sum.PH + '</td><td style="color:#3730a3;">' + sum.SS + '</td><td style="color:#1f5f8b;">' + sum.CL + '</td><td style="color:#c2410c;">' + sum.HD + '</td></tr>';
+        return '<tr>' + cells + TOTALS.map(function (c) { return '<td class="tot">' + sum[c] + '</td>'; }).join("") + '</tr>';
       }).join("");
 
       renderSelfMiniCalendar();
@@ -986,10 +1019,11 @@
     function openPicker(ev, empId, ds) {
       if (isSelfOnly || isReadOnly) return;
       ev.stopPropagation(); var prev = (calMap[empId] && calMap[empId][ds]) || autoHolidayCode(ds) || "-";
-      pickerCtx = { empId: empId, ds: ds, prev: prev }; document.getElementById("pickerLabel").innerText = empId + " • " + ds;
+      pickerCtx = { empId: empId, ds: ds, prev: prev }; var who = staffList.find(function (s) { return up(s.EmpID) === empId; });
+      document.getElementById("pickerLabel").innerText = (who ? who.FullName : empId) + ", " + new Date(ds + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" });
       var pop = document.getElementById("cellPicker"); pop.style.display = "block";
-      pop.style.left = Math.min(window.innerWidth - 296, Math.max(8, ev.clientX - 100)) + "px";
-      pop.style.top = Math.min(window.innerHeight - 210, Math.max(8, ev.clientY + 8)) + "px";
+      pop.style.left = Math.max(8, Math.min(window.innerWidth - 306, ev.clientX - 100)) + "px";
+      pop.style.top = Math.max(8, Math.min(window.innerHeight - pop.offsetHeight - 10, ev.clientY + 8)) + "px";
     }
     function closePicker() { document.getElementById("cellPicker").style.display = "none"; pickerCtx = null; }
     function pickCode(code) { if (!pickerCtx) return; var id = pickerCtx.empId, ds = pickerCtx.ds; if (!calMap[id]) calMap[id] = {}; undoStack.push({ empId: id, ds: ds, prev: calMap[id][ds] }); calMap[id][ds] = code; closePicker(); renderAllViews(); }
@@ -1012,7 +1046,7 @@
             showToast("Save failed");
           }
         })
-        .finally(function () { btn.disabled = false; btn.innerText = "Save Daily Attendance"; });
+        .finally(function () { btn.disabled = false; btn.innerText = "Save attendance"; });
     }
 
     function saveMonthRegisterToSheet() {
@@ -1024,7 +1058,7 @@
       var days = new Date(Number(p[0]), Number(p[1]), 0).getDate();
       var btn = document.getElementById("saveCalBtn");
       btn.disabled = true;
-      btn.innerText = "Saving Month...";
+      btn.innerText = "Saving...";
 
       var records = [];
       for (var d = 1; d <= days; d++) {
@@ -1059,7 +1093,7 @@
       .then(function (res) {
         if (res && res.ok) {
           clearAttCache();
-          showToast("Saved full " + ym + " (" + (res.count || records.length) + " rows) in 1 shot!");
+          showToast("Month " + ym + " saved");
           loadStaffAndSync(true);
         } else {
           showToast("" + ((res && res.error) || "Bulk save failed"));
@@ -1070,7 +1104,7 @@
       })
       .finally(function () {
         btn.disabled = false;
-        btn.innerText = "Save Month Register";
+        btn.innerText = "Save month";
       });
     }
 
@@ -1086,17 +1120,19 @@
     }
 
     function loadSelfieLogs() {
-      var dt = document.getElementById("logDate").value, tb = document.getElementById("selfieTbody"); tb.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;">Fetching logs...</td></tr>';
+      var dt = document.getElementById("logDate").value, tb = document.getElementById("selfieTbody"); tb.innerHTML = '<tr><td colspan="6" class="at-empty">Fetching logs...</td></tr>';
       fetch(SCRIPT_URL + "?action=getSelfAttendanceLogs" + AMP + "date=" + encodeURIComponent(dt) + AMP + "t=" + Date.now(), { redirect: "follow" }).then(function (r) { return r.json(); }).then(function (res) {
         var logs = (res && res.logs) || [];
         if (isSelfOnly && sessionUser && sessionUser.id) {
           var myId = up(sessionUser.id);
           logs = logs.filter(function (l) { return up(l.EmpID) === myId; });
         }
-        if (!logs.length) { tb.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;">No logs for ' + esc(dt) + '.</td></tr>'; return; }
+        if (!logs.length) { tb.innerHTML = '<tr><td colspan="6" class="at-empty">No logs for ' + esc(dt) + '.</td></tr>'; return; }
         var staffWingMap = {};
         staffList.forEach(function (s) { staffWingMap[up(s.EmpID)] = s.Wing; });
-        tb.innerHTML = logs.map(function (l) { return '<tr><td>' + esc(l.Date) + '</td><td>' + esc(l.EmpID) + '</td><td>' + esc(l.FullName) + '</td><td>' + esc(l.Wing || staffWingMap[up(l.EmpID)] || "-") + '</td><td><span class="badge b-ok">' + esc(l.PunchType) + '</span></td><td>' + esc(l.PunchTime) + '</td><td>' + esc(l.DistanceMeters) + 'm</td><td>' + (l.SelfieURL ? '<a href="' + esc(l.SelfieURL) + '" target="_blank" class="btn btn-white btn-sm">View</a>' : '-') + '</td></tr>'; }).join("");
+        tb.innerHTML = logs.map(function (l) {
+          return '<tr><td class="at-who"><b>' + esc(l.FullName) + '</b><span>' + esc(l.EmpID) + '</span></td><td class="full">' + esc(l.Wing || staffWingMap[up(l.EmpID)] || "-") + '</td><td data-l="Punch">' + (up(l.PunchType) === "PUNCH OUT" ? "Out" : "In") + '</td><td data-l="Time">' + esc(l.PunchTime) + '</td><td data-l="Distance">' + esc(l.DistanceMeters) + ' m</td><td>' + (l.SelfieURL ? '<a href="' + esc(l.SelfieURL) + '" target="_blank" class="btn btn-white btn-sm">View selfie</a>' : '-') + '</td></tr>';
+        }).join("");
       });
     }
 
@@ -1172,6 +1208,7 @@
     }
 
     function renderAllViews() { renderEmployeeSummary(); renderDailyTable(); renderCalendarTable(); }
+    document.addEventListener("click", function (e) { var t = document.getElementById("fillTools"); if (t.open && (!t.contains(e.target) || e.target.closest("button"))) t.open = false; });
     document.addEventListener("click", function (e) { var pop = document.getElementById("cellPicker"); if (pop && pop.style.display === "block" && !pop.contains(e.target)) closePicker(); });
     window.onload = function () {
       if (window.parent && window.parent !== window) {

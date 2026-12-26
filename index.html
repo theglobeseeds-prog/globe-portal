@@ -666,14 +666,15 @@
       var active = staff.filter(function (s) { return status(s) === "ACTIVE"; });
       var names = {};
       active.forEach(function (s) { names[clean(s.EmpID)] = clean(s.Wing) || "OTHER"; });
-      var here = function (r) { return status(r) === "P" || status(r) === "HD"; };
+      var here = function (r) { return status(r) === "P" || status(r) === "HD" || status(r) === "IN"; };   // IN = punched in, punch out pending
       var on = function (d) { return month.filter(function (r) { return clean(r.Date).slice(0, 10) === d && names[clean(r.EmpID)]; }); };
       var today = on(day), present = today.filter(here).length, absent = today.filter(function (r) { return status(r) === "A"; }).length;
+      var waiting = today.filter(function (r) { return status(r) === "IN"; }).length;
       var holiday = today.length && today.every(function (r) { return ["H", "PH", "SS"].indexOf(status(r)) !== -1; });
       var pct = active.length ? present / active.length * 100 : 0;
       var att = "openModule('globe_staff_attendance.html','staff_attendance')";
       setHtml("heroCard", ring(holiday ? 0 : pct) + '<div><h2>Staff today</h2><p>' +
-        (holiday ? "Today is a holiday." : present + " of " + active.length + " are present" + (absent ? ", " + absent + " absent." : ".")) +
+        (holiday ? "Today is a holiday." : present + " of " + active.length + " are present" + (absent ? ", " + absent + " absent" : "") + (waiting ? ". Punch out pending: " + waiting + "." : ".")) +
         '</p><button type="button" class="cta" onclick="' + att + '">Open attendance</button></div>');
 
       var punched = {};
@@ -718,7 +719,7 @@
       (me.todayLogs || []).forEach(function (l) { log[clean(l.PunchType).toUpperCase()] = clean(l.PunchTime); });
       var inAt = log["PUNCH IN"], outAt = log["PUNCH OUT"], go = "openModule('globe_staff_self_attendance.html','self_att')";
       setHtml("heroCard", '<button type="button" class="punch" onclick="' + go + '">' + icon("self_att") + (inAt ? (outAt ? "Done" : "Punch out") : "Punch in") + '</button><div><h2>' +
-        (inAt ? "In at " + safe(inAt) : "You have not punched in") + '</h2><p>' + (outAt ? "Out at " + safe(outAt) + ". See you tomorrow." : (inAt ? "Punch out when you leave the campus." : "Campus GPS and a selfie are needed.")) + '</p></div>');
+        (inAt ? "In at " + safe(inAt) : "You have not punched in") + '</h2><p>' + (outAt ? "Out at " + safe(outAt) + ". See you tomorrow." : (inAt ? (me.punchRule ? "Punch out when you leave. Without it, this day is counted as Absent." : "Punch out when you leave the campus.") : "Campus GPS and a selfie are needed.")) + '</p></div>');
       var count = function (list, code) { return list.filter(function (r) { return code.indexOf(clean(r.Status).toUpperCase()) !== -1; }).length; };
       setHtml("figures", '<div><span>Present this month</span><b>' + count(month, ["P"]) + '</b><small>days</small></div><div class="tint"><span>Leave this month</span><b>' + count(month, ["CL", "SL", "S", "EL", "PL", "ML", "HD"]) + '</b><small>days</small></div>');
       showList("Your requests", [["emp_leave", "Leave waiting for approval", count(leaves, ["PENDING"]), "globe_staff_leave.html"], ["emp_leave", "Leave approved", count(leaves, ["APPROVED"]), "globe_staff_leave.html"]]);
