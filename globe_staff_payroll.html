@@ -140,6 +140,8 @@
   </style>
   <link rel="stylesheet" href="globe_navy.css">
   <script src="globe_navy.js"></script>
+  <link rel="stylesheet" href="globe_gloss.css">
+  <script src="globe_gloss.js"></script>
 
 </head>
 <body oncontextmenu="return false;">
@@ -851,6 +853,7 @@
       var today = new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
       var monthLabel = formatMonthTitle(r.MonthKey);
       document.getElementById("slipMonthBanner").innerText = "PAYSLIP FOR THE MONTH OF " + monthLabel;
+      GlobeGloss.put(".slip-school-name", GlobeGloss.school(r.Wing)); GlobeGloss.put(".slip-subline", GlobeGloss.address);
       document.getElementById("slipIssueTag").innerText = "ISSUE DATE: " + today.toUpperCase();
 
       var wmText = r.EmpID + " • " + today;

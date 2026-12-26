@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="globe_secure.js"></script>
+  <script src="globe_secure.js"></script><script src="globe_fingerprint.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
   <title>The Globe School &amp; Junior College portal</title>
@@ -63,6 +63,19 @@
     .btn-login { width: 100%; min-height: 52px; margin-top: 18px; border: 0; border-radius: 12px; background: var(--blue); color: #fff; font-size: 17px; font-weight: 600; }
     .btn-login:hover { background: #184d72; }
     .btn-login:disabled { opacity: .6; }
+    .btn-fp { width: 100%; min-height: 52px; margin-top: 10px; border: 1.5px solid var(--blue); border-radius: 12px; background: #fff; color: var(--blue); font-size: 17px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; }
+    .btn-fp svg { width: 26px; height: 26px; }
+    .btn-fp:hover { background: #eef5fa; }
+    .btn-fp:disabled { opacity: .6; }
+    .fp-card { text-align: center; max-width: 400px; }
+    .fp-card p { margin: 10px 0 0; line-height: 1.5; }
+    .fp-card .fp-note { font-size: 14px; opacity: .75; }
+    .fp-mark { display: grid; place-items: center; width: 84px; height: 84px; margin: 6px auto 16px; border-radius: 50%; background: var(--blue); color: #fff; }
+    .fp-mark svg { width: 50px; height: 50px; }
+    .fp-msg { margin-top: 12px; color: #b3261e; font-weight: 500; }
+    .fp-msg:empty { display: none; }
+    .fp-msg.good { color: #1d7a4d; }
+    .fp-card .pin-link { margin-top: 12px; min-height: 44px; }
     .pin-link-wrap { text-align: center; }
     .pin-link { min-height: 44px; margin-top: 4px; }
     .reg-box { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 10px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 15px; color: var(--muted); }
@@ -217,6 +230,13 @@
     }
     @media (prefers-reduced-motion: reduce) { #logoArt *, .face circle { animation: none !important; } }
   </style>
+  <link rel="stylesheet" href="globe_gloss.css">
+  <script src="globe_gloss.js"></script>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#12304a">
+  <link rel="apple-touch-icon" href="app_icon_apple.png">
+  <meta name="apple-mobile-web-app-title" content="The Globe">
+  <script src="globe_app.js"></script>
 </head>
 <body>
 
@@ -270,6 +290,7 @@
         </div>
         <div id="loginErr" class="err-box" role="alert"></div>
         <button type="button" class="btn-login" id="loginBtn" onclick="doLogin()">Sign in</button>
+        <div id="fpLoginBox" style="display:none;"><button type="button" class="btn-fp" id="fpLoginBtn" onclick="GlobeFingerprint.login()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 8.500A8 8 0 0 1 19 8M4 13a8 8 0 0 1 16-1c0 2-.2 3.600-.7 5.200M7.500 18.500c.6-1.700.9-3.500.9-5.700a3.600 3.600 0 0 1 7.200 0c0 2.900-.5 5.400-1.500 7.700M12 12.800c0 3-.5 5.600-1.500 7.900"/></svg><span id="fpLoginText">Sign in with fingerprint</span></button></div>
         <div class="pin-link-wrap"><button type="button" class="pin-link" onclick="openPinModal()">Set or change password and PIN</button></div>
         <div class="reg-box">
           <div><strong>New staff member?</strong>Submit details to get access</div>
@@ -294,6 +315,19 @@
     </div>
   </div>
 
+  <!-- ==================== FINGERPRINT ==================== -->
+  <div class="modal-overlay" id="fpModal">
+    <div class="modal-card fp-card" role="dialog" aria-modal="true" aria-labelledby="fpTitle">
+      <i class="fp-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 8.500A8 8 0 0 1 19 8M4 13a8 8 0 0 1 16-1c0 2-.2 3.600-.7 5.200M7.500 18.500c.6-1.700.9-3.500.9-5.700a3.600 3.600 0 0 1 7.200 0c0 2.900-.5 5.400-1.500 7.700M12 12.800c0 3-.5 5.600-1.500 7.900"/></svg></i>
+      <h2 id="fpTitle">Sign in with your fingerprint</h2>
+      <p>Use this device's fingerprint or face next time, without typing a password. Your fingerprint stays in your phone; the school does not get it.</p>
+      <p class="fp-note">Turn it on only on your own phone or computer.</p>
+      <div id="fpMsg" class="fp-msg" role="status"></div>
+      <button type="button" class="btn-login" id="fpSetupBtn" onclick="GlobeFingerprint.setup()">Turn on fingerprint</button>
+      <button type="button" class="pin-link" id="fpLaterBtn" onclick="GlobeFingerprint.close()">Not now</button>
+    </div>
+  </div>
+
   <!-- ==================== INSIDE THE PORTAL ==================== -->
   <div id="dashScreen" style="display:none;">
     <nav class="rail" aria-label="Modules"><img src="logo_full.webp" alt="The Globe"><div class="nav-pills" id="topNavPills"></div></nav>
@@ -306,6 +340,7 @@
           <div class="user-pop">
             <b id="userIdText"></b><span id="userBadge"></span>
             <button type="button" onclick="openPinModal(true)">Change password or PIN</button>
+            <button type="button" id="fpMenuBtn" style="display:none;" onclick="GlobeFingerprint.menu()">Set up fingerprint login</button>
             <button type="button" class="btn-logout" onclick="doLogout()">Log out</button>
           </div>
         </details>
@@ -397,6 +432,33 @@
       box.style.display = msg ? "block" : "none";
     }
 
+    // Shared by password login and fingerprint login.
+    function finishLogin(res, enteredId) {
+      try { localStorage.setItem("globeLastUserId", String(res.user.userId || enteredId).toUpperCase()); } catch (e) {}
+      var normRole = normalizeRole(res.user.designation || res.user.role || "STAFF");
+      var acc = getAccessMeta(normRole);
+      var sessionUser = {
+        name: res.user.name,
+        role: acc.role,
+        accessMode: acc.accessMode,
+        canEdit: acc.canEdit,
+        scope: acc.scope,
+        id: res.user.userId,
+        wingClass: res.user.wingClass || "ALL",
+        hasDefaultPass: !!res.user.hasDefaultPass
+      };
+      if (res.mustChange) {
+        pendingUser = sessionUser;
+        openPinModal();
+        document.getElementById("pEmpId").value = sessionUser.id;
+        document.getElementById("pinErr").innerText = "This is a temporary password. Set your own password (8+ letters and numbers) and a 4-digit PIN to continue.";
+        document.getElementById("pinErr").style.display = "block";
+        return;
+      }
+      sessionStorage.setItem("globeSession", JSON.stringify(sessionUser));
+      openDashboard(sessionUser);
+    }
+
     function doLogin() {
       showErr("");
       var btn = document.getElementById("loginBtn");
@@ -417,29 +479,8 @@
         .then(function (r) { return r.json(); })
         .then(function (res) {
           if (res && res.ok && res.user) {
-            try { localStorage.setItem("globeLastUserId", String(res.user.userId || enteredId).toUpperCase()); } catch (e) {}
-            var normRole = normalizeRole(res.user.designation || res.user.role || "STAFF");
-            var acc = getAccessMeta(normRole);
-            var sessionUser = {
-              name: res.user.name,
-              role: acc.role,
-              accessMode: acc.accessMode,
-              canEdit: acc.canEdit,
-              scope: acc.scope,
-              id: res.user.userId,
-              wingClass: res.user.wingClass || "ALL",
-              hasDefaultPass: !!res.user.hasDefaultPass
-            };
-            if (res.mustChange) {
-              pendingUser = sessionUser;
-              openPinModal();
-              document.getElementById("pEmpId").value = sessionUser.id;
-              document.getElementById("pinErr").innerText = "This is a temporary password. Set your own password (8+ letters and numbers) and a 4-digit PIN to continue.";
-              document.getElementById("pinErr").style.display = "block";
-              return;
-            }
-            sessionStorage.setItem("globeSession", JSON.stringify(sessionUser));
-            openDashboard(sessionUser);
+            finishLogin(res, enteredId);
+            if (currentUser) GlobeFingerprint.offer();
           } else {
             showErr("" + ((res && res.error) || "Invalid User ID, Password, or PIN"));
           }
@@ -481,11 +522,13 @@
             try { localStorage.setItem("globeLastUserId", uid); } catch (e) {}
             ok.innerText = "" + (res.message || "Saved!");
             ok.style.display = "block";
+            if (newPass) GlobeFingerprint.passwordChanged();
             setTimeout(function () {
               closePinModal();
               if (pendingUser && pendingUser.id === uid) {
                 var u = pendingUser; pendingUser = null; u.hasDefaultPass = false;
                 openDashboard(u);
+                GlobeFingerprint.offer();
               }
             }, 1400);
           } else {
@@ -531,6 +574,7 @@
       document.getElementById("upcomingModules").innerHTML = soon;
       document.getElementById("upcomingTitle").style.display = soon ? "" : "none";
       closeModule();
+      GlobeFingerprint.refresh();
     }
 
     /* ---------- icons and menu ---------- */
@@ -702,6 +746,7 @@
       document.getElementById("loginScreen").style.display = "";
       growLogo();
       applySavedUserId();
+      GlobeFingerprint.loggedOut();
     }
 
     window.onload = function () {

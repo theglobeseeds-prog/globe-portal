@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "The Globe School & Junior College",
+  "short_name": "The Globe",
+  "description": "Staff portal of The Globe School & Junior College, Madhurawada, Visakhapatnam",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#12304a",
+  "theme_color": "#12304a",
+  "icons": [
+    { "src": "app_icon_192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "app_icon_512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "app_icon_mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -60,26 +60,6 @@
     .slot-sub { display: block; font-weight: 600; font-size: 13.5px; line-height: 1.25; }
     .slot-fac { display: block; color: #334155; font-size: 12px; font-weight: 700; margin-top: 2px; }
 
-    /* Subject & Slot Corporate Palette */
-    .sub-physics   { background: #e3edf4 !important; color: #1f5f8b !important; }
-    .sub-chemistry { background: #fce7f3 !important; color: #9d174d !important; }
-    .sub-maths     { background: #ede9fe !important; color: #5b21b6 !important; }
-    .sub-biology   { background: #e0f1e8 !important; color: #22704f !important; }
-    .sub-science   { background: #e0f1e8 !important; color: #22704f !important; }
-    .sub-evs       { background: #ecfccb !important; color: #3f6212 !important; }
-    .sub-english   { background: #fbf1dc !important; color: #7f5207 !important; }
-    .sub-telugu    { background: #ffedd5 !important; color: #9a3412 !important; }
-    .sub-hindi     { background: #fae8ff !important; color: #86198f !important; }
-    .sub-sanskrit  { background: #fbf1dc !important; color: #7f5207 !important; }
-    .sub-social    { background: #e3edf4 !important; color: #3730a3 !important; }
-    .sub-computer  { background: #cffafe !important; color: #155e75 !important; }
-    .sub-games     { background: #fbeceb !important; color: #b3372f !important; }
-    .sub-assembly  { background: #e2e8f0 !important; color: #142636 !important; }
-    .sub-break     { background: #f0d9a4 !important; color: #713f12 !important; font-style: italic; font-weight: 600; }
-    .sub-lunch     { background: #fed7aa !important; color: #7c2d12 !important; font-style: italic; font-weight: 600; }
-    .slot-break    { background: #f8fafc !important; color: #94a3b8; font-style: italic; font-weight: 700; }
-    .clash-cell    { background: #fecaca !important; color: #7f1d1d !important; outline: 2px solid var(--danger); }
-
     #toast { display: none; position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--blue-deep); color: #fff; border: 1.5px solid var(--gold); padding: 10px 20px; border-radius: 26px; font-size: 14.5px; font-weight: 700; z-index: 99999; }
 
     @page { size: A4 landscape; margin: 8mm; }
@@ -175,6 +155,8 @@
   </style>
   <link rel="stylesheet" href="globe_navy.css">
   <script src="globe_navy.js"></script>
+  <link rel="stylesheet" href="globe_gloss.css">
+  <script src="globe_gloss.js"></script>
 
 </head>
 <body>
@@ -200,7 +182,7 @@
       <img src="globe_logo.png" alt="Globe Logo" class="print-logo" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='glove_logo.png';}else{this.style.visibility='hidden';}">
       <div class="p-center">
         <h2>The Globe School & Junior College</h2>
-        <div class="p-loc">Visakhapatnam • Andhra Pradesh</div>
+        <div class="p-loc">D.No. 27-15/31, Ayodhya Nagar, Madhurawada, Visakhapatnam-48</div>
         <div class="p-sub">Academic Time Table • Session 2026–27</div>
         <div class="p-badge" id="printBadge">06 PEARLS</div>
       </div>
@@ -227,28 +209,15 @@
       <span id="metaInfo" style="margin-left:auto;font-size:13.5px;font-weight:500;color:var(--blue-deep);"></span>
     </div>
 
-    <div class="legend-bar">
-      <span>Color Key:</span>
-      <span class="leg-pill sub-physics">Physics</span>
-      <span class="leg-pill sub-chemistry">Chemistry</span>
-      <span class="leg-pill sub-maths">Maths</span>
-      <span class="leg-pill sub-biology">Biology / Science</span>
-      <span class="leg-pill sub-english">English</span>
-      <span class="leg-pill sub-telugu">Telugu</span>
-      <span class="leg-pill sub-hindi">Hindi</span>
-      <span class="leg-pill sub-social">Social</span>
-      <span class="leg-pill sub-computer">Computer</span>
-      <span class="leg-pill sub-games">Games</span>
-      <span class="leg-pill sub-assembly">Assembly</span>
-      <span class="leg-pill sub-break">Break</span>
-      <span class="leg-pill sub-lunch">Lunch</span>
-    </div>
+    <div class="legend-bar tt-key" id="ttKey"></div>
 
     <div class="note-banner" id="examNote" style="display:none;">
       CO Note: Every Friday CDF Exam (3.15 PM – 4.00 PM) • 1st & 3rd Saturday Mains Exams (9.00 AM – 12.00 Noon).
     </div>
 
-    <div class="table-wrap">
+    <div class="tt-days" id="ttDays"></div>
+    <div class="tt-list" id="ttList"></div>
+    <div class="table-wrap tt">
       <table>
         <thead id="ttThead"></thead>
         <tbody id="ttTbody"></tbody>
@@ -310,48 +279,68 @@
     var currentView = "CLASS";
     var currentBadgeText = "TIME TABLE";
 
-    function subjectColorMap_(subj, slotType) {
-      var st = String(slotType || "").toUpperCase();
-      var s = String(subj || "").toUpperCase().trim();
-      if (st === "BREAK" || s === "BREAK") return { bg: "#f0d9a4", fg: "#713f12" };
-      if (s === "LUNCH") return { bg: "#fed7aa", fg: "#7c2d12" };
-      if (s.indexOf("ASSEMBLY") >= 0) return { bg: "#e2e8f0", fg: "#142636" };
-      if (s.indexOf("PHYS") >= 0) return { bg: "#e3edf4", fg: "#1f5f8b" };
-      if (s.indexOf("CHEM") >= 0) return { bg: "#fce7f3", fg: "#9d174d" };
-      if (s.indexOf("MATH") >= 0) return { bg: "#ede9fe", fg: "#5b21b6" };
-      if (s.indexOf("BIO") >= 0) return { bg: "#e0f1e8", fg: "#22704f" };
-      if (s.indexOf("SCI") >= 0) return { bg: "#e0f1e8", fg: "#22704f" };
-      if (s.indexOf("EVS") >= 0) return { bg: "#ecfccb", fg: "#3f6212" };
-      if (s.indexOf("ENG") >= 0) return { bg: "#fbf1dc", fg: "#7f5207" };
-      if (s.indexOf("TEL") >= 0) return { bg: "#ffedd5", fg: "#9a3412" };
-      if (s.indexOf("HIN") >= 0) return { bg: "#fae8ff", fg: "#86198f" };
-      if (s.indexOf("SANS") >= 0) return { bg: "#fbf1dc", fg: "#7f5207" };
-      if (s.indexOf("SOC") >= 0) return { bg: "#e3edf4", fg: "#3730a3" };
-      if (s.indexOf("COMP") >= 0) return { bg: "#cffafe", fg: "#155e75" };
-      if (s.indexOf("GAME") >= 0 || s.indexOf("PET") >= 0 || s.indexOf("KARATE") >= 0 || s.indexOf("SKAT") >= 0) return { bg: "#fbeceb", fg: "#b3372f" };
-      return { bg: "#ffffff", fg: "#12304a" };
+    // Subject colours: deep corporate tones, always shown with a short code and the full name.
+    var SUBJECTS = [
+      [/ASSEMBLY|PRAYER/, "AS", "#6b7f92", "Assembly"], [/MORAL/, "MS", "#8c6d46", "Moral story"], [/PHYS(?!ICAL)/, "PH", "#2b7fb0", "Physics"], [/CHEM/, "CH", "#7a3f68", "Chemistry"],
+      [/MATH/, "MA", "#12304a", "Maths"], [/BIO|BOT|ZOO/, "BI", "#22704f", "Biology"], [/COMP/, "CO", "#1b7f88", "Computer"], [/EVS/, "EV", "#4f7a3a", "EVS"],
+      [/SOC/, "SO", "#4c5f9a", "Social"], [/SCI/, "SC", "#22704f", "Science"], [/ENG/, "EN", "#a8752a", "English"], [/TEL/, "TE", "#a9502f", "Telugu"],
+      [/HIN/, "HI", "#8d3448", "Hindi"], [/SANS/, "SA", "#74562c", "Sanskrit"], [/GAME|PET|KARATE|SKAT|YOGA|PHYSICAL/, "GA", "#5c6f2a", "Games"]
+    ];
+    var model = { title: "", cols: [], days: [], groups: false }, openDay = Math.max(0, Math.min(5, new Date().getDay() - 1));
+
+    function esc_(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
+
+    // One period as the screen, the print and the picture show it.
+    function cell_(e) {
+      var name = String(e.Subject || "").trim(), u = name.toUpperCase(), brk = String(e.SlotType || "").toUpperCase() === "BREAK" || /^(BREAK|LUNCH)$/.test(u);
+      var s = SUBJECTS.filter(function (x) { return x[0].test(u); })[0] || [0, u.replace(/[^A-Z]/g, "").slice(0, 2) || "-", "#526270", name];
+      var nice = name.toLowerCase().replace(/(^|[\s\/(-])([a-z])/g, function (m, a, b) { return a + b.toUpperCase(); }).replace(/\bEvs\b/, "EVS").replace(/\bPet\b/, "PET");
+      return { name: nice, sub: e.Faculty && e.Faculty !== "-" ? String(e.Faculty) : "", code: s[1], color: brk ? "#e3b45c" : s[2], subject: s[3], kind: brk ? "break" : s[1] === "AS" ? "soft" : "" };
     }
 
-    function subjectClass_(subj, slotType) {
-      var st = String(slotType || "").toUpperCase();
-      var s = String(subj || "").toUpperCase().trim();
-      if (st === "BREAK" || s === "BREAK") return "sub-break";
-      if (s === "LUNCH") return "sub-lunch";
-      if (s.indexOf("ASSEMBLY") >= 0) return "sub-assembly";
-      if (s.indexOf("PHYS") >= 0) return "sub-physics";
-      if (s.indexOf("CHEM") >= 0) return "sub-chemistry";
-      if (s.indexOf("MATH") >= 0) return "sub-maths";
-      if (s.indexOf("BIO") >= 0) return "sub-biology";
-      if (s.indexOf("SCI") >= 0) return "sub-science";
-      if (s.indexOf("EVS") >= 0) return "sub-evs";
-      if (s.indexOf("ENG") >= 0) return "sub-english";
-      if (s.indexOf("TEL") >= 0) return "sub-telugu";
-      if (s.indexOf("HIN") >= 0) return "sub-hindi";
-      if (s.indexOf("SANS") >= 0) return "sub-sanskrit";
-      if (s.indexOf("SOC") >= 0) return "sub-social";
-      if (s.indexOf("COMP") >= 0) return "sub-computer";
-      if (s.indexOf("GAME") >= 0 || s.indexOf("PET") >= 0 || s.indexOf("KARATE") >= 0 || s.indexOf("SKAT") >= 0) return "sub-games";
-      return "";
+    function draw_(cols, get, title, free) {
+      var days = DAYS.map(function (day) { return { day: day, cells: cols.map(function (c) { return get(day, c); }) }; }), no = 0;
+      cols.forEach(function (c, i) { // break, lunch and assembly become one tall block when they are the same every day
+        var a = days[0].cells[i];
+        if (a && a.kind && days.every(function (d) { return d.cells[i] && d.cells[i].name === a.name && d.cells[i].kind; })) c.merged = { text: a.name, kind: a.kind };
+        else if (!c.group && free !== "Free") c.no = ++no;
+      });
+      var wg = {}; entries.forEach(function (e) { if (title === "Class " + e.ClassSection) wg[GlobeGloss.school(e.Wing)] = e.Wing; });
+      var wing = Object.keys(wg).length === 1 ? wg[Object.keys(wg)[0]] : ""; GlobeGloss.put("#printHeader h2", GlobeGloss.school(wing));
+      model = { title: title, wing: wing, cols: cols, days: days, free: free, groups: cols.some(function (c) { return c.group; }) };
+      var today = new Date().getDay() - 1, n = {}, tile = function (q) {
+        return !q ? '<div class="free">' + free + "</div>" : '<div class="tile' + (q.clash ? " clash" : "") + '" style="--c:' + q.color + '"><i>' + esc_(q.code) + "</i><span>" + esc_(q.clash ? "Clash" : q.sub) + "</span><b>" + esc_(q.name) + "</b></div>";
+      };
+      var groups = [];
+      cols.forEach(function (c) { if (c.group && groups.indexOf(c.group) < 0) groups.push(c.group); });
+      document.getElementById("ttThead").innerHTML =
+        (groups.length ? '<tr><th rowspan="2">Day</th>' + groups.map(function (g) { return '<th colspan="' + cols.length / groups.length + '"><b>' + g + "</b></th>"; }).join("") + '</tr><tr class="sub-head">' : "<tr><th>Day</th>") +
+        cols.map(function (c) { return '<th class="' + (c.merged ? "nw" : "") + '">' + (c.no ? "<b>Period " + c.no + "</b>" : "") + esc_(c.merged ? c.label.replace("-", " ") : c.label.replace("-", " - ")) + "</th>"; }).join("") + "</tr>";
+      document.getElementById("ttTbody").innerHTML = days.map(function (d, r) {
+        return '<tr class="' + (r === today ? "today" : "") + '"><td>' + d.day + "</td>" + d.cells.map(function (q, i) {
+          var m = cols[i].merged;
+          if (q && !q.kind) n[q.subject] = { q: q, k: (n[q.subject] ? n[q.subject].k : 0) + 1 };
+          return m ? (r ? "" : '<td class="nw" rowspan="' + days.length + '"><div class="long ' + m.kind + '">' + esc_(m.text) + "</div></td>") : "<td>" + tile(q) + "</td>";
+        }).join("") + "</tr>";
+      }).join("");
+      document.getElementById("ttKey").innerHTML = Object.keys(n).sort(function (a, b) { return n[b].k - n[a].k; }).map(function (s) {
+        return '<span><i style="--c:' + n[s].q.color + '">' + esc_(n[s].q.code) + "</i>" + esc_(s) + " <em>" + n[s].k + " a week</em></span>";
+      }).join("");
+      document.getElementById("ttDays").innerHTML = days.map(function (d, i) { return '<button type="button" onclick="showDay_(' + i + ')">' + d.day.slice(0, 3) + "</button>"; }).join("");
+      showDay_(openDay);
+    }
+
+    // Phone view: one day at a time.
+    function showDay_(i) {
+      openDay = i; var last = "";
+      document.querySelectorAll("#ttDays button").forEach(function (b, k) { b.classList.toggle("on", k === i); });
+      document.getElementById("ttList").innerHTML = model.cols.map(function (c, k) {
+        var q = model.days[i].cells[k], g = c.group && c.group !== last ? "<h3>" + c.group + "</h3>" : ""; last = c.group || "";
+        var t = "<time>" + esc_(c.label).replace("-", "<br>") + "</time>";
+        if (!q) return g + '<div style="--c:#c3d0da">' + t + "<span></span><em>" + model.free + "</em></div>";
+        if (q.kind) return g + '<div class="gap ' + q.kind + '" style="--c:' + q.color + '">' + t + "<span></span><b>" + esc_(q.name) + "</b></div>";
+        return g + '<div style="--c:' + q.color + '">' + t + "<i>" + esc_(q.code) + "</i><b>" + esc_(q.name) + "</b><em>" + esc_(q.clash ? "Clash" : q.sub) + "</em></div>";
+      }).join("");
     }
 
     function slotToMinutes_(slot) {
@@ -409,244 +398,14 @@
       window.print();
     }
 
-    function drawRoundedRect_(ctx, x, y, w, h, r) {
-      ctx.beginPath();
-      ctx.moveTo(x + r, y);
-      ctx.arcTo(x + w, y, x + w, y + h, r);
-      ctx.arcTo(x + w, y + h, x, y + h, r);
-      ctx.arcTo(x, y + h, x, y, r);
-      ctx.arcTo(x, y, x + w, y, r);
-      ctx.closePath();
-    }
-
     function downloadTimeTablePNG() {
-      var btn = document.getElementById("pngBtn");
-      if (btn) { btn.disabled = true; btn.innerText = "PNG..."; }
-
-      var table = document.querySelector(".table-wrap table");
-      if (!table) {
-        if (btn) { btn.disabled = false; btn.innerText = "PNG"; }
-        showToast("Table not found");
-        return;
-      }
-
-      var rows = Array.from(table.querySelectorAll("tr"));
-      if (!rows.length) {
-        if (btn) { btn.disabled = false; btn.innerText = "PNG"; }
-        return;
-      }
-
-      var colCount = 0;
-      rows.forEach(function (tr) {
-        var spanSum = 0;
-        Array.from(tr.children).forEach(function (cell) { spanSum += (cell.colSpan || 1); });
-        if (spanSum > colCount) colCount = spanSum;
-      });
-
-      var pad = 28, bannerH = 148, footerH = 66, dayW = 136;
-      var cellW = Math.max(112, Math.min(165, Math.floor((1760 - dayW) / Math.max(1, colCount - 1))));
-      var totalW = pad * 2 + dayW + (colCount - 1) * cellW;
-      var rowH = 74;
-      var theadRows = table.querySelectorAll("thead tr").length || 1;
-      var tbodyRows = table.querySelectorAll("tbody tr").length || 6;
-      var totalH = pad * 2 + bannerH + 18 + (theadRows * 46) + (tbodyRows * rowH) + footerH;
-      var badgeLabel = currentBadgeText || document.getElementById("metaInfo").innerText || "TIME TABLE";
-
-      function buildCanvas_(logoDrawable) {
-        var canvas = document.createElement("canvas");
-        canvas.width = totalW;
-        canvas.height = totalH;
-        var ctx = canvas.getContext("2d");
-
-        ctx.fillStyle = "#edf1f5";
-        ctx.fillRect(0, 0, totalW, totalH);
-
-        var grad = ctx.createLinearGradient(pad, pad, totalW - pad, pad + bannerH);
-        grad.addColorStop(0, "#12304a");
-        grad.addColorStop(0.6, "#1f5f8b");
-        grad.addColorStop(1, "#1f5f8b");
-        drawRoundedRect_(ctx, pad, pad, totalW - pad * 2, bannerH, 12);
-        ctx.fillStyle = grad;
-        ctx.fill();
-        ctx.fillStyle = "#e3b45c";
-        ctx.fillRect(pad, pad + bannerH - 5, totalW - pad * 2, 5);
-
-        var cx = totalW / 2;
-        ctx.font = "900 28px Outfit, Georgia, serif";
-        var titleW = ctx.measureText("THE GLOBE SCHOOL & JUNIOR COLLEGE").width;
-        var lx = Math.max(pad + 64, cx - titleW / 2 - 72);
-        var ly = pad + bannerH / 2;
-
-        if (logoDrawable) {
-          ctx.save();
-          ctx.beginPath();
-          ctx.arc(lx, ly, 42, 0, Math.PI * 2);
-          ctx.fillStyle = "#ffffff";
-          ctx.fill();
-          ctx.lineWidth = 4;
-          ctx.strokeStyle = "#e3b45c";
-          ctx.stroke();
-          ctx.clip();
-          ctx.drawImage(logoDrawable, lx - 38, ly - 38, 76, 76);
-          ctx.restore();
-        } else {
-          ctx.beginPath();
-          ctx.arc(lx, ly, 40, 0, Math.PI * 2);
-          ctx.fillStyle = "#1f5f8b";
-          ctx.fill();
-          ctx.lineWidth = 4;
-          ctx.strokeStyle = "#e3b45c";
-          ctx.stroke();
-          ctx.fillStyle = "#e3b45c";
-          ctx.font = "900 18px Outfit, sans-serif";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText("GLOBE", lx, ly);
-        }
-
-        ctx.fillStyle = "#ffffff";
-        ctx.font = "900 28px Outfit, Georgia, serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText("THE GLOBE SCHOOL & JUNIOR COLLEGE", cx, pad + 38);
-        ctx.fillStyle = "#e3b45c";
-        ctx.font = "800 13px Outfit, sans-serif";
-        ctx.fillText("VISAKHAPATNAM • ANDHRA PRADESH • SESSION 2026–27", cx, pad + 68);
-
-        ctx.font = "900 18px Outfit, sans-serif";
-        var bw = Math.max(240, ctx.measureText(badgeLabel).width + 52);
-        drawRoundedRect_(ctx, cx - bw / 2, pad + 86, bw, 40, 8);
-        ctx.fillStyle = "#e3b45c";
-        ctx.fill();
-        ctx.fillStyle = "#12304a";
-        ctx.fillText(badgeLabel, cx, pad + 107);
-
-        var ty = pad + bannerH + 18;
-        var gridW = dayW + (colCount - 1) * cellW;
-        var yCursor = ty;
-
-        Array.from(table.querySelectorAll("thead tr")).forEach(function (tr) {
-          var h = 46, xCursor = pad;
-          Array.from(tr.children).forEach(function (th) {
-            var span = th.colSpan || 1, rspan = th.rowSpan || 1;
-            var w = (xCursor === pad ? dayW : span * cellW);
-            var cellH = h * rspan;
-            ctx.fillStyle = tr.classList.contains("sub-head") ? "#1f5f8b" : "#1f5f8b";
-            ctx.fillRect(xCursor, yCursor, w, cellH);
-            ctx.strokeStyle = "#e3b45c";
-            ctx.lineWidth = 1.5;
-            ctx.strokeRect(xCursor, yCursor, w, cellH);
-            ctx.fillStyle = "#ffffff";
-            ctx.font = "800 12px Outfit, sans-serif";
-            ctx.textAlign = "center";
-            ctx.textBaseline = "middle";
-            ctx.fillText(th.innerText.trim() || "DAY", xCursor + w / 2, yCursor + cellH / 2);
-            xCursor += w;
-          });
-          yCursor += h;
-        });
-
-        Array.from(table.querySelectorAll("tbody tr")).forEach(function (tr) {
-          var xCursor = pad;
-          Array.from(tr.children).forEach(function (td, cIdx) {
-            var w = cIdx === 0 ? dayW : cellW;
-            var subEl = td.querySelector(".slot-sub");
-            var facEl = td.querySelector(".slot-fac");
-            var subText = subEl ? subEl.innerText.trim() : td.innerText.trim();
-            var facText = facEl ? facEl.innerText.trim() : "";
-
-            var bg = "#ffffff", fg = "#12304a";
-            if (cIdx === 0) { bg = "#e3edf4"; fg = "#12304a"; }
-            else if (td.classList.contains("clash-cell")) { bg = "#fecaca"; fg = "#7f1d1d"; }
-            else if (td.classList.contains("slot-break")) { bg = "#f8fafc"; fg = "#94a3b8"; }
-            else {
-              var isBreak = td.classList.contains("sub-break") || /^BREAK$/i.test(subText);
-              var isLunch = td.classList.contains("sub-lunch") || /^LUNCH$/i.test(subText);
-              var pal = subjectColorMap_(subText, isBreak ? "BREAK" : (isLunch ? "BREAK" : "CLASS"));
-              bg = pal.bg; fg = pal.fg;
-            }
-
-            ctx.fillStyle = bg;
-            ctx.fillRect(xCursor, yCursor, w, rowH);
-            ctx.strokeStyle = "#d5dde4";
-            ctx.lineWidth = 1;
-            ctx.strokeRect(xCursor, yCursor, w, rowH);
-
-            ctx.textAlign = cIdx === 0 ? "left" : "center";
-            ctx.textBaseline = "middle";
-            var tx = cIdx === 0 ? xCursor + 12 : xCursor + w / 2;
-            if (facText && cIdx > 0) {
-              ctx.fillStyle = fg;
-              ctx.font = "900 13px Outfit, sans-serif";
-              ctx.fillText(subText.slice(0, 22), tx, yCursor + rowH * 0.39);
-              ctx.fillStyle = "#334155";
-              ctx.font = "700 11px Outfit, sans-serif";
-              ctx.fillText(facText.slice(0, 20), tx, yCursor + rowH * 0.68);
-            } else {
-              ctx.fillStyle = fg;
-              ctx.font = (cIdx === 0 ? "900 " : "800 ") + "13px Outfit, sans-serif";
-              ctx.fillText(subText || "-", tx, yCursor + rowH / 2);
-            }
-            xCursor += w;
-          });
-          yCursor += rowH;
-        });
-
-        ctx.fillStyle = "#526270";
-        ctx.font = "700 12px Outfit, sans-serif";
-        ctx.textAlign = "left";
-        ctx.fillText("Generated: " + new Date().toLocaleDateString("en-IN") + " • TimeTable_Master", pad, yCursor + 34);
-        ctx.textAlign = "right";
-        ctx.fillText("The Globe School & Junior College — WhatsApp Share Ready", pad + gridW, yCursor + 34);
-
-        return canvas;
-      }
-
-      function exportCanvas_(canvas, msg) {
-        var fileSlug = (badgeLabel || "TimeTable").replace(/[^a-zA-Z0-9_-]+/g, "_");
-        var link = document.createElement("a");
-        link.download = "Globe_" + fileSlug + "_2026-27.png";
-        link.href = canvas.toDataURL("image/png");
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        showToast(msg);
-        if (btn) { btn.disabled = false; btn.innerText = "PNG"; }
-      }
-
-    var logoSources = ["globe_logo.png", "./globe_logo.png", "glove_logo.png"];
-
-      function tryNextLogo_(idx) {
-        if (idx >= logoSources.length) {
-          exportCanvas_(buildCanvas_(null), "PNG downloaded (logo not found for canvas).");
-          return;
-        }
-        fetch(logoSources[idx], { cache: "no-store" })
-          .then(function (r) {
-            if (!r.ok) throw new Error("not ok");
-            return r.blob();
-          })
-          .then(function (blob) {
-            var blobUrl = URL.createObjectURL(blob);
-            var img = new Image();
-            img.onload = function () {
-              var withLogoCanvas = buildCanvas_(img);
-              URL.revokeObjectURL(blobUrl);
-              exportCanvas_(withLogoCanvas, "PNG downloaded! Ready to share on WhatsApp.");
-            };
-            img.onerror = function () {
-              URL.revokeObjectURL(blobUrl);
-              tryNextLogo_(idx + 1);
-            };
-            img.src = blobUrl;
-          })
-          .catch(function () {
-            tryNextLogo_(idx + 1);
-          });
-      }
-
-      tryNextLogo_(0);
-}
+      var btn = document.getElementById("pngBtn"); btn.disabled = true;
+      GlobeGloss.timetable(model).then(function (pic) {
+        pic.save("Globe_" + (currentBadgeText || "TimeTable").replace(/[^a-zA-Z0-9_-]+/g, "_") + "_2026-27.png");
+        showToast("PNG downloaded! Ready to share on WhatsApp.");
+      }).catch(function () { showToast("PNG could not be made. Please try again."); })
+        .finally(function () { btn.disabled = false; });
+    }
 
     function readCache() {
       var storages = [sessionStorage, localStorage];
@@ -731,7 +490,7 @@
       renderCurrentView();
     }
 
-    function renderStudySessionGrid_(sessionKey, thead, tbody) {
+    function renderStudySessionGrid_(sessionKey) {
       var studyRows = entries.filter(function (e) {
         if (e.Wing !== "STUDY_HOURS") return false;
         return sessionKey === "MORNING" ? isStudyMorning_(e) : !isStudyMorning_(e);
@@ -746,7 +505,6 @@
         var diff = slotToMinutes_(a) - slotToMinutes_(b);
         return diff !== 0 ? diff : String(a).localeCompare(String(b));
       });
-      if (sessionKey === "MORNING") { while (slotOrder.length < 3) slotOrder.push(""); }
 
       var byKey = {};
       studyRows.forEach(function (e) {
@@ -754,33 +512,13 @@
         byKey[e.Day + "|" + grp + "|" + e.TimeSlot] = e;
       });
 
-      thead.innerHTML =
-        '<tr><th rowspan="2">Day</th><th colspan="' + slotOrder.length + '">JUNIORS</th><th colspan="' + slotOrder.length + '" class="study-split-divider">SENIORS</th></tr>' +
-        '<tr class="sub-head">' +
-          slotOrder.map(function (s) { return '<th>' + (s || ' ') + '</th>'; }).join("") +
-          slotOrder.map(function (s, idx) { return '<th class="' + (idx === 0 ? 'study-split-divider' : '') + '">' + (s || ' ') + '</th>'; }).join("") +
-        '</tr>';
-
-      tbody.innerHTML = DAYS.map(function (day) {
-        var jrCells = slotOrder.map(function (sl) {
-          if (!sl) return '<td class="slot-break"> </td>';
-          var hit = byKey[day + "|JUNIORS|" + sl];
-          if (!hit || !hit.Subject || hit.Subject === "-") return '<td class="slot-break">-</td>';
-          var sc = subjectClass_(hit.Subject, hit.SlotType);
-          return '<td class="' + sc + '"><span class="slot-sub">' + hit.Subject + '</span>' + (hit.Faculty && hit.Faculty !== "-" ? '<span class="slot-fac">' + hit.Faculty + '</span>' : '') + '</td>';
-        }).join("");
-
-        var srCells = slotOrder.map(function (sl, idx) {
-          var cls = idx === 0 ? 'study-split-divider' : '';
-          if (!sl) return '<td class="slot-break ' + cls + '"> </td>';
-          var hit = byKey[day + "|SENIORS|" + sl];
-          if (!hit || !hit.Subject || hit.Subject === "-") return '<td class="slot-break ' + cls + '">-</td>';
-          var sc = subjectClass_(hit.Subject, hit.SlotType);
-          return '<td class="' + cls + ' ' + sc + '"><span class="slot-sub">' + hit.Subject + '</span>' + (hit.Faculty && hit.Faculty !== "-" ? '<span class="slot-fac">' + hit.Faculty + '</span>' : '') + '</td>';
-        }).join("");
-
-        return '<tr><td>' + day + '</td>' + jrCells + srCells + '</tr>';
-      }).join("");
+      slotOrder = slotOrder.filter(Boolean);
+      var cols = [];
+      ["JUNIORS", "SENIORS"].forEach(function (g) { slotOrder.forEach(function (s) { cols.push({ label: s, group: g === "JUNIORS" ? "Juniors" : "Seniors" }); }); });
+      draw_(cols, function (day, c) {
+        var hit = byKey[day + "|" + c.group.toUpperCase() + "|" + c.label];
+        return !hit || !hit.Subject || hit.Subject === "-" ? null : cell_(hit);
+      }, sessionKey === "MORNING" ? "Morning study hours" : "Evening study hours", "-");
 
       var label = sessionKey === "MORNING" ? "Morning Study Hours (Juniors & Seniors)" : "Evening Study Hours (Juniors & Seniors)";
       document.getElementById("metaInfo").innerText = label + " • " + studyRows.length + " Slots";
@@ -788,14 +526,12 @@
     }
 
     function renderCurrentView() {
-      var thead = document.getElementById("ttThead");
-      var tbody = document.getElementById("ttTbody");
       var wing = document.getElementById("fWing").value;
 
       if (currentView === "STUDY" || wing === "STUDY_HOURS") {
         var sessionKey = document.getElementById("fClass").value || "MORNING";
         if (sessionKey !== "MORNING" && sessionKey !== "EVENING") sessionKey = "MORNING";
-        renderStudySessionGrid_(sessionKey, thead, tbody);
+        renderStudySessionGrid_(sessionKey);
         return;
       }
 
@@ -803,7 +539,7 @@
         var fac = document.getElementById("fFaculty").value || "";
         var slotMap = {}, allSlots = [];
         entries.forEach(function (e) {
-          if (allSlots.indexOf(e.TimeSlot) === -1) allSlots.push(e.TimeSlot);
+          if (!cell_(e).kind && allSlots.indexOf(e.TimeSlot) === -1) allSlots.push(e.TimeSlot);
           if (e.Faculty === fac) {
             var key = e.Day + "|" + e.TimeSlot;
             if (!slotMap[key]) slotMap[key] = [];
@@ -814,20 +550,16 @@
           var diff = slotToMinutes_(a) - slotToMinutes_(b);
           return diff !== 0 ? diff : String(a).localeCompare(String(b));
         });
-        thead.innerHTML = '<tr><th>Day</th>' + allSlots.map(function (s) { return '<th>' + s + '</th>'; }).join("") + '</tr>';
-        tbody.innerHTML = DAYS.map(function (day) {
-          var tds = allSlots.map(function (sl) {
-            var list = slotMap[day + "|" + sl] || [];
-            if (!list.length) return '<td class="slot-break">-</td>';
-            var cls = list.length > 1 ? "clash-cell" : subjectClass_(list[0].Subject, list[0].SlotType);
-            var txt = list.map(function (x) { return x.ClassSection + " (" + x.Subject + ")"; }).join(" • ");
-            return '<td class="' + cls + '"><span class="slot-sub">' + txt + '</span></td>';
-          }).join("");
-          return '<tr><td>' + day + '</td>' + tds + '</tr>';
-        }).join("");
+        draw_(allSlots.map(function (s) { return { label: s }; }), function (day, c) {
+          var list = slotMap[day + "|" + c.label] || []; if (!list.length) return null;
+          var q = cell_(list[0]); q.sub = ""; q.sub2 = list[0].Subject;
+          q.name = list.map(function (x) { return x.ClassSection; }).join(", "); q.clash = list.length > 1;
+          if (!q.clash) q.sub = list[0].Subject;
+          return q;
+        }, fac || "Faculty", "Free");
         var fLabel = "Faculty: " + (fac || "-") + " (Red = Clash)";
         document.getElementById("metaInfo").innerText = fLabel;
-        syncPrintMeta_("Red = Clash", "FACULTY: " + (fac || "-"));
+        syncPrintMeta_("Red = clash", "FACULTY: " + (fac || "-"));
         return;
       }
 
@@ -842,18 +574,10 @@
         return diff !== 0 ? diff : String(a).localeCompare(String(b));
       });
 
-      thead.innerHTML = '<tr><th>Day</th>' + slotOrder.map(function (s) { return '<th>' + s + '</th>'; }).join("") + '</tr>';
-      tbody.innerHTML = DAYS.map(function (day) {
-        var tds = slotOrder.map(function (sl) {
-          var hit = subList.find(function (e) { return e.Day === day && e.TimeSlot === sl; });
-          if (!hit) return '<td class="slot-break">-</td>';
-          var sc = subjectClass_(hit.Subject, hit.SlotType);
-          var isBreak = (String(hit.SlotType || "").toUpperCase() === "BREAK") || /^(BREAK|LUNCH)$/i.test(String(hit.Subject || ""));
-          if (isBreak) return '<td class="' + sc + '"><span class="slot-sub">' + hit.Subject + '</span></td>';
-          return '<td class="' + sc + '"><span class="slot-sub">' + hit.Subject + '</span><span class="slot-fac">' + (hit.Faculty || "-") + '</span></td>';
-        }).join("");
-        return '<tr><td>' + day + '</td>' + tds + '</tr>';
-      }).join("");
+      draw_(slotOrder.map(function (s) { return { label: s }; }), function (day, c) {
+        var hit = subList.find(function (e) { return e.Day === day && e.TimeSlot === c.label; });
+        return hit ? cell_(hit) : null;
+      }, "Class " + cls, "-");
       var cLabel = "Class: " + cls + " • " + subList.length + " Slots";
       document.getElementById("metaInfo").innerText = cLabel;
       syncPrintMeta_(subList.length + " Slots", cls + " — TIME TABLE");
@@ -929,6 +653,10 @@
     function exportTimeTableExcel() {
       var ws = XLSX.utils.json_to_sheet(entries);
       var wb = XLSX.utils.book_new();
+      var grid = [["Day"].concat(model.cols.map(function (c) { return (c.group ? c.group + " " : "") + c.label; }))].concat(model.days.map(function (d) {
+        return [d.day].concat(d.cells.map(function (q) { return q ? q.name + (q.sub ? " (" + q.sub + ")" : "") : ""; }));
+      }));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(grid), String(model.title).replace(/[\\\/?*\[\]:]/g, " ").slice(0, 31));
       XLSX.utils.book_append_sheet(wb, ws, "TimeTable_Master");
       XLSX.writeFile(wb, "Globe_TimeTable_2026-27.xlsx");
     }

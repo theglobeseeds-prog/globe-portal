@@ -220,6 +220,8 @@
   </style>
   <link rel="stylesheet" href="globe_navy.css">
   <script src="globe_navy.js"></script>
+  <link rel="stylesheet" href="globe_gloss.css">
+  <script src="globe_gloss.js"></script>
 
 </head>
 <body>
@@ -1076,7 +1078,7 @@
       if (isSelfOnly || isReadOnly) return;
       var file = ev.target.files && ev.target.files[0]; if (!file) return; var reader = new FileReader();
       reader.onload = function (e) {
-        var wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" }), rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" }), ym = document.getElementById("calMonth").value;
+        var wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" }), rows = GlobeGloss.readRows(wb.Sheets[wb.SheetNames[0]]), ym = document.getElementById("calMonth").value;
         rows.forEach(function (r) { var id = up(r["Emp ID"] || r["EmpID"] || ""); if (!id) return; if (!calMap[id]) calMap[id] = {}; Object.keys(r).forEach(function (k) { var dn = k.replace(/\D/g, ""); if (/^(0[1-9]|[12][0-9]|3[01])$/.test(dn) && k.length <= 3) { var c = normCode(r[k]); if (VALID_CODES.indexOf(c) >= 0) calMap[id][ym + "-" + dn] = c; } }); });
         renderAllViews(); showToast("Imported Excel");
       };
@@ -1110,80 +1112,15 @@
       var worked = sum.P + (sum.HD * 0.5), base = worked + sum.A + sum.CL + sum.S + sum.EL + sum.PL + (sum.HD * 0.5);
       var pct = base > 0 ? ((worked / base) * 100).toFixed(2) + "%" : "0.00%";
 
-      var canvas = document.createElement("canvas"); canvas.width = 1440; canvas.height = 820; var ctx = canvas.getContext("2d");
-      ctx.fillStyle = "#e3edf4"; ctx.fillRect(0, 0, 1440, 820);
-
-      var g = ctx.createLinearGradient(0, 0, 1440, 0); g.addColorStop(0, "#12304a"); g.addColorStop(0.55, "#1f5f8b"); g.addColorStop(1, "#1f5f8b");
-      ctx.fillStyle = g; ctx.fillRect(0, 0, 1440, 86);
-      roundRect(ctx, 28, 16, 54, 54, 12); ctx.fillStyle = "#ffffff"; ctx.fill();
-      ctx.fillStyle = "#1f5f8b"; ctx.font = "900 32px sans-serif"; ctx.fillText("G", 43, 55);
-      ctx.fillStyle = "#ffffff"; ctx.font = "bold 24px Georgia, serif"; ctx.fillText("The Globe", 96, 44);
-      ctx.fillStyle = "#e3b45c"; ctx.font = "800 11px sans-serif"; ctx.fillText("SCHOOL & JUNIOR COLLEGE", 96, 63);
-      ctx.strokeStyle = "rgba(255,255,255,0.4)"; ctx.beginPath(); ctx.moveTo(310, 20); ctx.lineTo(310, 68); ctx.stroke();
-      ctx.fillStyle = "#ffffff"; ctx.font = "italic 700 20px Georgia, serif"; ctx.fillText("Educate  •  Empower  •  Excel", 335, 52);
-      roundRect(ctx, 1215, 22, 195, 42, 10); ctx.fillStyle = "rgba(255,255,255,0.16)"; ctx.fill();
-      ctx.fillStyle = "#ffffff"; ctx.font = "800 15px sans-serif"; ctx.fillText("Month: " + ym, 1236, 49);
-
-      roundRect(ctx, 28, 106, 1384, 72, 12);
-      var eg = ctx.createLinearGradient(28, 106, 1412, 106); eg.addColorStop(0, "#12304a"); eg.addColorStop(0.55, "#1f5f8b"); eg.addColorStop(1, "#1f5f8b");
-      ctx.fillStyle = eg; ctx.fill();
-      ctx.fillStyle = "#ffffff"; ctx.font = "900 23px sans-serif"; ctx.fillText(String(emp.FullName || ""), 54, 140);
-      ctx.fillStyle = "#e3edf4"; ctx.font = "700 13px sans-serif"; ctx.fillText("ID: " + emp.EmpID + "   |   Wing: " + (emp.Wing || "-") + "   |   Designation: " + (emp.Designation || "-"), 54, 165);
-      ctx.fillStyle = "#e3b45c"; ctx.font = "italic 700 28px Georgia, serif"; ctx.fillText("Attendance Overview", 1070, 152);
-
-      var cards = [
-        ["P", "Present", sum.P, "#22704f", "#e0f1e8"], ["A", "Absent", sum.A, "#b3372f", "#fbeceb"],
-        ["H", "Holiday", sum.H, "#7f5207", "#fbf1dc"], ["PH", "Festival Holiday", sum.PH, "#7f5207", "#f0d9a4"],
-        ["SS", "2nd Saturday", sum.SS, "#3730a3", "#e3edf4"], ["CL", "Casual Leave", sum.CL, "#1f5f8b", "#e3edf4"],
-        ["S", "Sick Leave", sum.S, "#be185d", "#fce7f3"], ["HD", "Half Day", sum.HD, "#c2410c", "#ffedd5"]
-      ];
-      var cw = 163, gap = 14, cx = 28;
-      cards.forEach(function (c) {
-        roundRect(ctx, cx, 198, cw, 118, 14); ctx.fillStyle = "#ffffff"; ctx.fill();
-        ctx.strokeStyle = "#d5dde4"; ctx.lineWidth = 1.5; ctx.stroke();
-        ctx.beginPath(); ctx.arc(cx + cw / 2, 230, 18, 0, Math.PI * 2); ctx.fillStyle = c[4]; ctx.fill();
-        ctx.fillStyle = c[3]; ctx.font = "900 13px sans-serif"; ctx.fillText(c[0], cx + cw / 2 - (c[0].length * 4.5), 235);
-        ctx.fillStyle = "#334155"; ctx.font = "800 12px sans-serif"; ctx.fillText(c[1], cx + 16, 270);
-        ctx.fillStyle = "#142636"; ctx.font = "900 28px sans-serif"; ctx.fillText(String(c[2]), cx + 16, 304);
-        cx += cw + gap;
-      });
-
-      roundRect(ctx, 28, 336, 1384, 344, 16); ctx.fillStyle = "#ffffff"; ctx.fill();
-      roundRect(ctx, 28, 336, 1384, 46, 14); ctx.fillStyle = "#1f5f8b"; ctx.fill();
-      ctx.fillStyle = "#ffffff"; ctx.font = "800 16px sans-serif"; ctx.fillText(" " + ym + "  •  Monthly Register (01 - " + days + ")", 48, 365);
-
-      var cols = 16, cellW = (1336 - 8 * 15) / 16, cellH = 116;
+      var list = [];
       for (var d = 1; d <= days; d++) {
-        var idx = d - 1, r = Math.floor(idx / cols), col = idx % cols, x = 52 + col * (cellW + 8), y = 398 + r * (cellH + 10);
         var ds = ym + "-" + ("0" + d).slice(-2), code = map[ds] || autoHolidayCode(ds) || "-";
-        var bg = code === "P" ? "#e0f1e8" : code === "A" ? "#fbeceb" : code === "H" ? "#fbf1dc" : code === "PH" ? "#f0d9a4" : code === "SS" ? "#e3edf4" : code === "CL" ? "#e3edf4" : code === "HD" ? "#ffedd5" : "#f8fafc";
-        var fg = code === "P" ? "#22704f" : code === "A" ? "#b3372f" : code === "H" ? "#7f5207" : code === "PH" ? "#7f5207" : code === "SS" ? "#3730a3" : code === "CL" ? "#1f5f8b" : code === "HD" ? "#c2410c" : "#94a3b8";
-        roundRect(ctx, x, y, cellW, cellH, 10); ctx.fillStyle = bg; ctx.fill();
-        ctx.strokeStyle = "#d5dde4"; ctx.stroke();
-        ctx.fillStyle = "#334155"; ctx.font = "800 13px sans-serif"; ctx.fillText(("0" + d).slice(-2), x + 10, y + 24);
-        var label = code === "PH" ? (sheetHolidayTitleMap[ds] || "PH") : code;
-        ctx.fillStyle = fg;
-        ctx.font = code === "PH" ? "900 12px sans-serif" : "900 26px sans-serif";
-        var textW = ctx.measureText(label).width;
-        ctx.fillText(label, x + (cellW - textW) / 2, y + 80);
+        list.push({ code: code, title: code === "PH" ? sheetHolidayTitleMap[ds] || "" : "" });
       }
-
-      var phNames = [];
-      for (var d2 = 1; d2 <= days; d2++) {
-        var ds2 = ym + "-" + ("0" + d2).slice(-2);
-        if ((map[ds2] || autoHolidayCode(ds2)) === "PH" && sheetHolidayTitleMap[ds2]) {
-          phNames.push(("0" + d2).slice(-2) + ": " + sheetHolidayTitleMap[ds2]);
-        }
-      }
-      var phNote = phNames.length ? ("  |  PH: " + phNames.join(", ")) : "";
-      roundRect(ctx, 28, 700, 920, 86, 14); ctx.fillStyle = "#ffffff"; ctx.fill();
-      ctx.fillStyle = "#1f5f8b"; ctx.font = "900 17px sans-serif";
-      ctx.fillText("Present: " + sum.P + "  |  Absent: " + sum.A + "  |  H: " + sum.H + "  |  PH: " + sum.PH + "  |  SS: " + sum.SS + phNote, 50, 750);
-      roundRect(ctx, 964, 700, 448, 86, 14); ctx.fillStyle = "#ffffff"; ctx.fill();
-      ctx.fillStyle = "#22704f"; ctx.font = "900 24px sans-serif"; ctx.fillText("Attendance %: " + pct, 990, 752);
-
-      var a = document.createElement("a"); a.download = emp.EmpID + "_Attendance_Overview_" + ym + ".png"; a.href = canvas.toDataURL("image/png"); a.click();
-      showToast("Attendance Overview PNG downloaded!");
+      GlobeGloss.monthCard({ emp: emp, ym: ym, days: list, first: new Date(Number(p[0]), Number(p[1]) - 1, 1).getDay(), sum: sum, pct: pct }).then(function (pic) {
+        pic.save(emp.EmpID + "_Attendance_Overview_" + ym + ".png");
+        showToast("Attendance Overview PNG downloaded!");
+      });
     }
 
     function downloadFYReportCardPNG() {
@@ -1205,44 +1142,6 @@
       var tw = tot.P + tot.HD * 0.5, tb = tw + tot.A + tot.CL + tot.S + tot.EL + tot.PL + tot.HD * 0.5;
       var overallPct = tb > 0 ? ((tw / tb) * 100).toFixed(2) + "%" : "0.00%";
 
-      var canvas = document.createElement("canvas");
-      canvas.width = 1440; canvas.height = 920;
-      var ctx = canvas.getContext("2d");
-      ctx.fillStyle = "#e3edf4"; ctx.fillRect(0, 0, 1440, 920);
-
-      var g = ctx.createLinearGradient(0, 0, 1440, 0);
-      g.addColorStop(0, "#12304a"); g.addColorStop(0.55, "#1f5f8b"); g.addColorStop(1, "#1f5f8b");
-      ctx.fillStyle = g; ctx.fillRect(0, 0, 1440, 84);
-      ctx.fillStyle = "#ffffff"; ctx.font = "bold 24px Georgia, serif"; ctx.fillText("The Globe — SCHOOL & JUNIOR COLLEGE", 32, 46);
-      ctx.fillStyle = "#e3b45c"; ctx.font = "800 14px sans-serif"; ctx.fillText("FY 2026-27 CONSOLIDATED ATTENDANCE REPORT (APR 2026 – MAR 2027)", 32, 70);
-
-      ctx.fillStyle = "#ffffff"; ctx.fillRect(32, 102, 1376, 68);
-      ctx.fillStyle = "#12304a"; ctx.font = "900 22px sans-serif"; ctx.fillText(String(emp.FullName || ""), 52, 134);
-      ctx.fillStyle = "#526270"; ctx.font = "700 13px sans-serif";
-      ctx.fillText("ID: " + emp.EmpID + " | Wing: " + (emp.Wing || "-") + " | Overall %: " + overallPct, 52, 158);
-
-      var cols = ["Month","P","A","H","PH","SS","CL","S","EL","PL","HD","Attendance %"];
-      var xs = [32, 200, 290, 380, 470, 560, 650, 740, 830, 920, 1010, 1140];
-      ctx.fillStyle = "#1f5f8b"; ctx.fillRect(32, 186, 1376, 40);
-      ctx.fillStyle = "#ffffff"; ctx.font = "800 13px sans-serif";
-      cols.forEach(function (c, i) { ctx.fillText(c, xs[i] + 10, 211); });
-
-      rows.forEach(function (r, idx) {
-        var y = 226 + idx * 44;
-        ctx.fillStyle = idx % 2 === 0 ? "#ffffff" : "#f8fafc";
-        ctx.fillRect(32, y, 1376, 44);
-        ctx.strokeStyle = "#e2e8f0"; ctx.strokeRect(32, y, 1376, 44);
-        ctx.fillStyle = "#142636"; ctx.font = "800 14px sans-serif";
-        var vals = [r.ym, r.s.P, r.s.A, r.s.H, r.s.PH, r.s.SS, r.s.CL, r.s.S, r.s.EL, r.s.PL, r.s.HD, r.pct];
-        vals.forEach(function (v, i) { ctx.fillText(String(v), xs[i] + 10, y + 28); });
-      });
-
-      var ty = 226 + rows.length * 44;
-      ctx.fillStyle = "#e0f1e8"; ctx.fillRect(32, ty, 1376, 48);
-      ctx.fillStyle = "#22704f"; ctx.font = "900 15px sans-serif";
-      var tvals = ["FY TOTAL", tot.P, tot.A, tot.H, tot.PH, tot.SS, tot.CL, tot.S, tot.EL, tot.PL, tot.HD, overallPct];
-      tvals.forEach(function (v, i) { ctx.fillText(String(v), xs[i] + 10, ty + 30); });
-
       var fyPh = [];
       months.forEach(function (mKey) {
         var mp = mKey.split("-"), mdays = new Date(Number(mp[0]), Number(mp[1]), 0).getDate();
@@ -1253,15 +1152,10 @@
           }
         }
       });
-      ctx.fillStyle = "#ffffff"; ctx.fillRect(32, ty + 60, 1376, 48);
-      ctx.fillStyle = "#12304a"; ctx.font = "700 13px sans-serif";
-      ctx.fillText("Public / Festival Holidays (PH): " + (fyPh.length ? fyPh.join(", ") : "None listed in Holiday_Master"), 48, ty + 90);
-
-      var a = document.createElement("a");
-      a.download = emp.EmpID + "_FY_26-27_Attendance.png";
-      a.href = canvas.toDataURL("image/png");
-      a.click();
-      showToast("FY 26-27 Report Card PNG downloaded!");
+      GlobeGloss.yearCard({ emp: emp, rows: rows, tot: tot, pct: overallPct, note: fyPh.join(", ") }).then(function (pic) {
+        pic.save(emp.EmpID + "_FY_26-27_Attendance.png");
+        showToast("FY 26-27 Report Card PNG downloaded!");
+      });
     }
 
     function exportCalendarExcel() {

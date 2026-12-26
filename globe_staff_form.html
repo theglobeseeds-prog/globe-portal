@@ -617,6 +617,8 @@
   </style>
   <link rel="stylesheet" href="globe_navy.css">
   <script src="globe_navy.js"></script>
+  <link rel="stylesheet" href="globe_gloss.css">
+  <script src="globe_gloss.js"></script>
 
 </head>
 <body>
@@ -995,10 +997,10 @@
 
       <div id="printableSheet">
         <div class="ps-header">
-          <div>
-            <h2>THE GLOBE SCHOOL & JUNIOR COLLEGE</h2>
-            <p>Employee Registration Form & Official HR Record</p>
-          </div>
+          <div class="lh"><img src="logo_full.webp" alt=""><div>
+            <h2 id="psSchool">The Globe School & Junior College</h2><small id="psAddress"></small>
+            <p>Employee registration form and record</p>
+          </div></div>
           <div class="ps-id-box">
             <span>Employee ID</span>
             <strong id="psEmpId">GLB-EMP-001</strong>
@@ -1181,6 +1183,7 @@
     }
 
     function buildFullPrintableSheet(empId, submittedDate, p) {
+      GlobeGloss.put("#psSchool", GlobeGloss.school(document.getElementById("wing").value)); GlobeGloss.put("#psAddress", GlobeGloss.address);
       document.getElementById("psEmpId").innerText = empId;
       document.getElementById("psSubDate").innerText = "SUBMITTED: " + submittedDate;
 
