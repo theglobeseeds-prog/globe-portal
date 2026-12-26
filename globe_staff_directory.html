@@ -1017,6 +1017,12 @@
       setQuickKpi("ALL");
     }
 
+    // A red drop beside a known blood group; "NOT KNOWN" and empty stay plain text.
+    function bloodTag(v) {
+      var known = /^(A|B|AB|O)\s*[+-]/i.test(String(v).trim());
+      return (known ? '<svg class="blood" viewBox="0 0 16 20" width="11" height="14" aria-hidden="true"><path d="M8 1C8 1 1.500 8.600 1.500 13a6.500 6.500 0 0013 0C14.500 8.600 8 1 8 1z" fill="#c8102e"/><path d="M4.600 13.200a3.400 3.400 0 002.600 3.200" fill="none" stroke="#fff" stroke-width="1.400" stroke-linecap="round" opacity=".8"/></svg>' : '') + '<em class="blood-txt">' + esc(v) + '</em>';
+    }
+
     function renderTable() {
       var fw = up(document.getElementById("fWing").value);
       var fc = up(document.getElementById("fCat").value);
@@ -1073,7 +1079,7 @@
           '<td style="text-align:center;"><input type="checkbox" ' + isChk + ' onchange="toggleOne(\'' + esc(empId) + '\', this.checked)"></td>' +
           '<td>' + photoHtml + '</td>' +
           '<td><div class="emp-id-txt">' + esc(empId) + '</div></td>' +
-          '<td><div class="emp-name-txt">' + esc(s.FullName) + '</div><span class="sub-txt">' + esc(mob || "-") + (s.BloodGroup ? ' • ' + esc(s.BloodGroup) : '') + '</span></td>' +
+          '<td><div class="emp-name-txt">' + esc(s.FullName) + '</div><span class="sub-txt">' + esc(mob || "-") + (s.BloodGroup ? ' • ' + bloodTag(s.BloodGroup) : '') + '</span></td>' +
           '<td><span class="badge b-wing">' + esc(s.Wing) + '</span><span class="sub-txt">' + esc(s.Category) + '</span></td>' +
           '<td><div>' + esc(s.Designation) + '</div>' + (extraRole ? '<span class="sub-txt">' + esc(extraRole) + '</span>' : '') + dlBadge + '</td>' +
           '<td style="white-space:nowrap;">' + esc(fmtDate(s.DOJ)) + '</td>' +
@@ -1115,7 +1121,7 @@
           '<div class="idc-desig">' + esc(emp.Designation) + '</div>' +
           '<div class="idc-info-grid">' +
             '<div><span>EMP ID</span><strong>' + esc(emp.EmpID) + '</strong></div>' +
-            '<div><span>BLOOD GROUP</span><strong style="color:#b3372f;">' + esc(emp.BloodGroup || "-") + '</strong></div>' +
+            '<div><span>BLOOD GROUP</span><strong style="color:#b3372f;">' + bloodTag(emp.BloodGroup || "-") + '</strong></div>' +
             '<div><span>MOBILE</span><strong>' + esc(emp.Mobile) + '</strong></div>' +
             '<div><span>CATEGORY</span><strong>' + esc(emp.Category) + '</strong></div>' +
           '</div>' +
@@ -1256,7 +1262,7 @@
           '<div class="ps-sec-title ps-sec-blue">1. Personal, ID ' + AMP + ' Contact Details</div>' +
           '<table class="ps-table ps-tbl-blue">' +
             '<colgroup><col style="width:33.33%"><col style="width:33.33%"><col style="width:33.34%"></colgroup>' +
-            '<tr>' + pCell("Gender", s.Gender) + pCell("Date of Birth", fmtDate(s.DOB)) + pCell("Blood Group", s.BloodGroup) + '</tr>' +
+            '<tr>' + pCell("Gender", s.Gender) + pCell("Date of Birth", fmtDate(s.DOB)) + pCell("Blood Group", s.BloodGroup).replace('"ps-val">' + esc(s.BloodGroup || "-"), function () { return '"ps-val">' + bloodTag(s.BloodGroup || "-"); }) + '</tr>' +
             '<tr>' + pCell("Marital Status", s.MaritalStatus) + pCell("Father / Spouse Name", s.FatherSpouseName, 2) + '</tr>' +
             '<tr>' + pCell("Mobile Number", s.Mobile) + pCell("WhatsApp Number", s.WhatsApp) + pCell("Email ID", s.Email) + '</tr>' +
             '<tr>' + pCell("Aadhaar Number", s.AadhaarNo) + pCell("PAN Number", s.PANNo, 2) + '</tr>' +
