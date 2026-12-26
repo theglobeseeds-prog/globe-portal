@@ -4,569 +4,581 @@
   <script src="globe_secure.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>The Globe Institutions - Unified Student Admission Form</title>
-  
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <title>Student admission | Globe</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Anton&family=Barlow+Condensed:wght@700;800&family=Great+Vibes&display=swap" rel="stylesheet">
   <style>
-    :root {
-      --navy: #12304a; --blue: #1f5f8b; --blue-mid: #1f5f8b; --blue-soft: #e3edf4;
-      --gold: #e3b45c; --emerald: #22704f; --border: #d5dde4; --bg: #edf1f5;
-      --danger: #b3372f;
-    }
     *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: Outfit, sans-serif; background: var(--bg); color: #142636; min-height: 100vh; }
-
-    .topbar { background: linear-gradient(90deg, var(--navy) 0%, var(--blue) 60%, var(--blue-mid) 100%); color: #fff; padding: 12px 20px; border-bottom: 3px solid var(--gold); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-    .brand h1 { font-family: Outfit, sans-serif; font-size: 16px; font-weight: 600; }
-    .brand span { font-family: Outfit, sans-serif; font-size: 13px; color: var(--gold); font-weight: 500; letter-spacing: 0.8px; text-transform: uppercase; }
-    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
-
-    .btn { font-family: Outfit, sans-serif; font-size: 13px; font-weight: 500; text-transform: uppercase; padding: 8px 13px; border-radius: 6px; border: 1px solid transparent; cursor: pointer; }
-    .btn-white { background: #fff; color: var(--navy); }
-    .btn-gold { background: var(--gold); color: var(--navy); }
-    .btn-green { background: var(--emerald); color: #fff; }
-    .btn-blue { background: var(--blue); color: #fff; padding: 6px 10px; font-size: 12px; width: 100%; text-align: center; }
-    .btn-danger { background: var(--danger); color: #fff; padding: 5px 10px; font-size: 12px; width: 100%; }
-    .btn-glass { background: rgba(255,255,255,0.14); color: #fff; border-color: rgba(227,180,92,0.45); }
-
-    .wrap { max-width: 1280px; margin: 0 auto; padding: 16px 18px 40px; display: flex; flex-direction: column; gap: 14px; }
-
-    .wing-bar { background: #fff; border: 1.5px solid var(--blue); border-radius: 10px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
-    .wing-switch { display: inline-flex; background: var(--blue-soft); padding: 4px; border-radius: 8px; border: 1px solid var(--border); gap: 4px; }
-    .wing-btn { font-family: Outfit, sans-serif; font-size: 13.5px; font-weight: 500; padding: 8px 16px; border-radius: 6px; border: none; cursor: pointer; background: transparent; color: var(--navy); }
-    .wing-btn.active { background: var(--blue); color: #fff; }
-    .wing-meta { font-size: 13.5px; font-weight: 700; color: #526270; }
-
-    .sec-card { background: #fff; border: 1.5px solid var(--border); border-top: 4px solid var(--blue); border-radius: 10px; overflow: hidden; }
-    .sec-head { background: var(--blue-soft); border-bottom: 1px solid var(--border); padding: 10px 16px; font-family: Outfit, sans-serif; font-size: 14px; font-weight: 600; color: var(--navy); text-transform: uppercase; }
-    .grid { padding: 14px 16px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 14px; align-items: start; }
-    .span-2 { grid-column: span 2; }
-    .span-3 { grid-column: span 3; }
-    .span-4 { grid-column: span 4; }
-
-    .sec1-layout { display: flex; gap: 16px; padding: 14px 16px; align-items: stretch; }
-    .sec1-fields { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 14px; align-content: start; }
-    .photo-card { width: 162px; flex-shrink: 0; background: #f8fafc; border: 1.5px dashed var(--blue); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; }
-    .photo-preview { width: 112px; height: 134px; border-radius: 8px; border: 2.5px solid var(--gold); background: #e2e8f0; display: flex; align-items: center; justify-content: center; font-family: Outfit, sans-serif; font-size: 13px; font-weight: 500; color: #526270; overflow: hidden; cursor: pointer; }
-    .photo-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .photo-hint { font-size: 12px; color: #526270; font-weight: 700; line-height: 1.25; }
-
-    .field { display: flex; flex-direction: column; gap: 4px; }
-    .field label { font-family: Outfit, sans-serif; font-size: 12px; font-weight: 500; color: var(--navy); text-transform: uppercase; }
-    .inp, .sel { height: 38px; padding: 0 10px; border: 1.5px solid var(--border); border-radius: 7px; font-size: 14.5px; font-weight: 700; background: #f8fafc; outline: none; width: 100%; }
-    .inp:focus, .sel:focus { border-color: var(--blue-mid); background: #fff; }
-    .inp[readonly] { background: #e3edf4; color: var(--navy); font-weight: 600; }
+    .btn { cursor: pointer; }
+    .btn:disabled { opacity: .55; cursor: default; }
+    .workspace { display: flex; flex-direction: column; margin: 0 auto; }
+    .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    .wing-switch, .tabs-bar { display: flex; }
+    .wing-btn, .tab-btn { border: 0; background: none; cursor: pointer; }
+    .card-title { margin-bottom: 14px; }
+    .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 16px; }
+    .s2 { grid-column: span 2; } .s4 { grid-column: 1 / -1; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field .inp, .field .sel { width: 100%; }
     .uc { text-transform: uppercase; }
-
-    .chk-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 12px; padding: 4px 0; }
-    .chk-item { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 700; color: #142636; background: #f8fafc; border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; cursor: pointer; }
-    .chk-item input { width: 16px; height: 16px; accent-color: var(--blue); }
-
-    .acad-tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-    .acad-tbl th, .acad-tbl td { border: 1px solid var(--border); padding: 7px 8px; text-align: left; }
-    .acad-tbl th { background: var(--blue-soft); font-family: Outfit, sans-serif; font-size: 12px; font-weight: 500; color: var(--navy); text-transform: uppercase; }
-    .acad-tbl input { width: 100%; border: 1px solid #d5dde4; border-radius: 5px; padding: 5px 7px; font-size: 13.5px; font-weight: 700; }
-
-    .sign-row { display: flex; justify-content: space-between; gap: 24px; padding: 26px 16px 12px; flex-wrap: wrap; }
-    .sign-box { min-width: 220px; border-top: 1.5px solid var(--navy); padding-top: 6px; text-align: center; font-family: Outfit, sans-serif; font-size: 13px; font-weight: 500; color: var(--navy); text-transform: uppercase; }
-
-    .foot-bar { background: #fff; border: 1.5px solid var(--blue); border-radius: 10px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-    .summary-txt { font-size: 14.5px; font-weight: 500; color: var(--navy); }
-    #toast { display: none; position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--navy); color: #fff; border: 1.5px solid var(--gold); padding: 9px 18px; border-radius: 999px; font-size: 14px; font-weight: 700; z-index: 9999; }
-
-    @media (max-width: 960px) {
-      .sec1-layout { flex-direction: column-reverse; }
-      .photo-card { width: 100%; flex-direction: row; justify-content: flex-start; text-align: left; }
-      .photo-card .btn-blue, .photo-card .btn-danger { width: auto; }
-      .sec1-fields, .grid, .chk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .span-2, .span-3, .span-4 { grid-column: span 2; }
-    }
-    @media (max-width: 560px) {
-      .sec1-fields, .grid, .chk-grid { grid-template-columns: 1fr; }
-      .span-2, .span-3, .span-4 { grid-column: span 1; }
-    }
+    .bad .inp, .bad .sel { border-color: var(--danger) !important; }
+    .err { color: var(--danger); font-size: 13.5px; }
+    .hint { color: var(--muted); font-size: 14px; }
+    .ticks { display: flex; flex-wrap: wrap; gap: 10px 22px; }
+    .ticks label { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: 15px; cursor: pointer; }
+    .photo-row { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+    .photo-box { width: 96px; height: 120px; border-radius: 11px; background: var(--blue-soft); overflow: hidden; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 13px; color: var(--muted); }
+    .photo-box img { width: 100%; height: 100%; object-fit: cover; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 9px 10px; }
+    .edit-tbl { min-width: 760px; } .edit-tbl td { padding: 5px 4px; } .edit-tbl .inp, .edit-tbl .sel { width: 100%; }
+    #paper { overflow-x: auto; }
+    #paper svg { display: block; width: 100%; max-width: 850px; height: auto; margin: 0 auto 18px; background: #fff; box-shadow: 0 2px 14px #0f1e5026; }
+    #toast { display: none; position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); color: #fff; padding: 11px 18px; z-index: 9999; }
+    [hidden] { display: none !important; }
+    @media (max-width: 960px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } .s2 { grid-column: auto; } }
+    @page { size: A4; margin: 0; }
     @media print {
-      .topbar, .wing-bar, .foot-bar, #toast, .photo-card button, .photo-hint { display: none !important; }
-      body { background: #fff; }
-      .wrap { padding: 0; max-width: none; }
-      .sec-card { break-inside: avoid; }
+      .topbar, .no-print, #toast { display: none !important; }
+      .workspace { display: block; max-width: none !important; }
+      #paper { overflow: visible; }
+      #paper svg { width: 210mm; height: 296.5mm; max-width: none; margin: 0; box-shadow: none; break-after: page; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      #paper svg:last-child { break-after: auto; }
     }
   </style>
   <link rel="stylesheet" href="globe_navy.css">
   <script src="globe_navy.js"></script>
-
 </head>
 <body>
   <div class="topbar">
-    <div class="brand">
-      <h1 id=topTitle>Student admission</h1><span class="sub" id=topSub>LKG to 10th and junior college</span>
+    <div>
+      <h1>Student admission</h1>
+      <span class="sub" id="sub"></span>
     </div>
-    <div class="actions">
-      <button type="button" class="btn btn-white home-btn" onclick="goHome()">← Home</button>
-      <button type="button" class="btn btn-glass" onclick="saveDraft()">Draft</button>
-      <button type="button" class="btn btn-glass" onclick="window.print()">Print</button>
-      <button type="button" class="btn btn-gold" onclick="clearForm()">↺ Clear</button>
-      <button type="button" class="btn btn-green" id="submitBtn" onclick="submitAdmission()">Save Admission</button>
-    </div>
+    <div><button type="button" class="btn btn-white home-btn" onclick="location.href='index.html'">Home</button></div>
   </div>
 
-  <form class="wrap" id="admForm" onsubmit="event.preventDefault(); submitAdmission();">
-    <!-- WING TOGGLE -->
-    <div class="wing-bar">
-      <div class="wing-switch">
-        <button type="button" class="wing-btn active" id="btnWingJC" onclick="setWing('JC')">Globe Junior College</button>
-        <button type="button" class="wing-btn" id="btnWingSCH" onclick="setWing('SCHOOL')">Globe School</button>
+  <div class="workspace">
+    <div class="bar no-print">
+      <div class="wing-switch" role="group" aria-label="Form">
+        <button type="button" class="wing-btn" id="wSCHOOL" onclick="setWing('SCHOOL')">Globe School</button>
+        <button type="button" class="wing-btn" id="wCOLLEGE" onclick="setWing('COLLEGE')">Globe Junior College</button>
       </div>
-      <div class="wing-meta" id="wingNote">Application Fee: ₹500/- • Unified Student Admission Form (2026–27)</div>
+      <div class="bar" id="actions"></div>
     </div>
 
-    <!-- 1. ADMISSION & COURSE + TOP-RIGHT PASSPORT PHOTO -->
-    <div class="sec-card">
-      <div class="sec-head">1. Admission & Course Details</div>
-      <div class="sec1-layout">
-        <div class="sec1-fields">
-          <div class="field"><label>Application No.</label><input id="appNo" class="inp uc" placeholder="e.g., 0281"></div>
-          <div class="field"><label>Admission Number *</label><input id="admNo" class="inp uc" required placeholder="e.g., GLB-26-1001"></div>
-          <div class="field"><label>Roll No.</label><input id="rollNo" class="inp uc" placeholder="e.g., JR-MPC-01"></div>
-          <div class="field"><label>Date of Joining</label><input id="entryDate" class="inp" type="date"></div>
-
-          <!-- JUNIOR COLLEGE FIELDS -->
-          <div class="field jc-only"><label>Type of Admission</label>
-            <select id="admType" class="sel">
-              <option value="JUNIOR INTER">JUNIOR INTER</option>
-              <option value="SENIOR INTER">SENIOR INTER</option>
-            </select>
-          </div>
-          <div class="field jc-only"><label>Group / Course *</label>
-            <select id="course" class="sel">
-              <option value="MPC (IIT-JEE CO-G SPARK I-44)">MPC (IIT-JEE CO-G SPARK I-44)</option>
-              <option value="BiPC (NEET/AIIMS G SPARK M-44)">BiPC (NEET/AIIMS G SPARK M-44)</option>
-              <option value="MPC">MPC</option>
-              <option value="BiPC">BiPC</option>
-              <option value="MEC">MEC</option>
-              <option value="CEC">CEC</option>
-            </select>
-          </div>
-          <div class="field jc-only"><label>Second Language</label>
-            <select id="secondLang" class="sel">
-              <option value="SANSKRIT">SANSKRIT</option>
-              <option value="TELUGU">TELUGU</option>
-              <option value="HINDI">HINDI</option>
-            </select>
-          </div>
-          <div class="field jc-only"><label>Score ID</label><input id="scoreId" class="inp uc" placeholder="Score ID"></div>
-
-          <!-- SCHOOL FIELDS -->
-          <div class="field sch-only span-2" style="display:none;"><label>Class in which Admission is Sought *</label><input id="classSought" class="inp uc" placeholder="e.g., LKG / UKG / 1ST TO 10TH"></div>
-          <div class="field sch-only" style="display:none;"><label>Hall Ticket / Ref No.</label><input id="schRefNo" class="inp uc"></div>
-          <div class="field sch-only" style="display:none;"><label>Application Fee</label><input id="schAppFee" class="inp" type="number" value="0"></div>
-
-          <div class="field"><label>Student Type (H/D)</label>
-            <select id="hdMode" class="sel" onchange="recalc()">
-              <option value="D">D — DAY SCHOLAR</option>
-              <option value="H">H — RESIDENTIAL / HOSTEL</option>
-            </select>
-          </div>
-          <div class="field jc-only"><label>Classroom / Hostel AC</label>
-            <select id="acMode" class="sel">
-              <option value="NON-AC">NON-AC</option>
-              <option value="AC">AC</option>
-              <option value="CLASS AC / HOSTEL NON-AC">CLASS AC / HOSTEL NON-AC</option>
-              <option value="CLASS AC / HOSTEL AC">CLASS AC / HOSTEL AC</option>
-            </select>
-          </div>
-          <div class="field"><label>Medium</label>
-            <select id="medium" class="sel">
-              <option value="ENGLISH">ENGLISH</option>
-              <option value="TELUGU">TELUGU</option>
-            </select>
-          </div>
-          <div class="field"><label>Reference</label><input id="reference" class="inp uc" placeholder="School / Parent / Faculty Ref"></div>
-
-          <div class="field span-4 jc-only">
-            <label>1st Year Papers / SSC Hall Ticket No.</label>
-            <input id="papers1st" class="inp uc" placeholder="Hall Ticket No. & 1st Year Papers (Tab → Student Name)"
-              onkeydown="if(event.key==='Tab' && !event.shiftKey){ event.preventDefault(); document.getElementById('studentName').focus(); }">
-          </div>
-        </div>
-
-        <!-- TOP-RIGHT PASSPORT PHOTO CARD -->
-        <div class="photo-card">
-          <div class="photo-preview" id="photoPreview" onclick="document.getElementById('studentPhotoFile').click()" title="Click to upload photo">
-            STUDENT<br>PHOTO
-          </div>
-          <input type="file" id="studentPhotoFile" accept="image/*" style="display:none;" onchange="onPhotoSelected_(this)">
-          <button type="button" tabindex="-1" class="btn btn-blue" onclick="document.getElementById('studentPhotoFile').click()">Upload Photo</button>
-          <button type="button" tabindex="-1" class="btn btn-danger" id="removePhotoBtn" style="display:none;" onclick="removePhoto_()">✖ Remove</button>
-          <div class="photo-hint" id="photoStatus">Passport size (JPG/PNG)</div>
-        </div>
+    <div class="card no-print" id="listView">
+      <div class="bar card-title">
+        <span>Saved forms</span>
+        <input id="search" class="inp" style="width:260px" placeholder="Search name, number or mobile" aria-label="Search saved forms" oninput="drawList()">
       </div>
-    </div>
-
-    <!-- 2. STUDENT IDENTITY & STATUTORY IDS -->
-    <div class="sec-card">
-      <div class="sec-head">2. Student Identity & Statutory IDs</div>
-      <div class="grid">
-        <div class="field span-2"><label>Name of the Student (Block Letters) *</label><input id="studentName" class="inp uc" required placeholder="Full Name with Surname"></div>
-        <div class="field"><label>Date of Birth</label><input id="dob" class="inp" type="date"></div>
-        <div class="field"><label>Gender</label>
-          <select id="sex" class="sel">
-            <option value="M">MALE</option>
-            <option value="F">FEMALE</option>
-          </select>
-        </div>
-
-        <div class="field"><label>Student Aadhaar *</label><input id="studentAadhaarRef" class="inp" type="text" inputmode="numeric" maxlength="12" placeholder="12-digit Aadhaar" oninput="onlyDigits_(this, 12)"></div>
-        <div class="field"><label>PEN Number</label><input id="penNo" class="inp uc" placeholder="PEN ID"></div>
-        <div class="field"><label>APAAR ID</label><input id="apaarId" class="inp uc" placeholder="APAAR ID"></div>
-        <div class="field"><label>Mobile Number *</label><input id="mobile" class="inp" type="text" inputmode="numeric" required maxlength="10" placeholder="10-digit mobile" oninput="onlyDigits_(this, 10)"></div>
-
-        <div class="field"><label>Community</label><input id="comm" class="inp uc" placeholder="OC / BC / SC / ST"></div>
-        <div class="field"><label>Sub-Caste (Cat)</label><input id="cat" class="inp uc" placeholder="e.g., BC-B"></div>
-        <div class="field"><label>Religion</label><input id="religion" class="inp uc" placeholder="HINDU / CHRISTIAN / MUSLIM"></div>
-        <div class="field"><label>Nationality</label><input id="nationality" class="inp uc" value="INDIAN"></div>
-
-        <div class="field">
-          <label>PH Type</label>
-          <select id="phType" class="sel" onchange="togglePhOther_()">
-            <option value="NONE">NONE</option>
-            <option value="OH">OH — ORTHOPAEDIC</option>
-            <option value="VH">VH — VISUAL</option>
-            <option value="HH">HH — HEARING</option>
-            <option value="OTHER">OTHER</option>
-          </select>
-        </div>
-        <div class="field" id="phOtherWrap" style="display:none;"><label>PH Specify</label><input id="phOther" class="inp uc" placeholder="Specify PH type"></div>
-        <div class="field"><label>Preg No</label><input id="pregNo" class="inp uc"></div>
-        <div class="field"><label>PMY</label><input id="pmy" class="inp uc" placeholder="YES / NO"></div>
-        <div class="field jc-only"><label>Student / Parent Email</label><input id="email" class="inp" type="email" placeholder="email@example.com"></div>
-
-        <div class="field span-2"><label>Door No. / Street / Village / Mandal</label><input id="address" class="inp uc" placeholder="Address for Communication"></div>
-        <div class="field"><label>City / District</label><input id="district" class="inp uc" value="VISAKHAPATNAM"></div>
-        <div class="field"><label>PIN Code</label><input id="pinCode" class="inp" type="text" inputmode="numeric" maxlength="6" placeholder="6-digit PIN" oninput="onlyDigits_(this, 6)"></div>
+      <div class="bar" id="nextRow" style="justify-content:flex-start;margin-bottom:14px" hidden>
+        <label for="nextNo">Next application no.</label>
+        <input id="nextNo" class="inp" style="width:130px" inputmode="numeric" maxlength="10">
+        <button type="button" class="btn btn-white" onclick="saveNext()">Change</button>
+        <span class="hint">New college forms get this number when saved.</span>
       </div>
+      <div class="table-wrap"><table>
+        <thead><tr id="listHead"></tr></thead>
+        <tbody id="listBody"></tbody>
+      </table></div>
     </div>
 
-    <!-- 3. PARENTS & BANK DETAILS -->
-    <div class="sec-card">
-      <div class="sec-head">3. Parents, Occupation & Bank Details</div>
-      <div class="grid">
-        <div class="field"><label>Father Name</label><input id="fatherName" class="inp uc"></div>
-        <div class="field"><label>Father Aadhaar</label><input id="fatherAadhaarRef" class="inp" type="text" inputmode="numeric" maxlength="12" placeholder="12-digit Aadhaar" oninput="onlyDigits_(this, 12)"></div>
-        <div class="field"><label>Father PAN No.</label><input id="fatherPan" class="inp uc" maxlength="10"></div>
-        <div class="field"><label>Father Occupation / Mobile</label><input id="fatherOcc" class="inp uc" placeholder="Occupation / Mobile"></div>
-
-        <div class="field"><label>Mother Name</label><input id="motherName" class="inp uc"></div>
-        <div class="field"><label>Mother Aadhaar</label><input id="motherAadhaarRef" class="inp" type="text" inputmode="numeric" maxlength="12" placeholder="12-digit Aadhaar" oninput="onlyDigits_(this, 12)"></div>
-        <div class="field"><label>Mother PAN No.</label><input id="motherPan" class="inp uc" maxlength="10"></div>
-        <div class="field"><label>Mother Occupation / Mobile</label><input id="motherOcc" class="inp uc" placeholder="Occupation / Mobile"></div>
-
-        <div class="field span-2"><label>Bank Account</label><input id="bankAccount" class="inp uc" placeholder="Account Number"></div>
-        <div class="field"><label>Bank</label><input id="bankShort" class="inp uc" placeholder="SBI / HDFC / ICICI"></div>
-        <div class="field"><label>Bank Name</label><input id="bankName" class="inp uc" placeholder="Full Bank & Branch Name"></div>
-      </div>
-    </div>
-
-    <!-- 4A. PREVIOUS ACADEMIC RECORD (BOTH WINGS) -->
-    <div class="sec-card">
-      <div class="sec-head">4. Previous Academic Record</div>
-      <div style="padding:12px 16px; overflow:auto;">
-        <table class="acad-tbl">
-          <thead>
-            <tr>
-              <th>Standard (10th / Inter / Prev Class)</th>
-              <th>Academic Year</th>
-              <th>School / College Last Attended</th>
-              <th>Code</th>
-              <th>Marks / Grade</th>
-              <th>CGPA / %</th>
-              <th>Regular / Private</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><input id="prevStd" class="uc" placeholder="10th / Junior Inter"></td>
-              <td><input id="prevYear" class="uc" placeholder="2025-26"></td>
-              <td><input id="prevSchool" class="uc" placeholder="School / College Name"></td>
-              <td><input id="prevCode" class="uc" placeholder="Code"></td>
-              <td><input id="prevMarks" class="uc" placeholder="Marks / Grade"></td>
-              <td><input id="prevPct" class="uc" placeholder="% / CGPA"></td>
-              <td><input id="prevMode" class="uc" value="REGULAR"></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- 4B. RECEIVED DOCUMENTS CHECKLIST (SCHOOL WING) -->
-    <div class="sec-card sch-only" id="docChecklistCard" style="display:none;">
-      <div class="sec-head">5. Received Documents Checklist</div>
-      <div style="padding:12px 16px;">
-        <div class="chk-grid">
-          <label class="chk-item"><input type="checkbox" id="docTC"> T.C.</label>
-          <label class="chk-item"><input type="checkbox" id="docStuAadhaar"> Student Aadhaar</label>
-          <label class="chk-item"><input type="checkbox" id="docFatAadhaar"> Father Aadhaar</label>
-          <label class="chk-item"><input type="checkbox" id="docMotAadhaar"> Mother Aadhaar</label>
-          <label class="chk-item"><input type="checkbox" id="docDOB"> Date of Birth</label>
-          <label class="chk-item"><input type="checkbox" id="docCaste"> Caste</label>
-          <label class="chk-item"><input type="checkbox" id="docRation"> Ration Card</label>
-          <label class="chk-item"><input type="checkbox" id="docBank"> Bank Account</label>
-        </div>
-      </div>
-    </div>
-
-    <!-- 5. FEE COMMITMENT & LEDGER (JUNIOR COLLEGE) -->
-    <div class="sec-card jc-only" id="feeLedgerCard">
-      <div class="sec-head">5. Fee Commitment, Payments & Auto Balances</div>
-      <div class="grid">
-        <div class="field"><label>Application Fee (₹)</label><input id="appFee" class="inp" type="number" value="500" oninput="recalc()"></div>
-        <div class="field"><label>Confirmation Fee (₹)</label><input id="confFee" class="inp" type="number" value="0" oninput="recalc()"></div>
-        <div class="field"><label>Commitment</label><input id="commitment" class="inp" type="number" value="0" oninput="recalc()"></div>
-        <div class="field"><label>College Commitment</label><input id="colCommit" class="inp" type="number" value="0" oninput="recalc()"></div>
-
-        <div class="field"><label>College Fee Paid</label><input id="colPaid" class="inp" type="number" value="0" oninput="recalc()"></div>
-        <div class="field"><label>College Balance</label><input id="colBal" class="inp" readonly value="0"></div>
-        <div class="field"><label>Hostel Commitment</label><input id="hosCommit" class="inp" type="number" value="0" oninput="recalc()"></div>
-        <div class="field"><label>Hostel Fee Paid</label><input id="hosPaid" class="inp" type="number" value="0" oninput="recalc()"></div>
-
-        <div class="field"><label>Hostel Balance</label><input id="hosBal" class="inp" readonly value="0"></div>
-        <div class="field"><label>Books</label><input id="books" class="inp" type="number" value="0" oninput="recalc()"></div>
-        <div class="field"><label>Transport</label><input id="transport" class="inp" type="number" value="0" oninput="recalc()"></div>
-        <div class="field"><label>Transport Paid</label><input id="trnPaid" class="inp" type="number" value="0" oninput="recalc()"></div>
-
-        <div class="field"><label>Transport Balance</label><input id="trnBal" class="inp" readonly value="0"></div>
-        <div class="field"><label>Uniform</label><input id="uniform" class="inp" type="number" value="0" oninput="recalc()"></div>
-        <div class="field"><label>Total Commitment</label><input id="totCommit" class="inp" readonly value="0"></div>
-        <div class="field"><label>Total Paid</label><input id="totPaid" class="inp" readonly value="0"></div>
-
-        <div class="field span-4"><label>Total Balance</label><input id="totBal" class="inp" readonly value="0"></div>
-      </div>
-    </div>
-
-    <!-- DECLARATION & SIGNATURES -->
-    <div class="sec-card">
-      <div class="sec-head">Declaration & Verification</div>
-      <p style="padding:12px 16px 0; font-size:14px; color:#334155; font-weight:600; line-height:1.5;">
-        I solemnly affirm that the date of birth and particulars given above are correct to the best of my knowledge and belief, and I request that admission be granted under institution rules.
-      </p>
-      <div class="sign-row">
-        <div class="sign-box">Signature of the Parent / Guardian</div>
-        <div class="sign-box">Signature of the Principal</div>
-      </div>
-    </div>
-
-    <div class="foot-bar">
-      <div class="summary-txt" id="sumBar">Total Commitment: ₹0 • Total Paid: ₹0 • Balance: ₹0</div>
-      <button type="submit" class="btn btn-green">Save Admission</button>
-    </div>
-  </form>
-
-  <div id="toast"></div>
+    <form id="formView" class="no-print" onsubmit="event.preventDefault(); save();" style="display:flex;flex-direction:column;gap:16px" novalidate hidden></form>
+    <div id="paper" hidden></div>
+  </div>
+  <div id="toast" role="status"></div>
 
   <script>
     var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx0ita_SccSbDP8W9B6DfAzNG6vuKZBUxCsh4YcYWfKXuXR3NTDecMpvuFnAxXbv1Hc/exec";
-    var DRAFT_KEY = "globe_unified_student_draft_v1";
-    var currentWing = "JC";
-    var photoBase64 = "";
-    var photoFileName = "";
+    // The old page kept unfinished forms, with Aadhaar numbers, on the computer. Remove them.
+    try { localStorage.removeItem("globe_unified_student_draft_v1"); } catch (e) {}
 
-    function n(id) { var el = document.getElementById(id); var v = el ? Number(el.value) : 0; return isNaN(v) ? 0 : v; }
-    function inr(v) { return "₹" + Number(v || 0).toLocaleString("en-IN"); }
-    function onlyDigits_(el, maxLen) { el.value = String(el.value || "").replace(/\D/g, "").slice(0, maxLen); }
+    var role = "";
+    try { role = JSON.parse(sessionStorage.getItem("globeSession") || "{}").role || ""; } catch (e) {}
+    var canEdit = role === "ADMIN" || role === "ACCOUNTS";
+    var wing = "SCHOOL", rows = [], rec = null, recId = "", photo = "", newPhoto = "", dirty = false, listRun = 0;
 
-    function setWing(wing) {
-      currentWing = wing;
-      var isJC = wing === "JC";
-      document.getElementById("btnWingJC").classList.toggle("active", isJC);
-      document.getElementById("btnWingSCH").classList.toggle("active", !isJC);
-      
-      
-      document.getElementById("wingNote").innerText = isJC
-        ? "Application Fee: ₹500/- • Junior College Mode"
-        : "School Mode • Includes Received Documents Checklist";
-
-      document.querySelectorAll(".jc-only").forEach(function (el) { el.style.display = isJC ? "" : "none"; });
-      document.querySelectorAll(".sch-only").forEach(function (el) { el.style.display = isJC ? "none" : ""; });
-      recalc();
-    }
-
-    function togglePhOther_() {
-      var val = document.getElementById("phType").value;
-      document.getElementById("phOtherWrap").style.display = (val === "OTHER") ? "flex" : "none";
-      if (val !== "OTHER") document.getElementById("phOther").value = "";
-    }
-
-    function onPhotoSelected_(input) {
-      var file = input.files && input.files[0];
-      if (!file || !file.type || file.type.indexOf("image/") !== 0) {
-        showToast("Select a valid image (JPG/PNG/WEBP)");
-        input.value = "";
-        return;
+    /* ===================== FIELDS (names match Admissions.gs) ===================== */
+    // [name, label, type, width, choices]
+    var AC = ["AC", "NON AC"];
+    var FORMS = {
+      SCHOOL: {
+        sub: "The Globe School application form", number: "Admission no.", cls: "Class",
+        sections: [
+          ["Admission", [["date", "Date", "date"], ["admissionNo", "Admission no."], ["classSought", "Class in which admission is sought *", "", 2]]],
+          ["Student", [["studentName", "Student’s name *", "", 2], ["dob", "Date of birth", "date"], ["gender", "Sex", "pick", 1, ["MALE", "FEMALE"]],
+            ["caste", "Caste"], ["subCaste", "Sub caste"], ["studentAadhaar", "Student Aadhaar", "num12", 2]], "photo"],
+          ["Parents (at least one mobile number *)", [["fatherName", "Father’s name", "", 2], ["fatherMobile", "Father’s mobile", "num10"], ["fatherOccupation", "Father’s occupation"],
+            ["motherName", "Mother’s name", "", 2], ["motherMobile", "Mother’s mobile", "num10"], ["motherOccupation", "Mother’s occupation"],
+            ["fatherAadhaar", "Father Aadhaar", "num12", 2], ["motherAadhaar", "Mother Aadhaar", "num12", 2]]],
+          ["Address", [["address", "Present address", "", 4], ["pinCode", "PIN", "num6"], ["contact", "Contact mobile", "num10"]]],
+          ["Received documents", "docs"],
+          ["Previous academic record", "prev"]
+        ]
+      },
+      COLLEGE: {
+        sub: "The Globe Junior College application form", number: "Application no.", cls: "Admission",
+        sections: [
+          ["Application", [["applicationNo", "Application no.", "auto"], ["stampNo", "Stamped no."], ["applicationFee", "Application fee (₹)", "money"], ["confirmationFee", "Confirmation fee (₹)", "money"]]],
+          ["Student", [["studentName", "Name of the student, in full with surname *", "", 2], ["dob", "Date of birth", "date"], ["gender", "Gender", "pick", 1, ["MALE", "FEMALE"]],
+            ["studentAadhaar", "Student Aadhaar", "num12"], ["penNo", "PEN no."], ["scoreId", "Score ID"], ["hallTicketNo", "SSC/CBSE/ICSE/IPE hall ticket no."]], "photo"],
+          ["10th / Junior Inter", [["prevYear", "Academic year"], ["prevSchool", "Name of the school / college", "", 2], ["prevCode", "School / college code"], ["prevMarks", "Grade / marks"], ["prevCgpa", "CGPA / %"]]],
+          ["Course", [["admissionType", "Type of admission *", "pick", 1, ["JUNIOR INTER", "SENIOR INTER"]],
+            ["group", "Group", "pick", 1, [["IIT-JEE", "MPC: IIT-JEE (CO-G Spark I-44)"], ["NEET/AIIMS", "BiPC: NEET/AIIMS (G Spark M-44)"], ["MEC", "MEC"], ["CEC", "CEC"]]],
+            ["secondLanguage", "Second language", "pick", 1, ["SANSKRIT", "TELUGU", "HINDI"]],
+            ["studentType", "Student type", "pick", 1, ["DAY SCHOLAR", "RESIDENTIAL"]],
+            ["dayAc", "Day scholar class room", "pick", 1, AC], ["classAc", "Residential class room", "pick", 1, AC], ["hostelAc", "Hostel", "pick", 1, AC]]],
+          ["Parents", [["fatherName", "Name of the father", "", 2], ["fatherOccupation", "Father’s occupation / profession", "", 2], ["fatherAadhaar", "Father Aadhaar", "num12", 2], ["fatherPan", "Father PAN", "", 2],
+            ["motherName", "Name of the mother", "", 2], ["motherOccupation", "Mother’s occupation / profession", "", 2], ["motherAadhaar", "Mother Aadhaar", "num12", 2], ["motherPan", "Mother PAN", "", 2],
+            ["nationality", "Nationality"], ["religion", "Religion"], ["caste", "Caste"], ["subCaste", "Sub caste"]]],
+          ["Address for communication", [["doorStreet", "Door no. / street name", "", 2], ["villageMandal", "Village / mandal", "", 2], ["city", "City / town"], ["district", "District"], ["pinCode", "PIN code", "num6"],
+            ["mobile", "Mobile no. *", "num10"], ["email", "Student / parent email", "email", 2], ["phoneOffice", "Phone, office"], ["phoneResidence", "Phone, residence"], ["stdCode", "STD code"]]],
+          ["For office use", "office"],
+          ["Acknowledgement / cash receipt", [["employeeName", "Name of the employee", "", 2], ["employeePhone", "Phone"], ["receiptDate", "Receipt date", "date"]]]
+        ]
       }
-      var reader = new FileReader();
-      reader.onload = function (ev) {
-        var img = new Image();
-        img.onload = function () {
-          var maxW = 500, scale = Math.min(1, maxW / img.width);
-          var canvas = document.createElement("canvas");
-          canvas.width = Math.round(img.width * scale);
-          canvas.height = Math.round(img.height * scale);
-          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-          photoBase64 = canvas.toDataURL("image/jpeg", 0.82);
-          photoFileName = (document.getElementById("admNo").value.trim() || "STUDENT") + ".jpg";
-          document.getElementById("photoPreview").innerHTML = '<img src="' + photoBase64 + '" alt="Photo">';
-          document.getElementById("photoStatus").innerText = "Photo ready ✓";
-          document.getElementById("removePhotoBtn").style.display = "block";
-        };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
+    };
+    var DOCS = [["docTC", "T.C."], ["docStudentAadhaar", "Student Aadhaar"], ["docFatherAadhaar", "Father Aadhaar"], ["docMotherAadhaar", "Mother Aadhaar"],
+      ["docDOB", "Date of birth"], ["docCaste", "Caste"], ["docRation", "Ration card"], ["docBank", "Bank account"]];
+    var FEES = [["Total", "Total fee"], ["Concession", "Concession offered"], ["Reason", "Concession reason"], ["Payable", "Fee payable"],
+      ["Course", "Course fee"], ["Hostel", "Hostel fee"], ["TotalConcession", "Total concession"], ["Net", "Total net fee"]];
+
+    /* ===================== HELPERS ===================== */
+    function $(id) { return document.getElementById(id); }
+    function esc(v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
+    function toast(m) { var t = $("toast"); t.innerText = m; t.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(function () { t.style.display = "none"; }, 4500); }
+    function today() { return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }); }
+    function dmy(v) { return /^\d{4}-\d\d-\d\d$/.test(v || "") ? v.slice(8, 10) + "-" + v.slice(5, 7) + "-" + v.slice(0, 4) : ""; }
+    function api(body) {
+      return fetch(SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, redirect: "follow", body: JSON.stringify(body) })
+        .then(function (r) { return r.json(); });
+    }
+    function mayLeave() { return !dirty || confirm("This form is not saved. Leave it?"); }
+    window.addEventListener("beforeunload", function (e) { if (dirty) e.preventDefault(); });
+
+    function show(view) {
+      $("listView").hidden = view !== "list";
+      $("formView").hidden = view !== "form";
+      $("paper").hidden = view !== "paper";
+      var b = function (cls, label, go, id) { return '<button type="button" class="btn ' + cls + '"' + (id ? ' id="' + id + '"' : "") + ' onclick="' + go + '">' + label + "</button>"; };
+      $("actions").innerHTML = view === "list"
+        ? b("btn-white", "Blank form", "blank()") + (canEdit ? b("btn-blue", "New admission", "openForm()") : "")
+        : view === "form"
+          ? b("btn-white", "Cancel", "toList()") + b("btn-blue", "Save", "save()", "saveBtn")
+          : b("btn-white", "Saved forms", "toList()") + (canEdit && recId ? b("btn-white", "Edit", "openForm(true)") : "") + b("btn-blue", "Print", "window.print()");
+      window.scrollTo(0, 0);
     }
 
-    function removePhoto_() {
-      photoBase64 = ""; photoFileName = "";
-      document.getElementById("studentPhotoFile").value = "";
-      document.getElementById("photoPreview").innerHTML = "STUDENT<br>PHOTO";
-      document.getElementById("photoStatus").innerText = "Passport size (JPG/PNG)";
-      document.getElementById("removePhotoBtn").style.display = "none";
+    /* ===================== LIST ===================== */
+    function setWing(w) {
+      if (!mayLeave()) return;
+      wing = w;
+      ["SCHOOL", "COLLEGE"].forEach(function (x) { $("w" + x).classList.toggle("active", x === w); $("w" + x).setAttribute("aria-pressed", x === w); });
+      $("sub").innerText = FORMS[w].sub;
+      $("listHead").innerHTML = [FORMS[w].number, "Student", FORMS[w].cls, "Father", "Mobile", "Entered", ""].map(function (h) { return "<th>" + h + "</th>"; }).join("");
+      $("search").value = "";
+      dirty = false;
+      toList();
     }
+    function toList() {
+      if (!mayLeave()) return;
+      dirty = false; rec = null; recId = ""; photo = newPhoto = ""; rows = [];
+      $("paper").innerHTML = ""; $("formView").innerHTML = "";
+      show("list");
+      $("nextRow").hidden = true;
+      note("Loading");
+      var run = ++listRun;
+      api({ action: "getAdmissions", wing: wing }).then(function (d) {
+        if (run !== listRun) return;
+        if (!d.ok) return note(d.error);
+        rows = d.admissions; drawList();
+        $("nextNo").value = d.nextNumber || "";
+        $("nextRow").hidden = !d.nextNumber || role !== "ADMIN";
+      }, function () { if (run === listRun) note("The list did not load. Check the internet and open this page again."); });
+    }
+    function saveNext() {
+      api({ action: "setAdmissionNext", wing: wing, next: $("nextNo").value.trim() }).then(function (d) {
+        toast(d.ok ? "The next new form gets " + d.nextNumber : "Not changed. " + d.error);
+      }, function () { toast("Not changed. Check the internet and try again."); });
+    }
+    function note(t) { $("listBody").innerHTML = '<tr><td colspan="7" class="hint">' + esc(t) + "</td></tr>"; }
+    function drawList() {
+      var q = $("search").value.trim().toUpperCase();
+      var list = rows.filter(function (r) { return !q || [r.number, r.studentName, r.fatherName, r.mobile, r.recordId].join(" ").toUpperCase().indexOf(q) !== -1; });
+      if (!list.length) return note(rows.length ? "No form matches this search." : "No forms saved yet.");
+      $("listBody").innerHTML = list.map(function (r) {
+        return "<tr><td>" + esc(r.number || r.recordId) + "</td><td><b>" + esc(r.studentName) + "</b></td><td>" + esc(r.className + (r.group ? ", " + r.group : "")) +
+          "</td><td>" + esc(r.fatherName) + "</td><td>" + esc(r.mobile) + "</td><td>" + esc(dmy(r.enteredAt)) +
+          '</td><td><button type="button" class="btn btn-white btn-sm" onclick="openRecord(\'' + esc(r.recordId) + '\')">Open</button></td></tr>';
+      }).join("");
+    }
+    function openRecord(id) {
+      toast("Opening form");
+      var w = wing;
+      api({ action: "getAdmission", wing: w, recordId: id }).then(function (d) {
+        if (w !== wing || $("listView").hidden) return;
+        if (!d.ok) return toast(d.error);
+        rec = d.fields; recId = d.recordId; photo = d.photo || "";
+        if (d.photoMissing) toast("The photo could not be opened");
+        showPaper();
+      }, function () { toast("The form did not open. Try again."); });
+    }
+    function blank() { rec = {}; recId = ""; photo = ""; showPaper(); }
 
-    function recalc() {
-      var isHostel = document.getElementById("hdMode").value === "H";
-      var hosC = document.getElementById("hosCommit"), hosP = document.getElementById("hosPaid");
-      if (hosC && hosP) {
-        hosC.disabled = !isHostel; hosP.disabled = !isHostel;
-        if (!isHostel) { hosC.value = 0; hosP.value = 0; }
+    /* ===================== ENTRY FORM ===================== */
+    function input(name, type, choices, label) {
+      var v = rec[name] == null ? "" : rec[name], a = ' id="f_' + name + '" name="' + name + '"' + (label ? ' aria-label="' + esc(label) + '"' : "");
+      if (type === "pick") {
+        return "<select class='sel'" + a + '><option value=""></option>' + choices.map(function (c) {
+          var o = Array.isArray(c) ? c : [c, c];
+          return '<option value="' + esc(o[0]) + '"' + (o[0] === v ? " selected" : "") + ">" + esc(o[1]) + "</option>";
+        }).join("") + "</select>";
       }
-      var colBal = Math.max(0, n("colCommit") - n("colPaid"));
-      var hosBal = Math.max(0, n("hosCommit") - n("hosPaid"));
-      var trnBal = Math.max(0, n("transport") - n("trnPaid"));
-      var baseCommit = n("commitment");
-      var totCommit = baseCommit > 0 ? baseCommit : (n("colCommit") + n("hosCommit") + n("transport") + n("books") + n("uniform"));
-      var totPaid = n("colPaid") + n("hosPaid") + n("trnPaid");
-      var totBal = colBal + hosBal + trnBal;
+      if (type === "auto" && !(recId && role === "ADMIN")) return '<input class="inp" readonly' + a + ' value="' + esc(v) + '" placeholder="Given when saved">';
+      if (type === "auto") type = "";
+      var num = /^num(\d+)$/.exec(type || "");
+      var more = type === "date" ? ' type="date"' : type === "money" ? ' type="number" min="0" step="any"' : type === "email" ? ' type="email"'
+        : num ? ' inputmode="numeric" maxlength="' + num[1] + '"' : ' maxlength="300"';
+      return '<input autocomplete="off" class="inp' + (type ? "" : " uc") + '"' + a + more + ' value="' + esc(v) + '">';
+    }
+    function field(f) {
+      return '<div class="field' + (f[3] === 2 ? " s2" : f[3] === 4 ? " s4" : "") + '"><label for="f_' + f[0] + '">' + f[1] + "</label>" + input(f[0], f[2], f[4]) + "</div>";
+    }
+    function photoHtml() {
+      return '<div class="photo-row" style="margin-bottom:16px"><div class="photo-box" id="photoBox"></div><div><input type="file" id="photoFile" accept="image/*" hidden onchange="pickPhoto(this)">' +
+        '<button type="button" class="btn btn-white" onclick="$(\'photoFile\').click()">Choose photo</button><div class="hint" style="margin-top:6px">Passport size, JPG or PNG</div></div></div>';
+    }
+    function drawPhotoBox() { $("photoBox").innerHTML = photo ? '<img alt="Student photo" src="' + photo + '">' : "Photo"; }
+    var SPECIAL = {
+      docs: function () {
+        return '<div class="ticks">' + DOCS.map(function (d) { return '<label><input type="checkbox" name="' + d[0] + '"' + (rec[d[0]] === "YES" ? " checked" : "") + "> " + d[1] + "</label>"; }).join("") + "</div>";
+      },
+      prev: function () {
+        var c = [["School", "School last attended"], ["Class", "Class"], ["Year", "Year"], ["Marks", "Marks"], ["Percent", "%"], ["Mode", "Regular / private"]];
+        return '<div class="table-wrap"><table class="edit-tbl"><thead><tr>' + c.map(function (x, i) { return "<th" + (i ? "" : ' style="width:34%"') + ">" + x[1] + "</th>"; }).join("") + "</tr></thead><tbody>" +
+          [1, 2, 3].map(function (n) {
+            return "<tr>" + c.map(function (x) { return "<td>" + input("prev" + n + x[0], x[0] === "Mode" ? "pick" : "", ["REGULAR", "PRIVATE"], x[1] + ", row " + n) + "</td>"; }).join("") + "</tr>";
+          }).join("") + "</tbody></table></div>";
+      },
+      office: function () {
+        return '<div class="grid" style="margin-bottom:14px">' + field(["decision", "Decision", "pick", 1, ["ACCEPTED", "REJECTED"]]) + field(["officeDate", "Date", "date"]) + "</div>" +
+          '<div class="table-wrap"><table class="edit-tbl" style="min-width:480px"><thead><tr><th></th><th>1st year</th><th>2nd year</th></tr></thead><tbody>' +
+          FEES.map(function (f) {
+            return "<tr><td>" + f[1] + "</td>" + ["y1", "y2"].map(function (y) { return "<td>" + input(y + f[0], f[0] === "Reason" ? "" : "money", null, f[1] + ", " + (y === "y1" ? "1st year" : "2nd year")) + "</td>"; }).join("") + "</tr>";
+          }).join("") + '</tbody></table></div><p class="hint" style="margin-top:10px">Fee payable and total net fee fill by themselves. You can type over them.</p>';
+      }
+    };
 
-      document.getElementById("colBal").value = colBal;
-      document.getElementById("hosBal").value = hosBal;
-      document.getElementById("trnBal").value = trnBal;
-      document.getElementById("totCommit").value = totCommit;
-      document.getElementById("totPaid").value = totPaid;
-      document.getElementById("totBal").value = totBal;
-      document.getElementById("sumBar").innerText =
-        "Total Commitment: " + inr(totCommit) + " • Total Paid: " + inr(totPaid) + " • Balance: " + inr(totBal);
+    function openForm(edit) {
+      if (!edit) {
+        recId = ""; photo = "";
+        rec = wing === "SCHOOL" ? { date: today() } : { applicationFee: 500, nationality: "INDIAN" };
+      }
+      newPhoto = "";
+      $("formView").innerHTML = FORMS[wing].sections.map(function (s) {
+        return '<section class="card"><h2 class="card-title">' + s[0] + "</h2>" + (s[2] === "photo" ? photoHtml() : "") +
+          (typeof s[1] === "string" ? SPECIAL[s[1]]() : '<div class="grid">' + s[1].map(field).join("") + "</div>") + "</section>";
+      }).join("") + '<div class="bar"><span class="hint">* must be filled</span><button type="submit" class="btn btn-blue">Save</button></div>';
+      show("form");
+      drawPhotoBox();
+      acFields();
+      dirty = false;
     }
 
-    function collectPayload() {
-      var ids = ["appNo","admNo","rollNo","entryDate","admType","course","secondLang","scoreId",
-        "classSought","schRefNo","schAppFee","hdMode","acMode","medium","reference","papers1st",
-        "studentName","dob","sex","studentAadhaarRef","penNo","apaarId","mobile","comm","cat",
-        "religion","nationality","pregNo","pmy","email","address","district","pinCode",
-        "fatherName","fatherAadhaarRef","fatherPan","fatherOcc","motherName","motherAadhaarRef",
-        "motherPan","motherOcc","bankAccount","bankShort","bankName","prevStd","prevYear",
-        "prevSchool","prevCode","prevMarks","prevPct","prevMode","appFee","confFee","commitment",
-        "colCommit","colPaid","colBal","hosCommit","hosPaid","hosBal","books","transport",
-        "trnPaid","trnBal","uniform","totCommit","totPaid","totBal"];
-      var obj = { action: "saveStudentAdmission", wing: currentWing };
-      ids.forEach(function (id) {
-        var el = document.getElementById(id);
-        if (el) obj[id] = el.value;
+    // Only the class room / hostel boxes that belong to the chosen student type are shown.
+    function acFields() {
+      if (wing !== "COLLEGE") return;
+      var t = $("f_studentType").value;
+      [["dayAc", "DAY SCHOLAR"], ["classAc", "RESIDENTIAL"], ["hostelAc", "RESIDENTIAL"]].forEach(function (x) {
+        var el = $("f_" + x[0]);
+        el.closest(".field").hidden = t !== x[1];
+        if (t !== x[1]) el.value = "";
       });
-
-      var phVal = document.getElementById("phType").value;
-      var phOther = (document.getElementById("phOther").value || "").trim().toUpperCase();
-      obj.phType = (phVal === "OTHER" && phOther) ? ("OTHER: " + phOther) : phVal;
-
-      obj.receivedDocs = ["docTC","docStuAadhaar","docFatAadhaar","docMotAadhaar","docDOB","docCaste","docRation","docBank"]
-        .filter(function (id) { var el = document.getElementById(id); return el && el.checked; });
-
-      if (photoBase64) { obj.photoBase64 = photoBase64; obj.photoName = photoFileName; }
-      return obj;
     }
-
-    function saveDraft() {
-      try {
-        var d = collectPayload();
-        delete d.photoBase64;
-        localStorage.setItem(DRAFT_KEY, JSON.stringify(d));
-        showToast("Draft saved locally");
-      } catch (e) {}
-    }
-
-    function loadDraft() {
-      try {
-        var raw = localStorage.getItem(DRAFT_KEY);
-        if (!raw) return;
-        var d = JSON.parse(raw);
-        if (d.wing) setWing(d.wing);
-        Object.keys(d).forEach(function (k) {
-          var el = document.getElementById(k);
-          if (el && k !== "phType") el.value = d[k];
-        });
-        if (Array.isArray(d.receivedDocs)) {
-          d.receivedDocs.forEach(function (id) { var el = document.getElementById(id); if (el) el.checked = true; });
-        }
-        togglePhOther_();
-      } catch (e) {}
-    }
-
-    function clearForm() {
-      document.getElementById("admForm").reset();
-      removePhoto_();
-      setWing("JC");
-      togglePhOther_();
-      localStorage.removeItem(DRAFT_KEY);
-      recalc();
-    }
-
-    function submitAdmission() {
-      var data = collectPayload();
-      if (!String(data.admNo || "").trim() || !String(data.studentName || "").trim()) {
-        return showToast("Admission Number & Student Name required");
+    $("formView").addEventListener("input", function (e) {
+      dirty = true;
+      var name = e.target.name || "", box = e.target.closest(".bad");
+      if (box) { box.classList.remove("bad"); var m = box.querySelector(".err"); if (m) m.remove(); }
+      if (name === "studentType") acFields();
+      var y = /^(y[12])(Total|Concession|Course|Hostel|TotalConcession)$/.exec(name);
+      if (y) {
+        var n = function (k) { return Number($("f_" + y[1] + k).value) || 0; };
+        if (y[2] === "Total" || y[2] === "Concession") $("f_" + y[1] + "Payable").value = Math.max(0, n("Total") - n("Concession"));
+        else $("f_" + y[1] + "Net").value = Math.max(0, n("Course") + n("Hostel") - n("TotalConcession"));
       }
-      if (String(data.mobile || "").length !== 10) return showToast("Mobile Number must be 10 digits");
-      if (data.studentAadhaarRef && data.studentAadhaarRef.length !== 12) return showToast("Student Aadhaar must be 12 digits");
-      if (data.fatherAadhaarRef && data.fatherAadhaarRef.length !== 12) return showToast("Father Aadhaar must be 12 digits");
-      if (data.motherAadhaarRef && data.motherAadhaarRef.length !== 12) return showToast("Mother Aadhaar must be 12 digits");
+    });
 
-      var btn = document.getElementById("submitBtn");
-      btn.disabled = true; btn.innerText = "Saving...";
-      saveDraft();
-
-      fetch(SCRIPT_URL, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        redirect: "follow",
-        body: JSON.stringify(data)
-      })
-      .then(function (r) { return r.json(); })
-      .then(function (res) {
-        if (res && res.ok) { showToast("Admission saved to Sheet!"); localStorage.removeItem(DRAFT_KEY); }
-        else showToast("ℹSaved to local draft");
-      })
-      .catch(function () { showToast("ℹSaved to local draft (offline/CORS)"); })
-      .finally(function () { btn.disabled = false; btn.innerText = "Save Admission"; });
+    function pickPhoto(el) {
+      var file = el.files && el.files[0];
+      if (!file) return;
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onerror = function () { URL.revokeObjectURL(url); toast("This photo cannot be opened. Choose a JPG or PNG."); };
+      img.onload = function () {
+        var k = Math.min(1, 500 / img.width), c = document.createElement("canvas");
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        photo = newPhoto = c.toDataURL("image/jpeg", 0.85);
+        dirty = true;
+        drawPhotoBox();
+      };
+      img.src = url;
+      el.value = "";
     }
 
-    function goHome() {
-      try {
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: "CLOSE_MODULE", action: "closeModule" }, "*");
-          return;
-        }
-      } catch (e) {}
-      window.location.href = "index.html";
+    function save() {
+      var btns = document.querySelectorAll("#saveBtn, #formView [type=submit]");
+      if (btns[0].disabled) return;
+      var f = {};
+      $("formView").querySelectorAll("[name]").forEach(function (el) {
+        f[el.name] = el.type === "checkbox" ? (el.checked ? "YES" : "") : el.classList.contains("uc") ? el.value.trim().toUpperCase() : el.value.trim();
+      });
+      var body = { action: "saveAdmission", wing: wing, recordId: recId, fields: f };
+      if (newPhoto) body.photoBase64 = newPhoto;
+      var busy = function (on) { btns.forEach(function (b) { b.disabled = on; b.innerText = on ? "Saving" : "Save"; }); };
+      busy(true);
+      api(body).then(function (d) {
+        busy(false);
+        if (!d.ok) return showError(d);
+        rec = f; recId = d.recordId; rec[wing === "COLLEGE" ? "applicationNo" : "admissionNo"] = d.number; newPhoto = ""; dirty = false;
+        showPaper();
+        toast("Saved as " + d.recordId);
+      }, function () { busy(false); toast("Not saved. Check the internet and press Save again."); });
+    }
+    function showError(d) {
+      var el = d.field && $("formView").querySelector('[name="' + d.field + '"]');
+      if (!el) return toast(d.error);
+      var box = el.closest(".field") || el.closest("td"), lab = box.querySelector("label");
+      if (!box.classList.contains("bad")) { box.classList.add("bad"); box.insertAdjacentHTML("beforeend", '<span class="err"></span>'); }
+      var text = (lab ? lab.innerText.replace(" *", "") : el.getAttribute("aria-label") || "This box") + " " + d.error;
+      box.querySelector(".err").innerText = text;
+      el.focus();
+      toast("Not saved. " + text);
     }
 
-    function showToast(msg) {
-      var t = document.getElementById("toast");
-      t.innerText = msg; t.style.display = "block";
-      setTimeout(function () { t.style.display = "none"; }, 3000);
+    /* ===================== PAPER FORM =====================
+       Drawn on the same 1131 x 1600 grid as the scanned paper. The printed words are the paper's words, with only the
+       spelling mistakes corrected. Any other change of wording needs the school's approval. */
+    var INK = "#1b1b1f", PEN = "#0b2f8a", NAVY = "#3b3a83", FONT = "Verdana, 'DejaVu Sans', sans-serif";
+
+    function T(x, y, s, o) {
+      o = o || {};
+      return '<text x="' + x + '" y="' + y + '" dy=".35em" font-size="' + (o.size || 18) + '" fill="' + (o.fill || INK) + '" font-family="' + (o.font || FONT) + '"' +
+        (o.bold ? ' font-weight="' + o.bold + '"' : "") + (o.mid ? ' text-anchor="middle"' : "") + (o.italic ? ' font-style="italic"' : "") +
+        (o.w ? ' textLength="' + o.w + '" lengthAdjust="spacingAndGlyphs"' : "") + (o.max ? ' data-max="' + o.max + '"' : "") + (o.under ? ' text-decoration="underline"' : "") + ">" + esc(s) + "</text>";
+    }
+    function P(x, y, v, max, o) { return v == null || v === "" ? "" : T(x, y, v, Object.assign({ fill: PEN, bold: 700, size: 17, max: max }, o)); }  // filled-in text
+    function R(x, y, w, h, fill, sw) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + (fill || "none") + '" stroke="' + INK + '" stroke-width="' + (sw || 1.5) + '"/>'; }
+    function L(x1, y1, x2, y2, sw, dash) { return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + INK + '" stroke-width="' + (sw || 1.5) + '"' + (dash ? ' stroke-dasharray="' + dash + '"' : "") + "/>"; }
+    function dots(x1, x2, y, v, o) { return L(x1, y + 7, x2, y + 7, 1.8, "2 3.5") + P(x1 + 6, y - 3, v, x2 - x1 - 10, o); }
+    function tick(x, y, w, h, on) { return R(x, y, w, h) + (on ? '<path d="M' + (x + w * .2) + " " + (y + h * .5) + "l" + w * .22 + " " + h * .28 + "l" + w * .38 + " " + -h * .56 + '" fill="none" stroke="' + PEN + '" stroke-width="4"/>' : ""); }
+    function cells(x, y, w, h, n, v, hint) {
+      v = String(v || "");
+      var c = w / n, s = R(x, y, w, h), i;
+      for (i = 1; i < n; i++) s += L(x + c * i, y, x + c * i, y + h, 1.2);
+      if (v.length > n) return s + '<rect x="' + (x + 2) + '" y="' + (y + 2) + '" width="' + (w - 4) + '" height="' + (h - 4) + '" fill="#fff"/>' + P(x + 8, y + h / 2, v, w - 16);
+      for (i = 0; i < n; i++) s += v[i] ? P(x + c * (i + .5), y + h / 2, v[i], 0, { mid: 1 }) : hint ? T(x + c * (i + .5), y + h / 2, hint[i], { mid: 1, size: 10, fill: "#888" }) : "";
+      return s;
+    }
+    // Two rows of boxes: whole words go to the second row.
+    function twoRows(v, n) {
+      v = String(v || "");
+      if (v.length <= n) return [v, ""];
+      var cut = v.lastIndexOf(" ", n);
+      if (cut < 1) cut = n;
+      return [v.slice(0, cut), v.slice(cut).trim()];
+    }
+    function logo(x, y, s) { return '<image href="logo_full.webp" x="' + x + '" y="' + y + '" width="' + s + '" height="' + s + '"/>'; }
+    function photoAt(x, y, w, h, lines, size) {
+      return R(x, y, w, h, "#fff", 3) + (photo ? '<image href="' + photo + '" x="' + (x + 2) + '" y="' + (y + 2) + '" width="' + (w - 4) + '" height="' + (h - 4) + '" preserveAspectRatio="xMidYMid slice"/>'
+        : lines.map(function (t, i) { return T(x + w / 2, y + h * .3 + i * (size + 7), t, { mid: 1, size: size }); }).join(""));
+    }
+    function sheet(body) {
+      return '<svg viewBox="0 0 1131 1600" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Application form"><defs><linearGradient id="gName" x1="0" x2="1"><stop offset="0" stop-color="#3a3480"/><stop offset=".25" stop-color="#2f4fa8"/><stop offset=".5" stop-color="#3f93dc"/><stop offset=".7" stop-color="#3578c8"/><stop offset="1" stop-color="#3a3480"/></linearGradient></defs>' +
+        '<rect width="1131" height="1600" fill="#fff"/>' + body + "</svg>";
+    }
+    function money(v) { return v === "" || v == null ? "" : Number(v).toLocaleString("en-IN"); }
+
+    function schoolPaper(r) {
+      var F = "'Gill Sans MT', 'Gill Sans', 'Segoe UI', Outfit, sans-serif", s = "";
+      var t = function (x, y, v, o) { return T(x, y, v, Object.assign({ font: F, size: 22 }, o)); };
+      var d = dmy(r.date).split("-"), adr = String(r.address || ""), cut = adr.length > 66 ? adr.lastIndexOf(" ", 66) : -1;
+      if (adr.length > 66 && cut < 1) cut = 66;
+      s += logo(56, 14, 128) + T(172, 116, "THE GLOBE SCHOOL", { font: "'Barlow Condensed', 'Arial Narrow', sans-serif", bold: 800, size: 78, fill: "url(#gName)", w: 596 });
+      s += T(264, 165, "RECOGNISED BY GOVT OF AP", { font: "Arial, sans-serif", size: 21, w: 320 });
+      s += '<rect x="653" y="184" width="478" height="54" fill="' + NAVY + '"/>' + T(679, 211, "APPLICATION FORM", { font: "'Times New Roman', serif", size: 38, fill: "#fff", w: 376 });
+      s += t(67, 298, "Date") + R(123, 274, 251, 44) + L(186, 274, 186, 318) + L(249, 274, 249, 318) + P(155, 296, d[0], 0, { mid: 1, size: 20 }) + P(218, 296, d[1], 0, { mid: 1, size: 20 }) + P(311, 296, d[2], 0, { mid: 1, size: 20 });
+      s += t(686, 302, "Admission No.") + R(829, 279, 248, 44) + P(840, 301, r.admissionNo, 226, { size: 20 });
+      s += photoAt(880, 328, 196, 196, ["Attach", "Coloured", "Passport Size", "Photo duly", "attested"], 19);
+      s += t(67, 359, "Student’s Name (Block Letters)", { w: 273 }) + dots(346, 853, 361, r.studentName) + t(67, 410, "Class in which admission is sought", { w: 312 }) + dots(385, 853, 412, r.classSought);
+      s += t(67, 459, "Date of Birth", { w: 114 }) + cells(194, 444, 261, 36, 8, dmy(r.dob).replace(/-/g, "")) + t(507, 463, "Sex : Male", { w: 94 }) + tick(610, 450, 31, 27, r.gender === "MALE") + t(685, 463, "Female", { w: 65 }) + tick(762, 451, 31, 27, r.gender === "FEMALE");
+      s += t(67, 520, "Caste", { w: 48 }) + dots(121, 383, 521, r.caste) + t(389, 522, "Sub Caste", { w: 89 }) + dots(484, 672, 522, r.subCaste);
+      [["Father", 571], ["Mother", 620]].forEach(function (p) {
+        var k = p[0].toLowerCase(), y = p[1];
+        s += t(66, y, p[0] + "’s Name (Block Letters) :", { w: 271 }) + dots(342, 541, y + 2, r[k + "Name"]) + t(547, y + 3, "Mobile :", { w: 75 }) + dots(622, 792, y + 3, r[k + "Mobile"]) + t(798, y + 4, "Occupation :", { w: 118 }) + dots(917, 1075, y + 4, r[k + "Occupation"]);
+      });
+      s += t(65, 670, "Present Address :", { w: 170 }) + dots(240, 1075, 673, cut < 0 ? adr : adr.slice(0, cut)) + dots(65, 449, 719, cut < 0 ? "" : adr.slice(cut).trim()) + t(454, 721, "Pin", { w: 29 }) + dots(487, 700, 721, r.pinCode) + t(701, 724, "Contact", { w: 70 }) + dots(772, 1075, 724, r.contact);
+      [["Student", 755], ["Father", 804], ["Mother", 853]].forEach(function (p) {
+        s += t(65, p[1] + 16, p[0] + " Aadhaar", { bold: 600 }) + t(242, p[1] + 16, ":", { bold: 600 }) + cells(263, p[1], 431, 40, 12, r[p[0].toLowerCase() + "Aadhaar"]);
+      });
+      s += t(65, 920, "Received Documents :", { bold: 600, w: 221 });
+      [["docTC", "T.C.", 64, 34, 120, 956], ["docStudentAadhaar", "Student Aadhaar", 172, 149, 335, 958], ["docFatherAadhaar", "Father Aadhaar", 389, 136, 535, 959], ["docMotherAadhaar", "Mother Aadhaar", 605, 146, 762, 960], ["docDOB", "Date of Birth", 819, 113, 946, 961],
+        ["docCaste", "Caste", 64, 48, 120, 998], ["docRation", "Ration Card", 172, 107, 335, 1000], ["docBank", "Bank Account", 389, 126, 535, 1001]].forEach(function (c) {
+        s += t(c[2], c[5] + 14, c[1], { w: c[3] }) + tick(c[4], c[5], 31, 27, r[c[0]] === "YES");
+      });
+      s += t(64, 1062, "Previous Academic Record :", { bold: 600, w: 278 }) + R(62, 1082, 1010, 156) + L(62, 1125, 1072, 1125);
+      var x = [62, 131, 467, 564, 672, 769, 867, 1072];
+      ["S.No.", "School Last Attended", "Class", "Year", "Marks", "Percentage", "Regular / Private"].forEach(function (h, i) {
+        s += t((x[i] + x[i + 1]) / 2, 1104, h, { mid: 1 }) + (i ? L(x[i], 1082, x[i], 1238) : "");
+      });
+      [1, 2, 3].forEach(function (n) {
+        var y = 1144 + (n - 1) * 36, v = ["School", "Class", "Year", "Marks", "Percent", "Mode"].map(function (c) { return r["prev" + n + c]; });
+        if (!v.some(Boolean)) return;
+        s += P(96, y, n, 0, { mid: 1 });
+        v.forEach(function (c, i) { s += P(x[i + 1] + 8, y, c, x[i + 2] - x[i + 1] - 14); });
+      });
+      s += t(63, 1265, "I solemnly affirm that the date of birth and particulars given above are correct to the best of my knowledge and", { w: 1009 }) +
+        t(63, 1289, "belief and that I have reconfirmed the above entries which I certify to be correct. I request that admission may", { w: 1009 }) + t(63, 1313, "please be granted to my ward under rules.", { w: 377 });
+      s += L(60, 1477, 426, 1477) + t(238, 1493, "Signature of the Parent / Guardian", { mid: 1 }) + L(769, 1481, 1072, 1481) + t(917, 1497, "Signature of the Principal", { mid: 1 });
+      s += '<rect x="0" y="1527" width="1131" height="58" fill="' + NAVY + '"/>';
+      return sheet(s);
     }
 
-    setWing("JC");
-    loadDraft();
-    togglePhOther_();
-    recalc();
+    function collegeHead(y) {
+      return logo(122, y - 4, 144) + T(248, y + 34, "THE GLOBE JUNIOR COLLEGE", { font: "Anton, Impact, sans-serif", size: 54, fill: "url(#gName)", w: 757 }) +
+        T(310, y + 85, "D.No:27-15/31, Ayodhya Nagar, Madhurawada, Visakhapatnam-48.", { font: "'Times New Roman', serif", size: 25, w: 639 }) +
+        T(354, y + 123, "(Recognized by the govt. of Andhra Pradesh)", { font: "'Great Vibes', 'Segoe Script', cursive", size: 33, fill: "#2a7d3f", w: 545 });
+    }
+
+    function collegePaper(r) {
+      var s = collegeHead(42), y, nm = twoRows(r.studentName, 17);
+      s += L(62, 189, 1083, 189, 3) + L(62, 194, 1083, 194, 1.5);
+      s += T(78, 210, "Application Fee", { fill: NAVY, w: 152 }) + T(251, 210, ":", { fill: NAVY }) + P(263, 210, r.applicationFee === "" || r.applicationFee == null ? "500/-" : money(r.applicationFee) + "/-", 150);
+      s += T(78, 238, "Confirmation Fee", { fill: NAVY, w: 160 }) + T(251, 238, ":", { fill: NAVY }) + P(263, 238, r.confirmationFee ? money(r.confirmationFee) + "/-" : "", 150);
+      s += T(77, 272, "Application No:") + P(229, 272, r.applicationNo, 82, { size: 18, bold: 400, fill: "#d8322c" }) + P(320, 268, r.stampNo, 102, { size: 27, fill: "#d8322c" });
+      s += '<rect x="428" y="208" width="335" height="50" rx="8" fill="' + NAVY + '" stroke="#d8322c" stroke-width="3"/>' + T(595, 234, "APPLICATION FORM", { mid: 1, size: 29, bold: 700, fill: "#fff", w: 308, font: "'Segoe UI', Verdana, sans-serif" });
+      s += photoAt(929, 209, 144, 186, ["Recent", "Photo to be", "affixed", "here"], 18);
+      var lab = function (yy, no, text, w) { return (no ? T(70, yy, no + ".") : "") + T(105, yy, text, w ? { w: w } : 0); };
+      s += lab(316, 1, "Name of the Student", 202) + T(355, 316, ":") + cells(364, 297, 541, 36, 17, nm[0]) + lab(350, 0, "In full with Surname", 197) + lab(372, 0, "(in Block Letters)", 166) + T(355, 351, ":") + cells(364, 345, 540, 36, 17, nm[1]);
+      s += lab(406, 2, "Student Aadhaar No", 183) + T(355, 407, ":") + cells(364, 392, 317, 34, 12, r.studentAadhaar) + T(698, 410, "Pen No:", { w: 74 }) + cells(777, 401, 295, 33, 11, r.penNo);
+      s += lab(450, 3, "Gender") + T(355, 452, ": Male:", { w: 65 }) + tick(423, 439, 45, 29, r.gender === "MALE") + T(491, 453, "Female:", { w: 76 }) + tick(575, 441, 45, 29, r.gender === "FEMALE") + T(697, 455, "Score ID:", { w: 91 }) + dots(796, 983, 456, r.scoreId);
+      var b = dmy(r.dob);
+      s += lab(495, 4, "SSC/CBSE/ICSE/IPE Hall Ticket No :", 325) + cells(438, 481, 321, 33, 12, r.hallTicketNo) + T(765, 500, "Date of Birth:", { w: 128 }) + cells(897, 484, 175, 31, 6, b ? b.slice(0, 2) + b.slice(3, 5) + b.slice(8) : "", "DDMMYY");
+      var x = [110, 233, 341, 666, 828, 943, 1071];
+      s += R(110, 525, 961, 105, "none", 2) + L(110, 576, 1071, 576);
+      x.slice(1, -1).forEach(function (v) { s += L(v, 525, v, 630); });
+      [["Standard"], ["Academic", "Year"], ["Name of the School/College"], ["School/College", "Code"], ["Grade/", "Marks"], ["CGPA/%"]].forEach(function (h, i) {
+        h.forEach(function (t, k) { s += T((x[i] + x[i + 1]) / 2, h.length > 1 ? 540 + k * 21 : 550, t, { mid: 1, size: 17 }); });
+      });
+      s += T(171, 590, "10th/", { mid: 1, size: 17 }) + T(171, 613, "Junior Inter", { mid: 1, size: 17 });
+      ["prevYear", "prevSchool", "prevCode", "prevMarks", "prevCgpa"].forEach(function (k, i) { s += P(x[i + 1] + 7, 603, r[k], x[i + 2] - x[i + 1] - 14); });
+      s += lab(657, 5, "Type of Admission", 175) + T(355, 657, ":") + tick(375, 644, 31, 27, r.admissionType === "JUNIOR INTER") + T(422, 659, "Junior Inter", { w: 112 }) + tick(588, 646, 31, 27, r.admissionType === "SENIOR INTER") + T(628, 660, "Senior Inter", { w: 116 });
+      s += lab(690, 6, "Student Type", 128) + T(355, 690, ":") + tick(375, 678, 31, 27, r.studentType === "DAY SCHOLAR") + T(422, 692, "Day Scholar", { w: 116 }) + tick(375, 712, 31, 27, r.studentType === "RESIDENTIAL") + T(422, 726, "Residential", { w: 104 }) + T(559, 726, "Class Room", { w: 111 }) + T(559, 760, "Hostel", { w: 60 });
+      [["dayAc", 693], ["classAc", 726], ["hostelAc", 759]].forEach(function (a) { s += T(697, a[1], "AC") + tick(729, a[1] - 13, 31, 26, r[a[0]] === "AC") + T(772, a[1] + 1, "Non AC", { w: 71 }) + tick(848, a[1] - 12, 31, 26, r[a[0]] === "NON AC"); });
+      s += T(156, 794, "Group: MPC", { bold: 700, w: 125 }) + T(494, 797, "Group: BIPC", { bold: 700, w: 132 }) + T(832, 799, "Other Groups", { bold: 700, w: 143 });
+      s += tick(104, 809, 42, 30, r.group === "IIT-JEE") + T(156, 824, "IIT-JEE (CO-G Spark I - 44)", { w: 266 }) + tick(442, 811, 42, 30, r.group === "NEET/AIIMS") + T(494, 826, "NEET/AIIMS(G Spark M-44)", { w: 265 });
+      var other = r.group === "MEC" || r.group === "CEC";
+      s += tick(834, 815, 42, 29, other) + T(882, 828, "MEC/CEC", { w: 88 }) + (other ? P(985, 828, r.group, 80) : "");
+      s += lab(865, 7, "Medium of Instruction", 210) + T(355, 867, ": English") + lab(897, 8, "Second Language", 168) + T(355, 898, ":");
+      [["SANSKRIT", "Sanskrit", 368, 414], ["TELUGU", "Telugu", 590, 627], ["HINDI", "Hindi", 794, 833]].forEach(function (l) { s += tick(l[2], 886, 31, 27, r.secondLanguage === l[0]) + T(l[3], 900, l[1]); });
+      [["Father", 9, 929], ["Mother", 10, 1026]].forEach(function (p) {
+        var k = p[0].toLowerCase();
+        y = p[2];
+        s += T(p[1] > 9 ? 61 : 70, y, p[1] + ".") + T(105, y, "Name of the " + p[0], { w: p[0] === "Father" ? 186 : 191 }) + T(355, y, ":") + cells(368, y - 10, 702, 28, 22, r[k + "Name"]);
+        s += T(105, y + 32, "Aadhaar No", { w: 100 }) + T(355, y + 32, ":") + cells(368, y + 24, 295, 28, 12, r[k + "Aadhaar"]) + T(695, y + 36, "PAN No:", { w: 79 }) + cells(776, y + 25, 294, 28, 10, r[k + "Pan"]);
+        s += T(105, y + (k === "father" ? 66 : 75), "Occupation/Profession", { w: 212 }) + T(355, y + (k === "father" ? 71 : 77), ":") + dots(368, 626, y + (k === "father" ? 73 : 77), r[k + "Occupation"]);
+      });
+      s += T(105, 1136, "Nationality", { w: 102 }) + T(355, 1138, ":") + dots(368, 600, 1139, r.nationality) + T(695, 1140, "Religion", { w: 75 }) + T(833, 1142, ":") + dots(848, 1048, 1143, r.religion);
+      s += T(105, 1170, "Caste") + T(355, 1172, ":") + dots(368, 600, 1173, r.caste) + T(695, 1175, "Sub caste", { w: 93 }) + T(833, 1177, ":") + dots(848, 1048, 1177, r.subCaste);
+      s += T(61, 1198, "11.") + T(104, 1199, "Address for Communication (in Block Letters)", { w: 435 });
+      s += T(104, 1229, "Door No./Street Name:", { w: 221 }) + dots(334, 534, 1230, r.doorStreet) + T(557, 1233, "Village/Mandal:", { w: 146 }) + dots(713, 1040, 1234, r.villageMandal);
+      s += T(104, 1261, "City/Town :", { w: 109 }) + dots(215, 462, 1261, r.city) + T(557, 1264, "District:", { w: 76 }) + dots(641, 871, 1265, r.district) + T(879, 1266, "Pin Code:", { w: 91 }) + dots(978, 1062, 1267, r.pinCode);
+      s += T(104, 1292, "Mobile No :", { w: 107 }) + dots(219, 465, 1293, r.mobile) + T(557, 1296, "Student/Parent Email ID:", { w: 241 }) + dots(800, 1062, 1297, r.email);
+      s += T(104, 1324, "Phone Office:", { w: 126 }) + dots(239, 470, 1325, r.phoneOffice) + T(557, 1327, "Residence", { w: 95 }) + dots(653, 855, 1328, r.phoneResidence) + T(862, 1329, "STD Code:", { w: 101 }) + dots(973, 1062, 1330, r.stdCode);
+      s += L(18, 1351, 1110, 1351, 2, "3 3") + T(434, 1351, "✂", { mid: 1, size: 24 }) + T(675, 1351, "✂", { mid: 1, size: 24 }) + collegeHead(1384);
+      return sheet(s) + collegeBack(r);
+    }
+
+    // [left edge, y, words, stretched to the right margin, bullet]
+    var DECL = [
+      [174, 138, "I will follow the disciplinary guidelines of the institution and strictly adopt anti-ragging policies. In the event", 1, 1],
+      [174, 164, "of my misbehaviour, I will not question the action whatsoever taken by the authorities of the institution, as", 1],
+      [174, 190, "part of discipline, any action including my expulsion. I am informed by the management that electronic", 1],
+      [174, 216, "items like cell phones, FM radios, Video games etc., should not be brought into the campus."],
+      [174, 268, "I will abide by the rules and regulations mentioned in the prospectus. I will submit all the originals along with the", 1, 1],
+      [174, 294, "photocopies of certificates and Passport size photos at the time of joining my ward in the institution."],
+      [174, 320, "I will furnish the names of the authorized visitors along with their photos at the time of admission of ward.", 1, 1],
+      [174, 346, "I will not insist management to permit any visitor other than those whose names are furnished by me on", 1],
+      [174, 372, "the visitor’s card to meet my ward."],
+      [174, 397, "I know that the fee paid towards admission is not refundable in any case. Cancellation of admission or", 1, 1],
+      [174, 423, "settlement of account is as per the conditions mentioned above by the management. If my ward or visitor", 1],
+      [174, 449, "misbehave or create any disturbance on the campus, the ward concerned will be transferred to the Day-", 1],
+      [174, 475, "Scholar campus or will be terminated from the institution. The Institution will not bear any kind of", 1],
+      [174, 501, "responsibility for my ward’s behaviour outside the campus. If my ward leaves the campus without obtaining", 1],
+      [174, 527, "prior permission from the concerned administrative authorities of the campus, the Institution’s authorities are", 1],
+      [174, 553, "not held responsible and I myself will take up the responsibility of my ward. I understand that such actions", 1],
+      [174, 579, "on the part of the student may result in the transfer of the student from the residential campus to the day-", 1],
+      [174, 605, "scholar’s campus or will be terminated from the institution."],
+      [174, 631, "Fee paid for my ward will not be transferred to another student in any case.", 0, 1],
+      [174, 657, "If I want to shift my ward from your institution to other before completion of two years course. I shall", 1, 1],
+      [174, 683, "pay back the concession given at the time of admission."],
+      [174, 709, "Fee concession, if offered, will be valid for that academic year only. GST will be charged separately,", 1, 1],
+      [174, 735, "wherever applicable."],
+      [174, 760, "Permission can be given to my ward, if he/she wishes to go out from the campus on any urgency or during the", 1, 1],
+      [174, 786, "common outing."],
+      [174, 812, "Taxes: Pursuant to entry No.66 of Notification No.12/2017 Central Tax (Rate) dated 28.06.2017. Services", 1, 1],
+      [174, 838, "provided by an Educational Institution to its Students are exempted from payment of GST. In case of any", 1],
+      [174, 864, "amendment to this notification removing exemption, GST will be applicable on fee as per GST Law from the", 1],
+      [174, 890, "date of amendment."],
+      [174, 916, "Management’s decision is final wherever there are additional deductions to be made", 0, 1]
+    ];
+
+    function collegeBack(r) {
+      var s = T(573, 71, "DECLARATION/UNDERTAKING BY PARENT/GUARDIAN & STUDENT", { mid: 1, bold: 700, fill: NAVY, under: 1, w: 646 });
+      s += T(86, 113, "1.", { size: 17 }) + T(139, 112, "Undertaking by the student:", { size: 17, w: 231 }) + T(86, 242, "2.", { size: 17 }) + T(139, 242, "Undertaking by the parents/Guardian:", { size: 17, w: 313 });
+      DECL.forEach(function (d) { s += (d[4] ? '<circle cx="145" cy="' + (d[1] + 1) + '" r="3.2" fill="' + INK + '"/>' : "") + T(d[0], d[1], d[2], d[3] ? { size: 17, w: 890 } : { size: 17, max: 890 }); });
+      s += T(90, 954, "Declaration by Parent/Guardian: I have read the terms and conditions mentioned above and accept to abide by the same.", { size: 17, w: 933 });
+      s += T(90, 1018, "Signature of the student", { size: 17, w: 200 }) + T(778, 1017, "Signature of the parent/Guardian", { size: 17, w: 273 }) + T(577, 1056, "FOR OFFICE USE", { mid: 1, bold: 700, fill: NAVY, under: 1, size: 17, w: 151 });
+      s += T(90, 1081, "Application No:", { size: 17, w: 124 }) + P(224, 1081, r.applicationNo, 200) + T(792, 1080, "Application:", { size: 17, w: 96 }) + tick(898, 1068, 28, 27, r.decision === "ACCEPTED") + T(955, 1080, "Rejected", { size: 17, w: 70 }) + tick(1034, 1068, 28, 27, r.decision === "REJECTED");
+      s += R(64, 1109, 1029, 162) + L(426, 1109, 426, 1271) + L(612, 1109, 612, 1271) + L(943, 1109, 943, 1271);
+      [["1st Year", 245], ["2nd Year", 519], ["1st Year", 777], ["2nd Year", 1018]].forEach(function (h) { s += T(h[1], 1123, h[0], { mid: 1, bold: 700, size: 18 }); });
+      var fee = function (x, x1, x2, y, k) {
+        var v = r[k], reason = /Reason$/.test(k);
+        return (reason ? "" : T(x, y, "₹", { size: 18 })) + dots(x1, x2, y, reason ? v : money(v), { size: 16 });
+      };
+      FEES.forEach(function (f, i) {
+        var y = 1156 + (i % 4) * 32, left = i < 4;
+        s += T(left ? 74 : 623, y, ["Total Fee", "Concession offered", "Concession Reason", "Fee Payable", "Course Fee", "Hostel Fee", "Total Concession", "Total Net Fee"][i], { size: 18, max: 185 });
+        s += left ? fee(295, 319, 417, y, "y1" + f[0]) + fee(438, 471, 600, y, "y2" + f[0]) : fee(812, 847, 936, y, "y1" + f[0]) + fee(954, 983, 1086, y, "y2" + f[0]);
+      });
+      s += T(91, 1319, "Date:", { size: 17 }) + dots(143, 281, 1320, dmy(r.officeDate)) + T(435, 1318, "Signature of the Parent/Guardian", { size: 17, w: 272 }) + T(986, 1318, "Principal", { size: 17, w: 69 });
+      s += L(28, 1365, 1120, 1365, 2, "3 3");
+      s += T(93, 1399, "THE GLOBE JUNIOR COLLEGE", { bold: 700, size: 21, w: 312 }) + T(711, 1398, "Acknowledgement/Cash Receipt", { bold: 700, size: 21, w: 349 });
+      s += T(93, 1433, "Name of the employee :", { w: 230 }) + dots(326, 666, 1433, r.employeeName) + T(780, 1431, "Phone:", { w: 66 }) + dots(855, 1048, 1432, r.employeePhone);
+      var course = { "IIT-JEE": "MPC", "NEET/AIIMS": "BIPC" }[r.group] || r.group;
+      s += T(93, 1465, "Student Name:", { w: 145 }) + dots(239, 603, 1466, r.studentName) + T(606, 1464, "Parent Name:", { w: 131 }) + dots(738, 1057, 1465, r.fatherName || r.motherName);
+      s += T(93, 1498, "Group:", { w: 66 }) + dots(160, 399, 1498, course) + T(436, 1497, "Course:", { w: 74 }) + dots(512, 715, 1498, r.admissionType);
+      s += T(93, 1555, "Date:", { w: 52 }) + dots(154, 315, 1556, dmy(r.receiptDate)) + T(849, 1553, "Authorised Signatory", { w: 202 });
+      return sheet(s);
+    }
+
+    function showPaper() {
+      show("paper");
+      $("paper").innerHTML = wing === "SCHOOL" ? schoolPaper(rec) : collegePaper(rec);
+      fit();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+    }
+    // Text longer than its line is squeezed to fit.
+    function fit() {
+      $("paper").querySelectorAll("text[data-max]").forEach(function (t) {
+        var m = Number(t.dataset.max);
+        t.removeAttribute("textLength");
+        if (m && t.getComputedTextLength() > m) { t.setAttribute("textLength", m); t.setAttribute("lengthAdjust", "spacingAndGlyphs"); }
+      });
+    }
+
+    setWing("SCHOOL");
   </script>
 </body>
 </html>
