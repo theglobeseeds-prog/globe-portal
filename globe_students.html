@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="globe_secure.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Students | Globe</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    .btn:disabled { opacity: .5; cursor: default; }
+    .workspace { display: flex; flex-direction: column; margin: 0 auto; }
+
+    /* strength of the school, and the classes as bars that filter the list */
+    .hero-st { position: relative; display: grid; grid-template-columns: minmax(230px, 300px) 1fr; gap: 20px 44px; padding: 26px 30px 22px; border-radius: 20px; color: #fff; background: linear-gradient(160deg, #1d4566 0%, #12304a 48%, #0c2235 100%); box-shadow: 0 14px 34px #12304a40; overflow: hidden; }
+    .hero-st::after { content: ""; position: absolute; inset: auto 0 0 0; height: 4px; background: linear-gradient(90deg, #b98a35, #ffe6ad 50%, #b98a35); }
+    .total b { display: block; font-size: 58px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+    .total > span { display: block; margin-top: 4px; font-size: 16px; color: #d5e1ea; }
+    .split { display: flex; gap: 3px; height: 10px; margin: 18px 0 9px; }
+    .split i { display: block; min-width: 4px; border-radius: 5px; background: #7fb0d2; }
+    .split i + i { background: #e3b45c; }
+    .split-key { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14.5px; color: #e8eff5; }
+    .split-key span::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 3px; background: #7fb0d2; }
+    .split-key span + span::before { background: #e3b45c; }
+    .new-line { margin-top: 12px; font-size: 14.5px; color: #ffe0a0; }
+    .bars { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 8px; align-items: end; min-height: 188px; }
+    .topbar > div { scrollbar-width: none; }
+    .bar { display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; height: 188px; border: 0; background: none; color: #d5e1ea; border-radius: 10px; text-align: center; }
+    .bar em { font-style: normal; font-size: 14px; font-weight: 600; color: #fff; font-variant-numeric: tabular-nums; }
+    .bar i { display: block; margin: 5px 0 7px; border-radius: 8px 8px 3px 3px; background: linear-gradient(180deg, #7fb0d2, #3f7ba4); }
+    .bar span { font-size: 13.5px; line-height: 24px; border-radius: 7px; white-space: nowrap; }
+    .bar:hover i { filter: brightness(1.15); }
+    .bar[aria-pressed=true] i { background: linear-gradient(180deg, #ffe0a0, #e3b45c); }
+    .bar[aria-pressed=true] span { background: #e3b45c; color: #12304a; font-weight: 600; }
+    .bars.picked .bar[aria-pressed=false] i { opacity: .5; }
+
+    .secs { display: flex; flex-wrap: wrap; gap: 12px; }
+    .sec { flex: 1 1 190px; max-width: 340px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 14px; padding: 13px 18px; text-align: left; border: 1px solid transparent; border-radius: 16px; background: linear-gradient(180deg, #fff, #f3f7fa); box-shadow: 0 1px 0 #fff inset, 0 6px 18px #12304a1f; }
+    .sec b { font-size: 17px; font-weight: 600; color: #12304a; }
+    .sec em { grid-row: span 2; font-style: normal; font-size: 28px; font-weight: 600; color: #1f5f8b; font-variant-numeric: tabular-nums; }
+    .sec small { font-size: 13.5px; color: #526270; }
+    .sec:hover { border-color: #1f5f8b; }
+    .sec[aria-pressed=true] { background: #fbf3e1; border-color: #cf9c3f; }
+
+    /* search and filters */
+    .tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 18px; background: #fff; box-shadow: 0 6px 18px #12304a1f; }
+    .find { position: relative; flex: 1 1 280px; }
+    .find svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: #526270; pointer-events: none; }
+    .find .inp { width: 100%; padding-left: 41px !important; }
+    .shown { margin-left: auto; font-size: 14.5px; color: #526270; white-space: nowrap; }
+    .shown b { color: #12304a; font-weight: 600; }
+    .flag { border: 1px solid #e2c98f; background: #fbf1dc; color: #7f5207; border-radius: 11px; min-height: 42px; padding: 8px 14px; font-size: 14.5px; font-weight: 600; }
+    .flag[aria-pressed=true] { background: #7f5207; border-color: #7f5207; color: #fff; }
+
+    /* the list: a table on a wide screen, cards on a phone */
+    .list { border-radius: 18px; background: #fff; box-shadow: 0 6px 18px #12304a1f; overflow: clip; }
+    .list table { width: 100%; border-collapse: collapse; }
+    .list thead th { position: sticky; top: 0; z-index: 2; padding: 12px 12px; text-align: left; font-size: 13.5px; font-weight: 500; white-space: nowrap; color: #fff; background: #17395a; }
+    .list tbody td { padding: 9px 12px; border-bottom: 1px solid #e4eaef; font-size: 14px; vertical-align: middle; }
+    .list tbody tr { cursor: pointer; }
+    .list tbody tr:hover td { background: #f2f7fa; }
+    .list tbody tr:last-child td { border-bottom: 0; }
+    .who { display: flex; align-items: center; gap: 12px; border: 0; background: none; text-align: left; }
+    .face { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; font-size: 14px; font-weight: 600; color: #174a6e; background: #dbe8f1; }
+    .face.g { color: #7f5207; background: #f8e8c6; }
+    .who b { display: block; font-size: 14.5px; font-weight: 600; color: #12304a; }
+    .who small, .sub2 { display: block; font-size: 13px; color: #526270; }
+    .pill { display: inline-block; padding: 3px 10px; border-radius: 8px; font-size: 13.5px; font-weight: 500; white-space: nowrap; color: #12304a; background: #e3edf4; }
+    .pill.new { color: #7f5207; background: #fbf1dc; }
+    .dot { display: inline-block; width: 8px; height: 8px; margin-left: 7px; border-radius: 50%; background: #c97a12; vertical-align: 1px; }
+    .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .empty { padding: 54px 20px; text-align: center; color: #526270; }
+    .empty img { width: 70px; margin-bottom: 14px; }
+    .empty h2 { margin-bottom: 6px; font-size: 20px; font-weight: 600; color: #12304a; }
+    .empty p { max-width: 46ch; margin: 0 auto 18px; }
+
+    /* student profile */
+    dialog { border: 0; color: #142636; font-size: 15px; }
+    dialog::backdrop { background: #0c2133b8; }
+    #profile { width: min(660px, 100vw); height: 100dvh; max-width: none; max-height: none; margin: 0 0 0 auto; padding: 0; background: #edf1f5; }
+    #profile[open] { display: flex; flex-direction: column; animation: slide .22s ease-out; }
+    @keyframes slide { from { transform: translateX(40px); opacity: .4; } }
+    .p-top { position: relative; display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; padding: 22px 24px 24px; color: #fff; background: linear-gradient(160deg, #1d4566, #12304a 55%, #0c2235); border-bottom: 4px solid #e3b45c; }
+    .p-top .face { width: 66px; height: 66px; font-size: 23px; box-shadow: 0 0 0 3px #e3b45c; }
+    .p-top h2 { font-size: 22px; font-weight: 600; line-height: 1.2; text-wrap: balance; overflow-wrap: anywhere; }
+    .p-top p { margin-top: 5px; font-size: 15px; color: #ffe0a0; }
+    .x { align-self: start; width: 42px; height: 42px; border: 0; border-radius: 12px; font-size: 17px; color: #fff; background: #ffffff24; }
+    .p-body { flex: 1; overflow: auto; padding: 16px 20px 24px; display: flex; flex-direction: column; gap: 14px; }
+    .box { padding: 16px 18px; border-radius: 16px; background: #fff; box-shadow: 0 3px 12px #12304a14; }
+    .box h3 { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; font-size: 16px; font-weight: 600; color: #1f5f8b; }
+    .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px; }
+    .facts dt { font-size: 13.5px; color: #526270; }
+    .facts dd { font-weight: 500; overflow-wrap: anywhere; }
+    .facts dd.none { font-weight: 400; color: #7a8894; }
+    .warn { background: #fbf1dc; box-shadow: none; color: #5d3c04; }
+    .warn h3 { color: #7f5207; margin-bottom: 6px; }
+    .warn ul, .doubts { padding-left: 19px; }
+    .p-foot { display: flex; gap: 8px; padding: 12px 20px; background: #fff; border-top: 1px solid #d5dde4; }
+    .p-foot .grow { flex: 1; }
+
+    /* Excel import */
+    #importer { width: min(680px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: auto; padding: 24px; border-radius: 20px; background: #fff; overflow: auto; }
+    #importer h2 { font-size: 21px; font-weight: 600; color: #12304a; }
+    #importer h3 { margin: 20px 0 8px; font-size: 16px; font-weight: 600; color: #12304a; }
+    #importer p { color: #526270; }
+    .im-top { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+    .im-top .x { color: #12304a; background: #e3edf4; }
+    .drop { display: block; margin-top: 16px; padding: 26px 18px; text-align: center; border: 2px dashed #9db4c6; border-radius: 16px; background: #f4f8fb; cursor: pointer; }
+    .drop:hover, .drop:focus-within { border-color: #1f5f8b; }
+    .drop b { display: block; font-size: 16.5px; font-weight: 600; color: #12304a; }
+    .drop input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+    .nums div { padding: 12px 14px; border-radius: 13px; background: #e3edf4; }
+    .nums b { display: block; font-size: 25px; font-weight: 600; color: #12304a; font-variant-numeric: tabular-nums; }
+    .nums span { font-size: 14px; color: #40515f; }
+    .maps { display: grid; grid-template-columns: 1fr minmax(150px, 220px); gap: 8px 14px; align-items: center; }
+    .bad-txt { color: #b3372f; }
+    .im-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 22px; }
+
+    #toast { display: none; position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); color: #fff; padding: 12px 20px; z-index: 9999; }
+    #printStage { display: none; }
+
+    @media (max-width: 1080px) { .hero-st { grid-template-columns: 1fr; } .c-dob, .c-joined { display: none; } }
+    @media (max-width: 760px) {
+      .hero-st { padding: 20px 16px 18px; gap: 18px; }
+      .total { display: grid; grid-template-columns: auto 1fr; gap: 0 14px; align-items: end; }
+      .total b { font-size: 48px; } .total > span { padding-bottom: 5px; }
+      .split, .split-key, .new-line { grid-column: 1 / -1; }
+      .bars { gap: 3px; min-height: 140px; } .bar { height: 140px; }
+      .bar em { font-size: 13px; } .bar span { font-size: 12.5px; } .bar i { border-radius: 5px 5px 2px 2px; }
+      .secs { gap: 8px; } .sec { flex: 1 1 100px; padding: 11px 13px; grid-template-columns: 1fr; } .sec em { grid-row: auto; font-size: 24px; } .sec b { font-size: 16px; } .sec b span { display: none; } .sec small { font-size: 13px; }
+      .find { flex-basis: 100%; } .tools .sel { flex: 1 1 40%; } .shown { margin-left: 2px; }
+      .list { background: none; box-shadow: none; overflow: visible; }
+      .list thead { display: none; } .list table, .list tbody { display: block; }
+      .list tbody tr { display: grid; grid-template-columns: 1fr auto; gap: 8px 10px; margin-bottom: 10px; padding: 13px 14px; border-radius: 16px; background: #fff; box-shadow: 0 3px 12px #12304a1a; }
+      .list tbody td { display: block; padding: 0; border: 0; }
+      .list tbody td.c-who { grid-column: 1; } .list tbody td.c-class { grid-column: 2; align-self: center; text-align: right; }
+      .list tbody td.c-adm, .list tbody td.c-gender, .list tbody td.c-father, .list tbody td.c-dob { display: none; }
+      .list tbody td.c-mother { grid-column: 1 / -1; padding: 9px 0 0 52px; border-top: 1px solid #e4eaef; }
+      .p-top { padding: 16px; gap: 13px; } .p-top .face { width: 56px; height: 56px; font-size: 20px; } .p-top h2 { font-size: 19px; }
+      .p-body { padding: 12px 12px 20px; } .box { padding: 14px; } .facts { gap: 11px 14px; }
+      .p-foot { padding: 10px 12px; } .p-foot .btn { padding: 8px 11px !important; }
+    }
+    @media (prefers-reduced-motion: reduce) { #profile[open] { animation: none; } }
+
+    /* paper */
+    @page { size: A4; margin: 10mm; }
+    @media print {
+      body > *:not(#printStage) { display: none !important; }
+      #printStage { display: block; font-size: 10.5px; color: #142636; }
+      .sheet + .sheet { break-before: page; }
+      .pr-head { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; padding: 11px 16px; color: #fff; background: #12304a; border-bottom: 4px solid #e3b45c; border-radius: 10px 10px 0 0; }
+      .pr-head img { width: 54px; height: 54px; padding: 5px; object-fit: contain; background: #fff; border-radius: 50%; }
+      .pr-head h1 { font-size: 21px; font-weight: 600; } .pr-head small { font-size: 11px; color: #d5e1ea; }
+      .pr-head div:last-child { text-align: right; font-size: 15px; font-weight: 600; color: #ffe0a0; } .pr-head div:last-child span { display: block; font-size: 11px; font-weight: 400; color: #d5e1ea; }
+      .pr-count { display: flex; gap: 22px; padding: 7px 16px; font-size: 11.5px; background: #fbf3e1; border: 1px solid #ead6a8; border-top: 0; margin-bottom: 9px; }
+      .pr-by { margin-left: auto; color: #526270; }
+      .pr-tbl { width: 100%; border-collapse: collapse; font-size: 10px !important; line-height: 1.25; }
+      .pr-tbl th { padding: 5px 6px; text-align: left; font-size: 10.5px; font-weight: 600; color: #fff; background: #1f5f8b; border: 1px solid #1f5f8b; }
+      .pr-tbl td { padding: 3px 5px; border: 1px solid #c3d0da; } .pr-tbl tr { break-inside: avoid; } .pr-tbl tbody tr:nth-child(even) td { background: #f1f6f9; }
+      .pr-tbl td:nth-child(3) { font-weight: 600; } .pr-tbl .num, .pr-tbl th { white-space: nowrap; }
+      .pr-name { display: flex; justify-content: space-between; align-items: center; margin: 14px 0; padding: 12px 16px; border: 1px solid #d5dde4; border-radius: 10px; background: #f6f9fb; }
+      .pr-name b { font-size: 19px; font-weight: 600; color: #12304a; } .pr-name span { font-size: 13px; }
+      .pr-box { break-inside: avoid; margin-bottom: 12px; border: 1px solid #c3d0da; border-radius: 9px; overflow: hidden; }
+      .pr-box h2 { padding: 6px 14px; font-size: 12.5px; font-weight: 600; color: #fff; background: #1f5f8b; }
+      .pr-box .facts { gap: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); } .pr-box .facts > div { padding: 6px 14px; border-top: 1px solid #e1e8ed; } .pr-box .facts dt { font-size: 10px; } .pr-box .facts dd { font-size: 12.5px; }
+      .pr-sign { display: flex; justify-content: space-between; margin-top: 60px; font-size: 11.5px; } .pr-sign span { padding-top: 5px; width: 150px; text-align: center; border-top: 1px solid #142636; }
+      .pr-foot { margin-top: 9px; font-size: 10px; color: #526270; }
+    }
+  </style>
+  <link rel="stylesheet" href="globe_navy.css">
+  <script src="globe_navy.js"></script>
+  <link rel="stylesheet" href="globe_gloss.css">
+  <script src="globe_gloss.js"></script>
+</head>
+<body>
+  <div class="topbar">
+    <div><h1>Students</h1><span class="sub" id="yearText">Nursery to class X</span></div>
+    <div>
+      <button type="button" class="btn btn-white home-btn" onclick="goHome()">← Home</button>
+      <button type="button" class="btn btn-white" id="importBtn" onclick="openImport()" hidden>Import Excel</button>
+      <button type="button" class="btn btn-white" onclick="load()">Refresh</button>
+      <button type="button" class="btn btn-blue need" onclick="printList()" disabled>Print list</button>
+      <button type="button" class="btn btn-gold need" id="excelBtn" onclick="excel()" disabled>Students Excel</button>
+    </div>
+  </div>
+
+  <main class="workspace">
+    <div id="data" hidden>
+      <section class="hero-st" aria-label="Strength">
+        <div class="total" id="total"></div>
+        <div class="bars" id="bars" role="group" aria-label="Choose a class"></div>
+      </section>
+    </div>
+    <div class="secs" id="secs" role="group" aria-label="Choose a section" hidden></div>
+    <div class="tools" id="tools" hidden>
+      <div class="find">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/></svg>
+        <input type="search" class="inp" id="q" aria-label="Search students" placeholder="Name, adm. no. or mobile" autocomplete="off">
+      </div>
+      <select class="sel" id="fGender" aria-label="Boys or girls"><option value="">Boys and girls</option><option value="MALE">Boys</option><option value="FEMALE">Girls</option></select>
+      <select class="sel" id="fNew" aria-label="Old or new students"><option value="">Old and new</option><option value="NEW">New this year</option><option value="OLD">Joined earlier</option></select>
+      <button type="button" class="flag" id="fCheck" aria-pressed="false" hidden></button>
+      <button type="button" class="btn btn-white" id="clearBtn" onclick="clearAll()" hidden>Clear</button>
+      <div class="shown" id="shown" role="status"></div>
+    </div>
+    <div class="list" id="list"></div>
+  </main>
+
+  <dialog id="profile" aria-labelledby="pName"></dialog>
+  <dialog id="importer" aria-labelledby="imTitle"></dialog>
+  <div id="toast" role="status"></div>
+  <div id="loading"></div>
+  <div id="printStage"></div>
+
+  <script>
+    var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx0ita_SccSbDP8W9B6DfAzNG6vuKZBUxCsh4YcYWfKXuXR3NTDecMpvuFnAxXbv1Hc/exec";
+    var all = [], view = [], CLASSES = {}, YEAR = 0, canImport = false, mine = false;
+    var pick = { cls: "", sec: null, check: false };   // sec: null = every section
+    var openId = "", profileRun = 0;
+    var $ = function (id) { return document.getElementById(id); };
+    function esc(v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
+
+    function api(body) {
+      return fetch(SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, redirect: "follow", body: JSON.stringify(body) })
+        .then(function (r) { return r.json(); })
+        .then(function (d) { if (!d || !d.ok) { var e = new Error((d && d.error) || "No answer from the server"); e.data = d; throw e; } return d; });
+    }
+    var toastTimer;
+    function toast(t) { var b = $("toast"); b.textContent = t; b.style.display = "block"; clearTimeout(toastTimer); toastTimer = setTimeout(function () { b.style.display = "none"; }, 3200); }
+    function goHome() { try { if (window.parent !== window && window.parent.closeModule) return window.parent.closeModule(); } catch (e) {} location.href = "index.html"; }
+
+    /* ---------- names ---------- */
+    function clsName(c) { return c === "NURSERY" ? "Nursery" : c === "LKG" || c === "UKG" ? c : "Class " + c; }
+    function secName(c, s) { return (CLASSES[c] || []).indexOf(s) === -1 ? s : s.charAt(0) + s.slice(1).toLowerCase(); }
+    function place(s) { return clsName(s.className) + (s.section ? " " + secName(s.className, s.section) : ""); }
+    function yearName() { return YEAR + "-" + String(YEAR + 1).slice(2); }
+    function day(v) { var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(v || ""); return m ? m[3] + " " + "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[m[2] - 1] + " " + m[1] : v || ""; }
+    function initials(n) { var w = n.split(" ").filter(Boolean), big = w.filter(function (x) { return x.length > 2; }); w = big.length > 1 ? big : w; return w.slice(0, 2).map(function (x) { return x[0]; }).join(""); }
+    function face(s) { return '<span class="face' + (s.gender === "FEMALE" ? " g" : "") + '" aria-hidden="true">' + esc(initials(s.studentName)) + "</span>"; }
+    function count(list, k, v) { return list.filter(function (s) { return s[k] === v; }).length; }
+
+    /* ---------- loading ---------- */
+    var loader, tick;
+    function busy(on, msg) {
+      if (!window.GlobeGloss) return;
+      loader = loader || new GlobeGloss.Loader($("loading"));
+      clearInterval(tick);
+      if (!on) { loader.set(100); loader.hide(); return; }
+      var p = 0; loader.show(msg); loader.set(0);
+      tick = setInterval(function () { p += (90 - p) * .035; loader.set(p); }, 50);
+    }
+    function load() {
+      busy(true, "Opening students");
+      return api({ action: "getStudents" }).then(function (d) {
+        CLASSES = d.classes; YEAR = d.year; canImport = d.canImport; mine = d.mine;
+        var order = Object.keys(CLASSES);
+        all = d.students.filter(function (s) { return s.status === "ACTIVE"; }).sort(function (a, b) {
+          return order.indexOf(a.className) - order.indexOf(b.className) || a.section.localeCompare(b.section) || a.studentName.localeCompare(b.studentName);
+        });
+        all.forEach(function (s) { s.find = [s.studentName, s.fatherName, s.motherName, s.admissionNo, s.motherMobile, s.id].join(" ").toLowerCase(); });
+        $("yearText").textContent = "Nursery to class X, " + yearName();
+        $("importBtn").hidden = !canImport; $("excelBtn").hidden = mine;
+        draw();
+      }).catch(function (e) {
+        $("data").hidden = $("tools").hidden = $("secs").hidden = true;
+        message("The list did not open", e.message, '<button type="button" class="btn btn-blue" onclick="load()">Try again</button>');
+      }).finally(function () { busy(false); });
+    }
+    function message(title, text, btn) { $("list").innerHTML = '<div class="empty"><img src="logo_full.webp" alt=""><h2>' + esc(title) + "</h2><p>" + esc(text) + "</p>" + (btn || "") + "</div>"; }
+
+    /* ---------- the page ---------- */
+    function draw() {
+      var none = !all.length;
+      $("data").hidden = $("tools").hidden = none;
+      document.querySelectorAll(".need").forEach(function (b) { b.disabled = none; });
+      if (none) {
+        $("secs").hidden = true;
+        return message(mine ? "Your classes are not set yet" : "No students yet", mine ? "Ask the office to add your classes in Subject mapping. Your students will show here." : canImport ? "Choose the school's Excel list. You will see what is in it before anything is saved." : "The office has not added the students list yet.",
+          canImport ? '<button type="button" class="btn btn-blue" onclick="openImport()">Import Excel</button>' : "");
+      }
+      var boys = count(all, "gender", "MALE"), girls = all.length - boys, fresh = count(all, "isNew", true);
+      $("total").innerHTML = "<b>" + all.length + "</b><span>" + (mine ? "students in your classes" : "students this year") + "</span>" +
+        '<div class="split" aria-hidden="true"><i style="flex:' + boys + '"></i><i style="flex:' + girls + '"></i></div><div class="split-key"><span>' + boys + " boys</span><span>" + girls + " girls</span></div>" +
+        '<div class="new-line">' + fresh + " joined this year</div>";
+      var order = Object.keys(CLASSES).filter(function (c) { return !mine || count(all, "className", c); }), sizes = order.map(function (c) { return count(all, "className", c); }), top = Math.max.apply(null, sizes);
+      $("bars").className = "bars" + (pick.cls ? " picked" : "");
+      $("bars").style.gridTemplateColumns = "repeat(" + order.length + ", minmax(0, " + (mine ? "90px" : "1fr") + "))";
+      $("bars").innerHTML = order.map(function (c, i) {
+        return '<button type="button" class="bar" data-cls="' + c + '" aria-pressed="' + (pick.cls === c) + '" aria-label="' + clsName(c) + ", " + sizes[i] + ' students"><em>' + sizes[i] + '</em><i style="height:' + Math.max(3, sizes[i] / top * 58) + '%"></i><span>' + (c === "NURSERY" ? "Nur" : c) + "</span></button>";
+      }).join("");
+      var checks = all.filter(function (s) { return s.checks; }).length;
+      $("fCheck").hidden = !checks; $("fCheck").textContent = checks + " to check";
+      drawSections(); drawList();
+    }
+    function drawSections() {
+      var inCls = all.filter(function (s) { return s.className === pick.cls; }), names = [];
+      inCls.forEach(function (s) { if (names.indexOf(s.section) === -1) names.push(s.section); });
+      $("secs").hidden = names.length < 2;
+      $("secs").innerHTML = names.map(function (n) {
+        var g = inCls.filter(function (s) { return s.section === n; }), b = count(g, "gender", "MALE");
+        return '<button type="button" class="sec" data-sec="' + esc(n) + '" aria-pressed="' + (pick.sec === n) + '"><b>' + "<span>" + esc(clsName(pick.cls)) + " </span>" + esc(secName(pick.cls, n) || "No section") + "</b><em>" + g.length + "</em><small>" + b + " boys, " + (g.length - b) + " girls</small></button>";
+      }).join("");
+    }
+    function drawList() {
+      var words = $("q").value.toLowerCase().split(/\s+/).filter(Boolean), g = $("fGender").value, n = $("fNew").value;
+      view = all.filter(function (s) {
+        return (!pick.cls || s.className === pick.cls) && (pick.sec === null || s.section === pick.sec) && (!g || s.gender === g) && (!n || s.isNew === (n === "NEW")) &&
+          (!pick.check || s.checks) && words.every(function (w) { return s.find.indexOf(w) !== -1; });
+      });
+      $("fCheck").setAttribute("aria-pressed", pick.check);
+      $("clearBtn").hidden = !(pick.cls || pick.check || words.length || g || n);
+      $("shown").innerHTML = view.length === all.length ? "<b>All " + all.length + "</b> students" : "<b>" + view.length + "</b> of " + all.length + " students";
+      document.querySelectorAll(".need").forEach(function (b) { b.disabled = !view.length; });
+      if (!view.length) return message("No student matches", "Try fewer letters of the name, or clear the filters.", '<button type="button" class="btn btn-white" onclick="clearAll()">Clear filters</button>');
+      $("list").innerHTML = '<table><thead><tr><th>Student</th><th>Class</th><th class="c-adm">Adm. no.</th><th class="c-gender">Gender</th><th class="c-dob">Date of birth</th><th class="c-father">Father</th><th>Mother and mobile</th></tr></thead><tbody>' + view.map(function (s) {
+        return '<tr data-id="' + s.id + '"><td class="c-who"><button type="button" class="who">' + face(s) + "<span><b>" + esc(s.studentName) + (s.checks ? '<i class="dot" title="Details to check"></i>' : "") + "</b><small>" + s.id + (s.isNew ? ", new this year" : "") + "</small></span></button></td>" +
+          '<td class="c-class"><span class="pill">' + esc(place(s)) + '</span></td><td class="c-adm num">' + esc(s.admissionNo) + '</td><td class="c-gender">' + (s.gender === "MALE" ? "Boy" : "Girl") + '</td><td class="c-dob num">' + day(s.dob) + '</td><td class="c-father">' + esc(s.fatherName) +
+          '</td><td class="c-mother">' + esc(s.motherName) + '<span class="sub2 num">' + esc(s.motherMobile || "No mobile number") + "</span></td></tr>";
+      }).join("") + "</tbody></table>";
+    }
+    function clearAll() { clearFilters(); draw(); }
+
+    $("bars").addEventListener("click", function (e) { var b = e.target.closest(".bar"); if (!b) return; pick.cls = pick.cls === b.dataset.cls ? "" : b.dataset.cls; pick.sec = null; draw(); $("bars").querySelector('[data-cls="' + b.dataset.cls + '"]').focus({ preventScroll: true }); });
+    $("secs").addEventListener("click", function (e) { var b = e.target.closest(".sec"); if (!b) return; pick.sec = pick.sec === b.dataset.sec ? null : b.dataset.sec; drawSections(); drawList(); });
+    $("fCheck").addEventListener("click", function () { pick.check = !pick.check; drawList(); });
+    ["q", "fGender", "fNew"].forEach(function (id) { $(id).addEventListener("input", drawList); });
+    $("list").addEventListener("click", function (e) { var r = e.target.closest("tr[data-id]"); if (r) openProfile(r.dataset.id); });
+
+    /* ---------- profile ---------- */
+    var SECTIONS = [
+      ["Student", [["dob", "Date of birth"], ["gender", "Gender"], ["admissionNo", "Admission number"], ["joinYear", "Year of joining"]]],
+      ["Parents", [["fatherName", "Father"], ["motherName", "Mother"], ["motherMobile", "Mother mobile"]]],
+      ["Government numbers", [["studentAadhaar", "Student Aadhaar"], ["penNo", "PEN"], ["apaarId", "APAAR ID"], ["childId", "Child ID"], ["stateCode", "State student code"], ["sdmsYear", "Entered in SDMS"],
+        ["motherAadhaar", "Mother Aadhaar"], ["motherAadhaarName", "Mother name on Aadhaar"], ["fatherAadhaar", "Father Aadhaar"], ["fatherAadhaarName", "Father name on Aadhaar"]]],
+      ["Social details", [["caste", "Social category"], ["minority", "Minority group"], ["bpl", "BPL family"], ["cwsn", "Special needs (CWSN)"], ["impairment", "Type of impairment"], ["repeater", "Repeating the class"], ["suspectedDuplicate", "Suspected duplicate in SDMS"]]],
+      ["Bank account (mother or guardian)", [["accountNo", "Account number"], ["bankName", "Bank"], ["bankBranch", "Branch"], ["ifsc", "IFSC code"]]]
+    ];
+    function shownValue(k, v) { return k === "dob" ? day(v) : k === "gender" ? (v === "MALE" ? "Boy" : "Girl") : v; }
+    function facts(fields, keys) {
+      return '<dl class="facts">' + keys.filter(function (x) { return x[0] in fields; }).map(function (x) {
+        var v = shownValue(x[0], fields[x[0]]); return "<div><dt>" + x[1] + "</dt><dd" + (v ? ">" + esc(v) : ' class="none">Not given') + "</dd></div>";
+      }).join("") + "</dl>";
+    }
+    function profileParts(d) { return SECTIONS.filter(function (g) { return g[1].some(function (x) { return x[0] in d.fields; }); }); }
+    var current = null;
+    function openProfile(id, showNumbers) {
+      var s = all.find(function (x) { return x.id === id; }), at = view.indexOf(s), run = ++profileRun, box = $("profile"); openId = id;
+      if (!showNumbers) {
+        current = null;
+        box.innerHTML = '<div class="p-top">' + face(s) + '<div><h2 id="pName">' + esc(s.studentName) + "</h2><p>" + esc(place(s)) + ", " + s.id + '</p></div><button type="button" class="x" onclick="closeProfile()" aria-label="Close">✖</button></div>' +
+          '<div class="p-body" id="pBody"><div class="box">Opening the details…</div></div><div class="p-foot"><button type="button" class="btn btn-white" id="pPrev" aria-label="Previous student">‹ Previous</button><button type="button" class="btn btn-white" id="pNext" aria-label="Next student">Next ›</button><span class="grow"></span>' +
+          (/^[6-9]\d{9}$/.test(s.motherMobile) ? '<a class="btn btn-white" style="display:inline-flex;align-items:center;text-decoration:none" href="tel:+91' + s.motherMobile + '">Call</a>' : "") + '<button type="button" class="btn btn-gold" id="pPrint" disabled>Print</button></div>';
+        [["pPrev", -1], ["pNext", 1]].forEach(function (x) { var to = view[at + x[1]]; $(x[0]).disabled = !to; $(x[0]).onclick = function () { openProfile(to.id); }; });
+        $("pPrint").onclick = printProfile;
+        if (!box.open) box.showModal();
+      }
+      api({ action: "getStudent", studentId: id, showNumbers: !!showNumbers }).then(function (d) {
+        if (run !== profileRun || !box.open) return;
+        current = { s: s, d: d }; $("pPrint").disabled = false;
+        $("pBody").innerHTML = (s.checks ? '<div class="box warn"><h3>To check</h3><ul>' + s.checks.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul></div>" : "") + profileParts(d).map(function (g) {
+          var btn = g[0] === "Government numbers" && d.canShow ? '<button type="button" class="btn btn-white btn-sm" id="pShow">Show full numbers</button>' : "";
+          return '<section class="box"><h3>' + g[0] + btn + "</h3>" + facts(d.fields, g[1]) + "</section>";
+        }).join("");
+        if ($("pShow")) $("pShow").onclick = function () { this.disabled = true; this.textContent = "Opening…"; openProfile(id, true); };
+      }).catch(function (e) { if (run === profileRun && box.open) $("pBody").innerHTML = '<div class="box">' + esc(e.message) + "</div>"; });
+    }
+    function closeProfile() { $("profile").close(); }
+    $("profile").addEventListener("close", function () { current = null; profileRun++; this.innerHTML = ""; var r = document.querySelector('tr[data-id="' + openId + '"] .who'); if (r) r.focus({ preventScroll: true }); });
+    $("profile").addEventListener("click", function (e) { if (e.target === this) closeProfile(); });
+
+    /* ---------- print and Excel ---------- */
+    function head(title, small) {
+      return '<div class="pr-head"><img src="logo_full.webp" alt=""><div><h1>' + esc(GlobeGloss.school("GLOBE SCHOOL")) + "</h1><small>" + esc(GlobeGloss.address) + "</small></div><div>" + esc(title) + "<span>" + esc(small) + "</span></div></div>";
+    }
+    function paper(html, name) {
+      var old = document.title, stage = $("printStage"); stage.innerHTML = html; document.title = name;
+      Promise.all(Array.from(stage.querySelectorAll("img")).map(function (i) { return i.decode().catch(function () {}); })).then(function () {
+        window.addEventListener("afterprint", function () { document.title = old; stage.innerHTML = ""; }, { once: true });
+        window.print();
+      });
+    }
+    function printed() { return "Printed on " + new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) + ". For school use only."; }
+    function printList() {
+      var groups = {};
+      view.forEach(function (s) { var k = place(s); (groups[k] = groups[k] || []).push(s); });
+      paper(Object.keys(groups).map(function (k) {
+        var g = groups[k], b = count(g, "gender", "MALE");
+        return '<section class="sheet">' + head(k, "Students list, " + yearName()) + '<div class="pr-count"><span>Students: <b>' + g.length + "</b></span><span>Boys: <b>" + b + "</b></span><span>Girls: <b>" + (g.length - b) + "</b></span><span class=\"pr-by\">" + printed() + "</span></div>" +
+          '<table class="pr-tbl"><thead><tr><th>S.No</th><th>Adm. no.</th><th>Student name</th><th>Gender</th><th>Date of birth</th><th>Father</th><th>Mother</th><th>Mobile</th></tr></thead><tbody>' + g.map(function (s, i) {
+            return "<tr><td>" + (i + 1) + "</td><td>" + esc(s.admissionNo) + "</td><td>" + esc(s.studentName) + "</td><td>" + (s.gender === "MALE" ? "Boy" : "Girl") + '</td><td class="num">' + day(s.dob) + "</td><td>" + esc(s.fatherName) + "</td><td>" + esc(s.motherName) + "</td><td>" + esc(s.motherMobile) + "</td></tr>";
+          }).join("") + "</tbody></table></section>";
+      }).join(""), "Students " + (pick.cls ? place(view[0]) + " " : "") + yearName());
+    }
+    function printProfile() {
+      var s = current.s, d = current.d;
+      paper('<section class="sheet">' + head("Student profile", yearName()) + '<div class="pr-name"><div><b>' + esc(s.studentName) + "</b><br><span>" + s.id + "</span></div><b>" + esc(place(s)) + "</b></div>" +
+        profileParts(d).map(function (g) { return '<div class="pr-box"><h2>' + g[0] + "</h2>" + facts(d.fields, g[1]) + "</div>"; }).join("") +
+        '<div class="pr-sign"><span>Class teacher</span><span>Principal</span></div><div class="pr-foot">' + printed() + "</div></section>", s.id + " " + s.studentName);
+    }
+    function excel() {
+      if (!window.XLSX) return toast("Excel needs the internet. Try again.");
+      var ws = XLSX.utils.json_to_sheet(view.map(function (s, i) {
+        return { "S.No": i + 1, "Student ID": s.id, "Class": clsName(s.className), "Section": secName(s.className, s.section), "Student name": s.studentName, "Adm. no.": s.admissionNo, "Year of joining": s.joinYear,
+          "Date of birth": day(s.dob), "Gender": s.gender === "MALE" ? "Boy" : "Girl", "Father name": s.fatherName, "Mother name": s.motherName, "Mother mobile": s.motherMobile };
+      })), wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Students " + yearName());
+      XLSX.writeFile(wb, "Globe_Students_" + (pick.cls ? pick.cls + "_" : "") + yearName() + ".xlsx");
+      toast(view.length + " students in the Excel file");
+    }
+
+    /* ---------- import the school's Excel list ---------- */
+    var HEADS = {
+      class: "className", section: "section", name: "studentName", studentname: "studentName", admno: "admissionNo", admissionno: "admissionNo", yearofjoining: "joinYear", dateofbirth: "dob", dob: "dob", gender: "gender",
+      initialisedatsdms: "sdmsYear", studentaadhar: "studentAadhaar", studentaadhaar: "studentAadhaar", childid: "childId", studentpen: "penNo", apaarid: "apaarId", studentstatecode: "stateCode", fathername: "fatherName", mothername: "motherName",
+      socialcategory: "caste", minoritygroup: "minority", bplbeneficiary: "bpl", cwsn: "cwsn", typeofimpairments: "impairment", isrepeater: "repeater", suspectedduplicate: "suspectedDuplicate",
+      mothernameasperaadharcard: "motherAadhaarName", motheraadharnumber: "motherAadhaar", mothermobilenumber: "motherMobile", fathernameasperaadharcard: "fatherAadhaarName", fatheraadharnumber: "fatherAadhaar",
+      mothergaurdenaccountnumber: "accountNo", motherguardianaccountnumber: "accountNo", bankname: "bankName", branchname: "bankBranch", ifsccode: "ifsc"
+    };
+    var CODES = { O: "ORCHID", T: "TULIP", P: "PEARLS", R: "RUBY", R1: "RUBY 1", R2: "RUBY 2" }, file = null;
+    function excelDate(v) {
+      var two = function (n) { return ("0" + n).slice(-2); }, m;
+      if (typeof v === "number") { var d = XLSX.SSF.parse_date_code(v); return d ? d.y + "-" + two(d.m) + "-" + two(d.d) : String(v); }
+      v = String(v).trim();
+      return (m = /^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})$/.exec(v)) ? m[3] + "-" + two(m[2]) + "-" + two(m[1]) : v;
+    }
+    function readFile(buf) {
+      var wb = XLSX.read(buf, { type: "array" }), found = null;
+      wb.SheetNames.some(function (n) {
+        var ws = wb.Sheets[n]; if (!ws["!ref"]) return false;
+        var first = XLSX.utils.decode_range(ws["!ref"]).s.r, rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "", raw: true, blankrows: true });
+        return rows.slice(0, 15).some(function (r, i) {
+          var cols = r.map(function (h) { return HEADS[String(h).toLowerCase().replace(/[^a-z]/g, "")] || ""; });
+          if (cols.indexOf("className") === -1 || cols.indexOf("studentName") === -1) return false;
+          found = { rows: rows.slice(i + 1), cols: cols, line: first + i + 2, unknown: r.filter(function (h, c) { return String(h).trim() && !cols[c]; }) }; return true;
+        });
+      });
+      if (!found) throw new Error("This file has no row of headings with Class and Name.");
+      var list = [], long = [];
+      found.rows.forEach(function (r, i) {
+        var o = { row: found.line + i }, any = false;
+        found.cols.forEach(function (k, c) {
+          var v = r[c]; if (!k || v === "" || v == null) return; any = true;
+          if (k === "accountNo" && typeof v === "number" && v >= 1e15) long.push(o.row);
+          o[k] = k === "dob" ? excelDate(v) : String(v).replace(/\s+/g, " ").trim();
+        });
+        if (any && o.studentName) { o.className = String(o.className || "").toUpperCase(); o.section = String(o.section || "").toUpperCase(); list.push(o); }
+      });
+      return { list: list, unknown: found.unknown, long: long };
+    }
+    // Sections: known letters become the school's names. The rest are asked, never guessed.
+    function sectionOf(c, code) {
+      var names = CLASSES[c]; if (!names) return code;
+      if (!names.length) return code === "S" ? "" : code;
+      return names.indexOf(code) !== -1 || !code ? code : names.indexOf(CODES[code]) !== -1 ? CODES[code] : null;
+    }
+    function openImport() {
+      if (!window.XLSX) return toast("Excel needs the internet. Try again.");
+      file = null;
+      $("importer").innerHTML = '<div class="im-top"><h2 id="imTitle">Import the students list</h2><button type="button" class="x" onclick="document.getElementById(\'importer\').close()" aria-label="Close">✖</button></div><p>Students already in the portal are updated and keep their Student ID. New ones are added. No student is deleted.</p>' +
+        '<label class="drop"><input type="file" id="imFile" accept=".xlsx,.xls"><b>Choose the Excel file</b><span>You will see what is in it first</span></label><div id="imOut" aria-live="polite"></div>';
+      $("imFile").onchange = function () {
+        var f = this.files[0]; if (!f) return;
+        $("imOut").innerHTML = "<h3>Reading " + esc(f.name) + "…</h3>";
+        f.arrayBuffer().then(function (b) {
+          file = readFile(b); file.ask = {};
+          file.list.forEach(function (s) { if (sectionOf(s.className, s.section) === null) { var k = s.className + "|" + s.section; file.ask[k] = file.ask[k] || { n: 0, to: "" }; file.ask[k].n++; } });
+          return tryImport();
+        }).catch(function (e) { $("imOut").innerHTML = '<h3 class="bad-txt">' + esc(e.message) + "</h3>"; });
+      };
+      $("importer").showModal();
+    }
+    function importRows() {
+      return file.list.map(function (s) {
+        var to = sectionOf(s.className, s.section), a = file.ask[s.className + "|" + s.section];
+        return Object.assign({}, s, { section: to === null ? a.to || s.section : to });
+      });
+    }
+    var importRun = 0;
+    function tryImport() {
+      var run = ++importRun;
+      if ($("imSave")) $("imSave").disabled = true;
+      return api({ action: "importStudents", dryRun: true, rows: importRows() }).then(function (d) { if (run === importRun) showImport(d); });
+    }
+    function showImport(d) {
+      var asks = Object.keys(file.ask), lines = Object.keys(d.checks).sort(function (a, b) { return d.checks[b] - d.checks[a]; });
+      $("imOut").innerHTML = '<div class="nums"><div><b>' + d.added + "</b><span>new students</span></div><div><b>" + d.updated + "</b><span>changed</span></div><div><b>" + d.same + "</b><span>already the same</span></div></div>" +
+        (d.notInFile ? "<p>" + d.notInFile + " students in the portal are not in this file. They stay as they are.</p>" : "") +
+        (asks.length ? "<h3>Which section is this?</h3><div class=\"maps\">" + asks.map(function (k, i) {
+          var p = k.split("|");
+          return '<label for="ask' + i + '">' + esc(clsName(p[0]) + ", “" + p[1] + "”") + " <small>(" + file.ask[k].n + ' students)</small></label><select class="sel" id="ask' + i + '" data-k="' + esc(k) + '"><option value="">Decide later</option>' + CLASSES[p[0]].map(function (n) { return '<option value="' + n + '"' + (file.ask[k].to === n ? " selected" : "") + ">" + secName(p[0], n) + "</option>"; }).join("") + "</select>";
+        }).join("") + "</div>" : "") +
+        (d.errorCount ? '<h3 class="bad-txt">' + d.errorCount + ' rows must be corrected in the Excel file first</h3><ul class="doubts">' + d.errors.map(function (e) { return "<li>Row " + e.row + ": " + esc(e.error) + "</li>"; }).join("") + "</ul>" : "") +
+        (lines.length ? "<h3>" + d.checkCount + ' students have something to check</h3><p>They are saved as typed. The “to check” button on the page finds them later.</p><ul class="doubts">' + lines.map(function (t) { return "<li>" + esc(t) + ": " + d.checks[t] + "</li>"; }).join("") + "</ul>" : "") +
+        (file.long.length ? '<h3>Account numbers with 16 digits</h3><p>Excel keeps only 15 digits of a number, so the last digit of these may be wrong. Check rows ' + file.long.join(", ") + ".</p>" : "") +
+        (file.unknown.length ? "<h3>Columns that are not taken</h3><p>" + esc(file.unknown.join(", ")) + "</p>" : "") +
+        '<div class="im-foot"><button type="button" class="btn btn-white" onclick="document.getElementById(\'importer\').close()">Cancel</button><button type="button" class="btn btn-gold" id="imSave"' + (d.errorCount || !(d.added + d.updated) ? " disabled" : "") + ">Save " + (d.added + d.updated) + " students</button></div>";
+      $("imOut").querySelectorAll("select").forEach(function (s) { s.onchange = function () { var id = s.id; file.ask[s.dataset.k].to = s.value; tryImport().then(function () { if ($(id)) $(id).focus(); }).catch(function (e) { toast(e.message); }); }; });
+      $("imSave").onclick = function () {
+        var b = this; b.disabled = true; b.textContent = "Saving…";
+        api({ action: "importStudents", rows: importRows() }).then(function (r) { $("importer").close(); clearFilters(); return load().then(function () { toast(r.added + " students added, " + r.updated + " changed"); }); })
+          .catch(function (e) { b.disabled = false; b.textContent = "Save"; toast(e.message); });
+      };
+    }
+    function clearFilters() { pick = { cls: "", sec: null, check: false }; $("q").value = ""; $("fGender").value = ""; $("fNew").value = ""; }
+
+    load();
+  </script>
+</body>
+</html>

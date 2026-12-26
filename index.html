@@ -255,7 +255,7 @@
       <section class="story">
         <h1>Shaping leaders of tomorrow</h1>
         <p>25+ years of school and junior college education.</p>
-        <ul class="chips"><li>LKG to Inter</li><li>Hostels</li><li>8 buses</li></ul>
+        <ul class="chips"><li>LKG to Inter</li><li>Hostels</li><li>School buses</li></ul>
         <div class="founders">
           <div class="face"><img src="founders.webp" alt="The founders of The Globe"><svg viewBox="0 0 100 100" fill="none" aria-hidden="true"><circle cx="50" cy="50" r="48" pathLength="100" stroke="#e3b45c" stroke-width="3"/></svg></div>
           <div><b>Our founders</b><span>Educate, Empower, Excel</span></div>
@@ -374,12 +374,13 @@
       { id: "staff_payroll", short: "Payroll", name: "Staff Payroll", desc: "Monthly salary calculation, LOP, bank sheet & payslips.", file: "globe_staff_payroll.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT", "TEACHER", "STAFF"], live: true },
       { id: "emp_leave", short: "Leave", name: "Leave Portal", desc: "Apply CL / HD / LOP leaves & admin approvals.", file: "globe_staff_leave.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT", "TEACHER", "STAFF"], live: true },
       { id: "self_att", short: "Punch in", name: "Self GPS & Face Attendance", desc: "Mark your daily Punch-In & Punch-Out with campus GPS and live selfie.", file: "globe_staff_self_attendance.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT", "WARDEN", "TRANSPORT", "TEACHER", "STAFF"], live: true },
+      { id: "stu_list", short: "Students", name: "Students", desc: "Nursery to class X: search, class and section lists, profiles.", file: "globe_students.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT", "TEACHER"], live: true },
       { id: "stu_adm", short: "Admissions", name: "Student Admission", desc: "School and junior college application forms: enter, save and print.", file: "globe_inter_students.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT"], live: true },
       { id: "stu_fee", short: "Fees", name: "Fee Collection & Defaulters", desc: "Tuition, Bus & Hostel receipts & dues.", roles: ["ADMIN", "MANAGEMENT", "ACCOUNTS", "ACCOUNTANT"], live: false },
       { id: "stu_att", short: "Stu Att", name: "Student Daily Attendance", desc: "Class-wise attendance & parent alerts.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "TEACHER"], live: false },
       { id: "exp_book", short: "Expenses", name: "Daily Expenditure & Day Book", desc: "School, College, Bus & Hostel expenses.", roles: ["ADMIN", "MANAGEMENT", "ACCOUNTS", "ACCOUNTANT"], live: false },
       { id: "hostel_mod", short: "Hostel", name: "Boys & Girls Hostel Manager", desc: "Room occupancy, roll-call & gate-pass.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "WARDEN"], live: false },
-      { id: "bus_mod", short: "Buses", name: "8 School Buses & Transport", desc: "Routes, driver logs, Insurance & FC.", roles: ["ADMIN", "MANAGEMENT", "TRANSPORT"], live: false }
+      { id: "bus_mod", short: "Buses", name: "School Buses & Transport", desc: "Routes, driver logs, Insurance & FC.", roles: ["ADMIN", "MANAGEMENT", "TRANSPORT"], live: false }
     ];
 
     function normalizeRole(raw) {
@@ -589,6 +590,7 @@
       staff_reg: '<circle cx="10" cy="8" r="4"/><path d="M3 20c.6-4 3.400-6 7-6 1.500 0 2.800.3 4 1M18 14v6M15 17h6"/>',
       subject_map: '<path d="M12 6c-2-1.600-5-2-8-2v14c3 0 6 .4 8 2 2-1.600 5-2 8-2V4c-3 0-6 .4-8 2zM12 6v14"/>',
       timetable: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>',
+      stu_list: '<circle cx="9" cy="8.500" r="3.500"/><path d="M2.500 19.500c.5-3.800 3-5.500 6.500-5.500s6 1.700 6.500 5.500M16 5.300a3.300 3.300 0 010 6.400M18 14.300c2 .7 3.200 2.400 3.500 5.200"/>',
       stu_adm: '<path d="M2.500 9.500L12 5l9.500 4.500L12 14zM6.500 11.500V16c1.500 1.600 3.300 2.300 5.500 2.300s4-.7 5.500-2.300v-4.500"/>',
       stu_fee: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>',
       stu_att: '<path d="M5 12.500l4.500 4.500L19 7.500"/>',
