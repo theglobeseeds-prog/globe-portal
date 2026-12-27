@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="globe_secure.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Marks and report cards | Globe</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="globe_campus.css">
+  <style>
+    /* the board: every class, how many subjects are complete */
+    .hero-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 18px 30px; }
+    .picks { display: flex; flex-wrap: wrap; gap: 7px; }
+    .picks button { min-height: 40px; padding: 7px 15px; border: 1px solid #ffffff3d; border-radius: 11px; font-weight: 600; font-size: 14.5px; color: #fff; background: #ffffff14; }
+    .picks button[aria-pressed=true] { color: #12304a; border-color: #ffe0a0; background: linear-gradient(180deg, #ffeec4, #e3b45c 55%, #d3a044); }
+    .board { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 9px; margin-top: 20px; }
+    .room { padding: 11px 13px 12px; border: 1px solid #ffffff2e; border-radius: 13px; text-align: left; color: #fff; background: #ffffff12; }
+    .room:hover { border-color: #ffe0a0; background: #ffffff24; } .room b { display: block; font-size: 16px; font-weight: 600; } .room span { font-size: 13.5px; color: #d5e1ea; }
+    .room i { display: block; height: 6px; margin-top: 9px; border-radius: 6px; background: linear-gradient(90deg, #ffd98c var(--p), #ffffff2e var(--p)); }
+    .room.full { border-color: #e3b45c; background: #e3b45c33; } .room.none { opacity: .6; }
+    .light { color: #d5e1ea; font-size: 14.5px; }
+
+    /* entry */
+    .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+    .chip { min-height: 40px; padding: 7px 14px; border: 1px solid #c9d5de; border-radius: 11px; font-size: 14.5px; font-weight: 600; color: #40515f; background: #fff; }
+    .chip small { margin-left: 6px; font-weight: 500; color: #526270; } .chip.ok small { color: #1a5a3f; }
+    .chip[aria-pressed=true] { color: #fff; border-color: #17395a; background: linear-gradient(180deg, #3b5e7c 0%, #17395a 46%, #12304a 52%, #0d2438 100%); } .chip[aria-pressed=true] small { color: #ffe0a0; }
+    .entry { overflow: auto; max-height: 72vh; } .entry table { width: 100%; border-collapse: separate; border-spacing: 0; }
+    .entry th { position: sticky; top: 0; z-index: 2; padding: 11px 10px; font-size: 14px; font-weight: 600; color: #fff; background: #17395a; } .entry th small { display: block; font-weight: 400; color: #d5e1ea; }
+    .entry th:first-child { left: 0; z-index: 3; padding-left: 18px; text-align: left; }
+    .entry td { padding: 6px 10px; border-bottom: 1px solid #e4eaef; text-align: center; } .entry td:first-child { position: sticky; left: 0; z-index: 1; padding-left: 18px; text-align: left; background: #fff; }
+    .entry tr:focus-within td { background: #fbf3e1; }
+    .entry td b { display: block; font-weight: 600; color: #12304a; } .entry td small { color: #526270; font-size: 13.5px; }
+    .mk { width: 78px; min-height: 42px; border: 1px solid #c9d5de; border-radius: 10px; font-size: 17px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; color: #142636; background: #fff; }
+    .mk.ab { color: #a02b24; background: #fbeceb; } .mk.bad { color: #fff; background: #b3372f; border-color: #b3372f; } .mk:read-only { border-color: transparent; background: none; }
+    .abs { min-height: 42px; padding: 0 13px; border: 1px solid #c9d5de; border-radius: 10px; font-size: 14px; font-weight: 600; color: #a02b24; background: #fff; } .abs[aria-pressed=true] { color: #fff; background: #b3372f; border-color: #b3372f; }
+    .one td:nth-child(2) { width: 100px; } .one td:nth-child(3) { width: 120px; } .one { max-width: 760px; max-height: none; overflow: visible; } .one th:first-child { border-radius: 18px 0 0; } .one th:last-child { border-radius: 0 18px 0 0; }
+    .savebar { position: sticky; bottom: 12px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 16px; border-radius: 16px; color: #fff; background: #12304a; box-shadow: 0 10px 30px #12304a66; } .savebar span { flex: 1; } .savebar b { font-weight: 600; color: #ffe0a0; }
+
+    /* report cards: list, tools, the card itself */
+    .rc-tools { align-items: center; } .rc-tools .sel { width: auto; } .nav2 { display: inline-flex; gap: 6px; align-items: center; } .nav2 .btn { min-width: 44px; }
+    .rc-wrap { display: grid; grid-template-columns: minmax(230px, 290px) minmax(0, 820px); gap: 16px; align-items: start; }
+    .rc-list { max-height: 80vh; overflow: auto; padding: 6px; } .rc-list button { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 10px; min-height: 46px; padding: 6px 12px; border: 0; border-radius: 11px; text-align: left; background: none; }
+    .rc-list button:hover { background: #f2f7fa; } .rc-list button[aria-pressed=true] { background: #e3edf4; } .rc-list b { font-weight: 600; color: #12304a; } .rc-list span { flex: none; font-variant-numeric: tabular-nums; color: #526270; font-size: 14px; }
+    .say { display: grid; gap: 9px; padding: 14px 16px; } .say .ta { width: 100%; min-height: 60px; } .say .row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; } .say .row .btn { margin-left: auto; }
+
+    .rc { position: relative; overflow: hidden; border-radius: 16px; background: #fff; color: #142636; font-size: 14px; box-shadow: 0 6px 18px #12304a1f; }
+    .rc::before { content: ""; position: absolute; inset: 150px 0 0; background: url(logo_full.webp) center 40%/330px no-repeat; opacity: .07; pointer-events: none; }
+    .rc > * { position: relative; }
+    .rc-h { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; padding: 18px 24px 16px; color: #fff; background: linear-gradient(180deg, #3b5e7c 0%, #17395a 46%, #12304a 52%, #0d2438 100%); border-bottom: 5px solid #e3b45c; }
+    .rc-h img { width: 82px; height: 82px; padding: 7px; object-fit: contain; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px #e3b45c; }
+    .rc-h h1 { font-size: 30px; font-weight: 700; line-height: 1.1; } .rc-h strong { display: block; margin-top: 3px; font-size: 15px; font-weight: 600; color: #ffe0a0; } .rc-h small { display: block; margin-top: 3px; font-size: 12.5px; color: #d5e1ea; }
+    .rc-t { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 16px; padding: 9px 24px; font-size: 18px; font-weight: 700; color: #12304a; background: linear-gradient(180deg, #ffeec4, #efcb80); } .rc-t span { font-size: 14px; font-weight: 600; }
+    .rc-b { display: grid; gap: 14px; padding: 14px 24px 18px; }
+    .rc-w { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 9px 18px; } .rc-w dt { font-size: 12px; color: #526270; } .rc-w dd { font-size: 15px; font-weight: 600; color: #12304a; overflow-wrap: anywhere; }
+    .rc table { width: 100%; border-collapse: collapse; } .rc th { padding: 7px 8px; font-size: 13px; font-weight: 600; color: #fff; background: #17395a; border: 1px solid #17395a; border-left-color: #ffffff38; } .rc td { padding: 6.5px 8px; border: 1px solid #c3d0da; text-align: center; font-variant-numeric: tabular-nums; }
+    .rc th:first-child, .rc td:first-child { text-align: left; } .rc td.m { font-size: 15px; font-weight: 700; color: #12304a; } .rc td.lo { color: #a02b24; } .rc .sub2 th { padding: 4px 8px; font-size: 12px; font-weight: 500; background: #1f5f8b; border-color: #1f5f8b; border-left-color: #ffffff38; }
+    .rc .sub2 th:first-child { text-align: center; } .rc .tot td { font-weight: 700; color: #12304a; background: #fbf3e1; border-color: #e3cd98; } .rc .tot td.lo { color: #a02b24; }
+    .rc-2 { display: grid; grid-template-columns: repeat(var(--c, 2), minmax(0, 1fr)); gap: 14px; align-items: start; } .rc h3 { margin-bottom: 6px; font-size: 14px; font-weight: 600; color: #12304a; }
+    .rc-c { padding: 10px 12px 6px; border: 1px solid #c3d0da; border-radius: 10px; } .rc-c svg { display: block; width: 100%; height: auto; }
+    .rc-r { min-height: 58px; padding: 9px 13px; border: 1px solid #c3d0da; border-radius: 10px; } .rc-r p { font-size: 15px; } .rc-r hr { margin-top: 24px; border: 0; border-top: 1px dotted #7d8c98; }
+    .rc-g { font-size: 11.5px; color: #40515f; }
+    .rc-s { display: flex; justify-content: space-between; gap: 14px; padding-top: 44px; } .rc-s span { flex: 0 1 170px; padding-top: 5px; border-top: 1px solid #142636; text-align: center; font-size: 13px; }
+
+    /* settings */
+    .set { padding: 18px 20px; display: grid; gap: 13px; } .set h2 { font-size: 18px; font-weight: 600; color: #12304a; } .set > p { margin-top: -8px; color: #526270; }
+    .ex { display: grid; grid-template-columns: minmax(130px, 1.3fr) minmax(150px, 1.2fr) 118px minmax(150px, 1fr) auto auto; gap: 8px 10px; align-items: center; padding: 9px 0; border-top: 1px solid #e4eaef; } .ex .inp, .ex .sel { width: 100%; } .ex label { display: flex; align-items: center; gap: 8px; } .ex .up { display: grid; gap: 2px; font-size: 13px; color: #526270; }
+    .grid2 { overflow: auto; } .grid2 table { border-collapse: collapse; } .grid2 th { padding: 6px 6px; font-size: 14px; font-weight: 600; text-align: left; color: #12304a; white-space: nowrap; } .grid2 td { padding: 4px 6px; } .grid2 .inp { width: 84px; text-align: center; } .grid2 td:first-child .inp { width: 170px; text-align: left; } .grid2 .fill .inp { background: #fbf3e1 !important; } .grid2 .l2 { display: flex; align-items: center; gap: 6px; font-size: 13.5px; white-space: nowrap; color: #526270; }
+    .bands { display: flex; flex-wrap: wrap; gap: 8px; } .band { display: flex; gap: 4px; align-items: center; padding: 5px; border-radius: 13px; background: #edf3f7; } .band .inp { width: 58px; padding: 6px !important; text-align: center; } .bt { display: grid; grid-template-columns: 170px 1fr; gap: 12px; align-items: start; padding-top: 12px; border-top: 1px solid #e4eaef; } .bt .inp { width: 90px; } .bt .band .inp { width: 58px; }
+    .note { padding: 12px 16px; border-radius: 14px; color: #5e3d05; background: #fbf1dc; } .x2 { min-width: 40px; min-height: 40px; border: 0; border-radius: 10px; color: #a02b24; background: #fbeceb; }
+
+    @media (max-width: 1000px) { .rc-wrap { grid-template-columns: minmax(0, 1fr); } .rc-list { display: none; } }
+    @media (max-width: 900px) { .ex { grid-template-columns: 1fr 1fr; } .bt { grid-template-columns: 1fr; } }
+    @media (max-width: 700px) {
+      .board { grid-template-columns: 1fr 1fr; } .entry { max-height: none; overflow: visible; } .entry th { top: 0; } .entry td { padding: 7px 5px; } .entry td:first-child, .entry th:first-child { padding-left: 14px; } .mk { width: 74px; min-height: 46px; } .abs { min-height: 46px; }
+      .chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 3px; } .chip { flex: none; } .savebar { bottom: 8px; } .savebar span { flex: 1 1 100%; } .savebar .btn { flex: 1; } .allsub { display: none; }
+      .rc-tools label, .rc-tools .nav2 { flex: 1 1 100%; } .rc-tools .sel { width: 100%; min-width: 0; } .nav2 .sel { flex: 1; } .rc-tools > .btn { flex: 1; }
+    }
+    @media screen and (max-width: 700px) {
+      .rc-h { grid-template-columns: auto 1fr; gap: 12px; padding: 14px; } .rc-h img { width: 56px; height: 56px; } .rc-h h1 { font-size: 20px; } .rc-t, .rc-b { padding-left: 14px; padding-right: 14px; } .rc-t { font-size: 16px; }
+      .rc-w { grid-template-columns: 1fr 1fr; } .rc-w div:first-child { grid-column: 1 / -1; } .rc-2 { grid-template-columns: minmax(0, 1fr); } .rc-x { overflow-x: auto; } .rc th, .rc td { padding: 6px 5px; } .rc-s { padding-top: 34px; }
+    }
+    /* on paper: one A4 page for each student; fitCards() makes a full card a little smaller, so nothing is cut */
+    #printStage .rc { width: 190mm; height: 275mm; display: flex; flex-direction: column; border-radius: 0; box-shadow: none; border: 1.5px solid #12304a; font-size: 13px; break-inside: avoid; }
+    #printStage .rc + .rc { break-before: page; }
+    #printStage .rc-b { flex: 1; min-height: 0; grid-auto-rows: max-content; align-content: space-between; gap: 9px; padding: 12px 22px 14px; } #printStage .rc table { font-size: 13px !important; }
+    #printStage .rc-h { padding: 13px 22px 12px; } #printStage .rc-h img { width: 74px; height: 74px; } #printStage .rc-h h1 { font-size: 28px; } #printStage .rc-t { padding: 7px 22px; }
+    #printStage .rc-w { grid-template-columns: 1.5fr 1fr 1fr; } #printStage .rc-2 { grid-template-columns: repeat(var(--c, 2), minmax(0, 1fr)); } #printStage .rc-s { padding-top: 34px; }
+  </style>
+  <link rel="stylesheet" href="globe_navy.css">
+  <script src="globe_navy.js"></script>
+  <link rel="stylesheet" href="globe_gloss.css">
+  <script src="globe_gloss.js"></script>
+  <script src="globe_campus.js"></script>
+</head>
+<body>
+  <div class="topbar">
+    <div><h1>Marks and report cards</h1><span class="sub" id="sub">Enter the marks first; the report cards are made from them</span></div>
+    <div>
+      <button type="button" class="btn btn-white home-btn" onclick="goHome()">← Home</button>
+      <button type="button" class="btn btn-white" onclick="leave(load)">Refresh</button>
+    </div>
+  </div>
+  <main class="workspace">
+    <div class="tabs-bar" id="tabs" role="tablist" aria-label="Marks" hidden></div>
+    <div class="view" id="view"></div>
+  </main>
+  <dialog id="box" aria-labelledby="boxTitle"></dialog>
+  <div id="toast" role="status"></div>
+  <div id="loading"></div>
+  <div id="printStage"></div>
+
+  <script>
+    var D = null, S = null, tab = "entry", openTab = null, room = {}, dirty = false;
+    var at = { exam: "", cls: null, sid: "" }, pick = { cls: "", exams: null, id: "" }, sheetAt = { cls: "", exam: "" };
+    var hold = false;  // only the tab goes back, what was typed stays on the page
+    var E = null;      // the class being entered: { d: class data, now: { sid: { id: typed } } }
+
+    function load() {
+      busy(true, "Opening marks");
+      return api({ action: "getExams" }).then(function (d) {
+        D = d; S = d.settings; room = {}; dirty = false; E = null; at.cls = null;
+        D.classes.forEach(function (c) { c.id = c.cls + "|" + c.sec; c.key = / INTER$/.test(c.cls) ? c.id : c.cls; c.wing = / INTER$/.test(c.cls) ? "COLLEGE" : "SCHOOL"; });
+        var cards = D.classes.some(function (c) { return c.all; });
+        if (!S.saved) {
+          $("tabs").hidden = true;
+          if (D.canSetup) { tab = "setup"; showSetup(); } else $("view").innerHTML = emptyBox("The exams are not set yet", "Ask Admin to check and save the exam settings. Then the marks can be entered here.");
+          return;
+        }
+        if (!D.classes.length) { $("tabs").hidden = true; $("view").innerHTML = emptyBox("No class is given to you yet", "Ask the office to add your classes and subjects in Subject mapping."); return; }
+        $("tabs").hidden = false;
+        var list = [["entry", D.role === "PRINCIPAL" ? "Marks" : "Marks entry"]].concat(cards ? [["cards", "Report cards"], ["sheet", "Class marks sheet"]] : [], D.canSetup ? [["setup", "Exam settings"]] : []);
+        if (!list.some(function (t) { return t[0] === tab; })) tab = "entry";
+        openTab = tabs(list, function (id) { if (hold) return; if (id !== tab && dirty) { hold = true; openTab(tab); hold = false; return leave(function () { openTab(id); }); } tab = id; VIEWS[id](); });
+        openTab(tab);
+      }).catch(function (e) { $("tabs").hidden = true; $("view").innerHTML = emptyBox("The marks page did not open", e.message, '<button type="button" class="btn btn-blue" onclick="load()">Try again</button>'); })
+        .finally(function () { busy(false); });
+    }
+    var VIEWS = { entry: function () { if (at.cls && E) showEntry(); else showBoard(); }, cards: showCards, sheet: showSheet, setup: showSetup };
+    function leave(go) {
+      if (!dirty) return go();
+      askBox("Leave without saving?", "What you typed here is not saved yet.", "Leave", function () { dirty = false; E = null; at.cls = null; setTimeout(go, 0); return Promise.resolve(); });
+    }
+    window.addEventListener("beforeunload", function (e) { if (dirty) e.preventDefault(); });
+
+    /* ---------- small helpers ---------- */
+    function classById(id) { return D.classes.filter(function (c) { return c.id === id; })[0]; }
+    function cname(c) { return cls(c.cls + (c.sec ? " " + c.sec : "")); }
+    function examById(id) { return S.exams.filter(function (e) { return e.id === id; })[0]; }
+    function maxOf(c, eid) { return (S.max[c.key] || {})[eid] || {}; }
+    // The subjects of an exam in a class, in their order. A test has one: the whole test.
+    function colsOf(c, eid) {
+      var e = examById(eid), m = maxOf(c, eid);
+      return (e.kind === "TEST" ? [{ id: "s0", name: "Whole test" }] : S.subjects[c.key] || []).filter(function (s) { return m[s.id]; }).map(function (s) { return { id: s.id, name: s.name, max: m[s.id], lang2: s.lang2 }; });
+    }
+    function mineOf(c, eid) { return colsOf(c, eid).filter(function (s) { return !c.ids || c.ids.indexOf(s.id) !== -1; }); }
+    function examsOf(c) { return S.exams.filter(function (e) { return e.wing === c.wing && colsOf(c, e.id).length; }); }
+    function countOf(c, eid, sid) { return D.done[[eid, c.cls, c.sec, sid].join("|")] || 0; }
+    function classData(c, fresh) {
+      if (fresh || !room[c.id]) room[c.id] = api({ action: "getExamClass", className: c.cls, section: c.sec }).then(function (d) { d.students.sort(function (a, b) { return a.name.localeCompare(b.name); }); return d; }).catch(function (e) { delete room[c.id]; throw e; });
+      return room[c.id];
+    }
+    function fail(e) { busy(false); $("view").innerHTML = emptyBox("This did not open", e.message, '<button type="button" class="btn btn-blue" onclick="load()">Try again</button>'); }
+    function round1(n) { return Math.round(n * 10) / 10; }
+    function gradeOf(pct, scale) { var g = S.grades[scale].filter(function (b) { return pct >= b[1]; })[0]; return g ? g[0] : ""; }
+
+    /* ---------- the board ---------- */
+    function showBoard() {
+      dirty = false;
+      var used = S.exams.filter(function (e) { return D.classes.some(function (c) { return e.wing === c.wing && mineOf(c, e.id).length; }); });
+      if (!used.length) { $("view").innerHTML = emptyBox("No exam has your subjects yet", D.canSetup ? "Fill the maximum marks in Exam settings." : "Ask Admin to check your subject in Subject mapping and the maximum marks in Exam settings."); return; }
+      if (!used.some(function (e) { return e.id === at.exam; })) at.exam = (used.filter(function (e) { return e.open; })[0] || used[0]).id;
+      var e = examById(at.exam), total = 0, full = 0, rooms = D.classes.filter(function (c) { return e.wing === c.wing && mineOf(c, e.id).length; }).map(function (c) {
+        var subs = mineOf(c, e.id), ok = subs.filter(function (s) { return countOf(c, e.id, s.id) >= c.n; }).length, part = subs.reduce(function (n, s) { return n + countOf(c, e.id, s.id); }, 0) / (subs.length * c.n);
+        total += subs.length; full += ok;
+        return '<button type="button" class="room' + (ok === subs.length ? " full" : "") + '" data-c="' + esc(c.id) + '"><b>' + esc(cname(c)) + "</b><span>" + (ok === subs.length ? "All marks entered" : ok + " of " + plural(subs.length, "subject")) + '</span><i style="--p:' + Math.round(part * 100) + '%"></i></button>';
+      }).join("");
+      $("view").innerHTML = '<section class="hero-n"><div class="hero-top"><div class="big"><b>' + full + "</b><span>of " + total + " mark lists complete for " + esc(e.name) + '</span></div><div class="picks" role="group" aria-label="Exam">' + used.map(function (x) { return '<button type="button" data-e="' + x.id + '" aria-pressed="' + (x.id === e.id) + '">' + esc(x.name) + (used.some(function (y) { return y.wing !== x.wing; }) && x.wing === "COLLEGE" ? " (Inter)" : "") + "</button>"; }).join("") + '</div></div><div class="board">' + rooms + "</div></section>" +
+        '<p class="muted">' + (D.role === "PRINCIPAL" ? "Choose a class to see its marks." : e.open ? "Choose a class to enter the marks. Teachers can enter now." : D.role === "ADMIN" ? "Teachers cannot enter " + esc(e.name) + " now. Admin can. Open it for teachers in Exam settings." : "Entry for " + esc(e.name) + " is closed. You can see the marks. Ask Admin to open it.") + "</p>";
+      $("view").onclick = function (ev) {
+        var x = ev.target.closest("[data-e]"), c = ev.target.closest("[data-c]");
+        if (x) { at.exam = x.dataset.e; showBoard(); } else if (c) openClass(classById(c.dataset.c));
+      };
+    }
+
+    /* ---------- entry ---------- */
+    function openClass(c) {
+      busy(true, "Opening " + cname(c));
+      classData(c, true).then(function (d) {
+        busy(false); at.cls = c; E = { d: d, now: {} };
+        var subs = mineOf(c, at.exam), first = subs.filter(function (s) { return countOf(c, at.exam, s.id) < c.n; })[0] || subs[0]; at.sid = first.id; showEntry(); window.scrollTo(0, 0);
+      }).catch(fail);
+    }
+    function savedMark(sid, id) { return (E.d.marks[at.exam + "|" + sid] || {})[id] || ""; }
+    function markNow(sid, id) { var n = E.now[sid]; return n && n[id] !== undefined ? n[id] : savedMark(sid, id); }
+    // Typed text to a mark: "" , "AB", a number as text, or null when it is wrong.
+    function readMark(v, max) { v = String(v).trim().toUpperCase(); if (v === "") return ""; if (/^(A|AB|ABS|ABSENT)$/.test(v)) return "AB"; if (!/^\d{1,4}(\.\d)?$/.test(v) || Number(v) > max || Number(v) * 2 % 1) return null; return String(Number(v)); }
+    function canEnter() { return at.cls.enter && (D.role === "ADMIN" || examById(at.exam).open); }
+    function showEntry() {
+      var c = at.cls, subs = mineOf(c, at.exam), can = canEnter(), e = examById(at.exam);
+      if (at.sid !== "ALL" && !subs.some(function (s) { return s.id === at.sid; })) at.sid = subs[0].id;
+      if (at.sid === "ALL" && window.innerWidth <= 700) at.sid = subs[0].id;
+      var cols = at.sid === "ALL" ? subs : subs.filter(function (s) { return s.id === at.sid; }), one = cols.length === 1, list = E.d.students, info = one && E.d.info[at.exam + "|" + cols[0].id];
+      $("view").innerHTML = '<div class="line-title"><h2>' + esc(cname(c)) + ", " + esc(e.name) + '</h2><button type="button" class="btn btn-white" id="back">← All classes</button></div>' +
+        '<div class="chips" role="group" aria-label="Subject">' + subs.map(function (s) { var n = countOf(c, at.exam, s.id); return '<button type="button" class="chip' + (n >= c.n ? " ok" : "") + '" data-s="' + s.id + '" aria-pressed="' + (at.sid === s.id) + '">' + esc(s.name) + "<small>" + (n >= c.n ? "✓ done" : n + "/" + c.n) + "</small></button>"; }).join("") + (subs.length > 1 ? '<button type="button" class="chip allsub" data-s="ALL" aria-pressed="' + (at.sid === "ALL") + '">All subjects together</button>' : "") + "</div>" +
+        '<p class="muted">' + (can ? 'Type the mark and press Enter for the next student. For an absent student ' + (one ? "press Absent." : "type A.") + '<span class="allsub"> You can also paste a column copied from Excel.</span>' : "You can see the marks here, not change them.") + (info ? " Last saved by " + esc(nice(info.by)) + ", " + when(info.at.slice(0, 16)) + "." : "") + "</p>" +
+        '<div class="panel entry' + (one ? " one" : "") + '"><table><thead><tr><th scope="col">Student</th>' + cols.map(function (s) { return '<th scope="col">' + esc(one ? "Marks" : s.name) + "<small>out of " + s.max + "</small></th>"; }).join("") + (one && can ? '<th scope="col"><span class="muted" style="color:#d5e1ea;font-weight:400">Absent</span></th>' : "") + "</tr></thead><tbody>" + list.map(function (k, r) {
+          return "<tr><td><b>" + esc(nice(k.name)) + "</b><small>" + esc(k.adm ? "Adm. " + k.adm : k.roll) + "</small></td>" + cols.map(function (s, q) { return '<td><input class="mk" data-r="' + r + '" data-q="' + q + '" value="' + esc(markNow(s.id, k.id)) + '" inputmode="decimal" enterkeyhint="next" autocomplete="off" maxlength="6" aria-label="' + esc(nice(k.name) + ", " + s.name) + '"' + (can ? "" : " readonly") + "></td>"; }).join("") + (one && can ? '<td><button type="button" class="abs" data-ab="' + r + '" aria-label="' + esc(nice(k.name)) + ' was absent">Absent</button></td>' : "") + "</tr>";
+        }).join("") + "</tbody></table></div>" + (can ? '<div class="savebar"><span id="count" role="status"></span><button type="button" class="btn btn-gold" id="save">Save marks</button></div>' : "");
+      var box = function (r, q) { return $("view").querySelector('.mk[data-r="' + r + '"][data-q="' + q + '"]'); };
+      var set = function (i, v) { var s = cols[i.dataset.q], k = list[i.dataset.r]; (E.now[s.id] = E.now[s.id] || {})[k.id] = v; };
+      var paint = function () {
+        var have = 0, ab = 0, bad = 0; dirty = false;
+        $("view").querySelectorAll(".mk").forEach(function (i) {
+          var s = cols[i.dataset.q], v = readMark(i.value, s.max); i.classList.toggle("bad", v === null); i.classList.toggle("ab", v === "AB"); if (v === null) i.setAttribute("aria-invalid", "true"); else i.removeAttribute("aria-invalid");
+          if (v === null) bad++; else if (v) { have++; if (v === "AB") ab++; }
+          var b = one && $("view").querySelector('[data-ab="' + i.dataset.r + '"]'); if (b) b.setAttribute("aria-pressed", v === "AB");
+        });
+        Object.keys(E.now).forEach(function (sid) { Object.keys(E.now[sid]).forEach(function (id) { if (E.now[sid][id] !== savedMark(sid, id)) dirty = true; }); });
+        if (!can) return;
+        $("count").innerHTML = bad ? "<b>" + plural(bad, "mark") + "</b> in red: " + (one ? "must be 0 to " + cols[0].max : "more than the maximum") : "<b>" + have + "</b> of " + list.length * cols.length + " entered" + (ab ? ", <b>" + ab + "</b> absent" : "") + (dirty ? ". Not saved yet" : "");
+        $("save").disabled = bad > 0 || !dirty;
+      };
+      $("view").onclick = function (ev) {
+        var s = ev.target.closest("[data-s]"), a = ev.target.closest("[data-ab]");
+        if (ev.target.id === "back") return leave(function () { at.cls = null; E = null; showBoard(); });
+        if (s && s.dataset.s !== at.sid) { at.sid = s.dataset.s; showEntry(); return; }
+        if (a) { var i = box(a.dataset.ab, 0); i.value = readMark(i.value, 1e4) === "AB" ? "" : "AB"; set(i, i.value); paint(); }
+      };
+      $("view").oninput = function (ev) { var i = ev.target; if (!i.classList.contains("mk")) return; var v = readMark(i.value, cols[i.dataset.q].max); set(i, v === null ? i.value : v); paint(); };
+      $("view").onchange = function (ev) { var i = ev.target; if (i.classList.contains("mk")) { var v = readMark(i.value, cols[i.dataset.q].max); if (v !== null) i.value = v; } };
+      $("view").onkeydown = function (ev) {
+        var i = ev.target; if (!i.classList || !i.classList.contains("mk")) return;
+        var d = { Enter: [1, 0], ArrowDown: [1, 0], ArrowUp: [-1, 0] }[ev.key]; if (!d) return;
+        ev.preventDefault(); var n = box(Number(i.dataset.r) + d[0], i.dataset.q); if (n) { n.focus(); n.select(); }
+      };
+      $("view").onpaste = function (ev) {
+        var i = ev.target, t = (ev.clipboardData || window.clipboardData).getData("text"); if (!i.classList.contains("mk") || !can || !/[\t\n]/.test(t.trim())) return;
+        ev.preventDefault();
+        t.replace(/\r/g, "").replace(/\n$/, "").split("\n").forEach(function (line, r) { line.split("\t").forEach(function (v, q) { var n = box(Number(i.dataset.r) + r, Number(i.dataset.q) + q); if (!n) return; n.value = v.trim(); var m = readMark(v, cols[n.dataset.q].max); set(n, m === null ? v.trim() : m); }); });
+        paint(); toast("Pasted. Check that each mark is beside the right student.");
+      };
+      if (can) $("save").onclick = function () { saveMarks(this, paint); };
+      paint();
+    }
+    function saveMarks(b, paint) {
+      var c = at.cls, out = {}, exam = at.exam, wrong = "";
+      mineOf(c, exam).forEach(function (s) {
+        var n = E.now[s.id], m = {}; if (!n) return;
+        Object.keys(n).forEach(function (id) { if (n[id] === savedMark(s.id, id)) return; var v = readMark(n[id], s.max); if (v === null) wrong = s; m[id] = v; });
+        if (Object.keys(m).length) out[s.id] = { rev: (E.d.info[exam + "|" + s.id] || {}).rev || 0, marks: m };
+      });
+      if (wrong) { at.sid = wrong.id; showEntry(); return toast("Correct the marks in red first"); }
+      b.disabled = true; b.textContent = "Saving…"; $("view").querySelectorAll(".mk,.abs,.chip").forEach(function (i) { i.disabled = true; });
+      api({ action: "saveExamMarks", examId: exam, className: c.cls, section: c.sec, subjects: out }).then(function (d) {
+        Object.keys(out).forEach(function (sid) {
+          var k = exam + "|" + sid, m = E.d.marks[k] = E.d.marks[k] || {}; Object.keys(out[sid].marks).forEach(function (id) { if (out[sid].marks[id]) m[id] = out[sid].marks[id]; else delete m[id]; });
+          E.d.info[k] = d.info[sid]; D.done[[exam, c.cls, c.sec, sid].join("|")] = E.d.students.filter(function (s) { return m[s.id]; }).length;
+        });
+        E.now = {}; dirty = false; toast("Marks saved"); showEntry();
+      }).catch(function (e) { showEntry(); if (e.data && e.data.code === "CHANGED") askBox("The class has changed", e.message, "Open it again", function () { dirty = false; setTimeout(function () { openClass(c); }, 0); return Promise.resolve(); }); else toast(e.message); });
+    }
+
+    /* ---------- from marks to results ---------- */
+    // Absent counts as 0 in the total, as on the school's own cards. A missing mark means no total yet.
+    function result(c, d, eid, id) {
+      var cols = colsOf(c, eid), o = { got: 0, max: 0, rows: {}, miss: [], low: [], any: false };
+      cols.forEach(function (s) {
+        var v = (d.marks[eid + "|" + s.id] || {})[id], r = o.rows[s.id] = { v: v || "", max: s.max };
+        o.max += s.max; if (!v) { o.miss.push(s.name); return; }
+        o.any = true; var n = v === "AB" ? 0 : Number(v), scale = c.wing === "COLLEGE" ? "COLLEGE" : s.lang2 ? "LANG2" : "SCHOOL";
+        o.got += n; r.pct = round1(n * 100 / s.max); r.grade = v === "AB" ? "AB" : gradeOf(r.pct, scale); r.low = v === "AB" || r.pct < S.pass[scale]; if (r.low) o.low.push(s.name);
+      });
+      o.got = round1(o.got); o.full = o.any && !o.miss.length;
+      if (o.full) { o.pct = round1(o.got * 100 / o.max); o.grade = gradeOf(o.pct, c.wing); o.pass = !o.low.length; }
+      return o;
+    }
+    function ranks(c, d, eid) {
+      var all = d.students.map(function (k) { return { id: k.id, r: result(c, d, eid, k.id) }; }).filter(function (x) { return x.r.full; }), out = {};
+      all.forEach(function (x) { out[x.id] = 1 + all.filter(function (y) { return y.r.got > x.r.got; }).length; });
+      return out;
+    }
+    function entered(c, d, eid) { return colsOf(c, eid).some(function (s) { var m = d.marks[eid + "|" + s.id]; return m && Object.keys(m).length; }); }
+
+    /* ---------- report cards ---------- */
+    function cardClasses() { return D.classes.filter(function (c) { return c.all; }); }
+    function classPick(id, now) { return '<label>Class<select class="sel" id="' + id + '">' + options(cardClasses().map(function (c) { return [c.id, cname(c)]; }), now) + "</select></label>"; }
+    function withClass(id, go) {
+      var c = classById(id) && classById(id).all ? classById(id) : cardClasses()[0], my = tab, slow = setTimeout(function () { busy(true, "Opening " + cname(c)); }, 150);
+      classData(c).then(function (d) { clearTimeout(slow); busy(false); if (tab === my) go(c, d); }).catch(function (e) { clearTimeout(slow); fail(e); });
+    }
+    function showCards() { withClass(pick.cls, drawCards); }
+    function drawCards(c, d) {
+      var ready = examsOf(c).filter(function (e) { return entered(c, d, e.id); }), mains = ready.filter(function (e) { return e.kind === "MAIN"; });
+      if (pick.cls !== c.id) { pick.cls = c.id; pick.exams = null; pick.id = ""; }
+      if (!pick.exams) pick.exams = mains.slice(-1).concat(ready.filter(function (e) { return e.kind === "TEST"; })).map(function (e) { return e.id; });
+      pick.exams = pick.exams.filter(function (x) { return ready.some(function (e) { return e.id === x; }); });
+      if (!d.students.some(function (k) { return k.id === pick.id; })) pick.id = d.students[0].id;
+      var chosen = ready.filter(function (e) { return pick.exams.indexOf(e.id) !== -1; }), main = chosen.filter(function (e) { return e.kind === "MAIN"; }), last = main[main.length - 1];
+      var head = '<div class="panel tools rc-tools">' + classPick("cPick", c.id) + (ready.length ? '<span class="nav2"><button type="button" class="btn btn-white" id="prev" aria-label="Student before">‹</button><select class="sel" id="kPick" aria-label="Student">' + options(d.students.map(function (k) { return [k.id, nice(k.name)]; }), pick.id) + '</select><button type="button" class="btn btn-white" id="next" aria-label="Next student">›</button></span><span class="gap" style="flex:1"></span><button type="button" class="btn btn-blue" id="pOne">Print this card</button><button type="button" class="btn btn-gold" id="pAll">Print the class</button>' : "") + "</div>";
+      $("view").onclick = $("view").oninput = $("view").onkeydown = $("view").onpaste = null;
+      if (!ready.length) { $("view").innerHTML = head + emptyBox("No marks for " + cname(c) + " yet", "Enter the marks first. The report cards then appear here."); $("cPick").onchange = function () { pick.cls = ""; withClass(this.value, drawCards); }; return; }
+      var k = d.students.filter(function (x) { return x.id === pick.id; })[0], may = c.enter && last, i = d.students.indexOf(k);
+      $("view").innerHTML = head + '<div class="chips" role="group" aria-label="Exams on the card">' + ready.map(function (e) { return '<button type="button" class="chip" data-x="' + e.id + '" aria-pressed="' + (pick.exams.indexOf(e.id) !== -1) + '">' + esc(e.name) + "</button>"; }).join("") + '</div><p class="muted">Choose one exam, or more to print them side by side.</p>' +
+        (main.length || chosen.length ? '<div class="rc-wrap"><div class="panel rc-list">' + d.students.map(function (x) { var r = last && result(c, d, last.id, x.id); return '<button type="button" data-k="' + x.id + '" aria-pressed="' + (x.id === pick.id) + '"><b>' + esc(nice(x.name)) + "</b><span>" + (!r ? "" : r.full ? r.pct + "%" : r.any ? "Not complete" : "No marks") + "</span></button>"; }).join("") + "</div><div>" +
+          (may ? '<div class="panel say" style="margin-bottom:14px"><label for="rem"><b>Remark for ' + esc(nice(k.name)) + ", " + esc(last.name) + '</b></label><textarea class="ta" id="rem" maxlength="220" placeholder="Left empty, two lines are printed to write by hand">' + esc(d.remarks[last.id + "|" + k.id] || "") + '</textarea><div class="row">' + ["Excellent work. Keep it up.", "Good. Can do even better.", "Needs regular practice at home.", "Please meet the class teacher."].map(function (t) { return '<button type="button" class="chip" data-t="' + t + '">' + t + "</button>"; }).join("") + '<button type="button" class="btn btn-blue" id="remSave" disabled>Save remark</button></div></div>' : "") + card(c, d, chosen, k) + "</div></div>" : emptyBox("Choose an exam", "Press the name of an exam above."));
+      $("cPick").onchange = function () { var v = this.value; if (dirty) this.value = c.id; leave(function () { withClass(v, drawCards); }); };
+      var go = function (id) { leave(function () { pick.id = id; drawCards(c, d); }); };
+      $("kPick").onchange = function () { var v = this.value; if (dirty) this.value = k.id; go(v); }; $("prev").disabled = !i; $("next").disabled = i === d.students.length - 1; $("prev").onclick = function () { go(d.students[i - 1].id); }; $("next").onclick = function () { go(d.students[i + 1].id); };
+      $("pOne").disabled = $("pAll").disabled = !chosen.length;
+      $("pOne").onclick = function () { leave(function () { printCards(card(c, d, chosen, k), "Report card " + nice(k.name)); }); };
+      $("pAll").onclick = function () { leave(function () { printClass(c, d, chosen); }); };
+      $("view").onclick = function (ev) {
+        var x = ev.target.closest("[data-x]"), s = ev.target.closest("[data-k]"), t = ev.target.closest("[data-t]");
+        if (x) leave(function () { var n = pick.exams.indexOf(x.dataset.x); if (n === -1) pick.exams.push(x.dataset.x); else pick.exams.splice(n, 1); drawCards(c, d); });
+        else if (s) go(s.dataset.k); else if (t) { $("rem").value = t.dataset.t; $("rem").oninput(); }
+      };
+      if (may) {
+        $("rem").oninput = function () { dirty = this.value.trim() !== (d.remarks[last.id + "|" + k.id] || ""); $("remSave").disabled = !dirty; };
+        $("remSave").onclick = function () { var b = this; b.disabled = true; b.textContent = "Saving…"; api({ action: "saveExamRemark", examId: last.id, studentId: k.id, remark: $("rem").value }).then(function (r) { d.remarks[last.id + "|" + k.id] = r.remark; dirty = false; toast("Remark saved"); drawCards(c, d); }).catch(function (e) { b.disabled = false; b.textContent = "Save remark"; toast(e.message); }); };
+      }
+    }
+    // Measured off the screen at the width of the paper, between paper() filling the stage and the print window.
+    function printCards(html, name) {
+      paper(html, name);
+      var stage = $("printStage"); stage.style.cssText = "display:block;position:absolute;left:-9999px;top:0";
+      stage.querySelectorAll(".rc-b").forEach(function (b) { for (var z = 1; b.scrollHeight > b.clientHeight + 1 && z > .5;) { z -= .02; b.style.zoom = z; } });
+      stage.style.cssText = "";
+    }
+    function printClass(c, d, chosen) {
+      var has = d.students.filter(function (k) { return chosen.some(function (e) { return result(c, d, e.id, k.id).any; }); }), part = has.filter(function (k) { return chosen.some(function (e) { var r = result(c, d, e.id, k.id); return r.any && !r.full; }); });
+      var go = function () { printCards(has.map(function (k) { return card(c, d, chosen, k); }).join(""), "Report cards " + cname(c)); return Promise.resolve(); };
+      if (!part.length && has.length === d.students.length) return go();
+      askBox("Some marks are missing", (part.length ? plural(part.length, "student has", "students have") + " marks missing; their total is left empty. " : "") + (has.length < d.students.length ? plural(d.students.length - has.length, "student has", "students have") + " no marks and will not be printed. " : "") + "Print " + plural(has.length, "card") + " now?", "Print", go);
+    }
+
+    // One student's card: marks of the chosen exams, other tests, chart, attendance, remarks, signatures.
+    function card(c, d, chosen, k) {
+      var main = chosen.filter(function (e) { return e.kind === "MAIN"; }), tests = chosen.filter(function (e) { return e.kind === "TEST"; }), res = {}, wide = main.length > 3, last = main[main.length - 1];
+      chosen.forEach(function (e) { res[e.id] = result(c, d, e.id, k.id); });
+      var who = [["Name", nice(k.name)], ["Class", cname(c)], [k.roll ? "Roll number" : "Admission number", k.roll || k.adm], ["Father", nice(k.father)], ["Mother", nice(k.mother)], ["Date of birth", day(k.dob)]];
+      var subs = (S.subjects[c.key] || []).filter(function (s) { return main.some(function (e) { return res[e.id].rows[s.id]; }); }), same = main.length > 1 && subs.every(function (s) { var m = main.map(function (e) { return (res[e.id].rows[s.id] || {}).max; }); return m.every(function (x) { return x === m[0]; }); });
+      var cell = function (r, e) {
+        if (!r) return wide ? "<td></td>" : same ? "<td></td><td></td>" : "<td></td><td></td><td></td>";
+        var v = '<td class="m' + (r.low ? " lo" : "") + '">' + (r.v || "") + (wide && !same ? '<small class="muted" style="font-weight:400"> /' + r.max + "</small>" : "") + "</td>";
+        return (wide || same ? "" : "<td>" + r.max + "</td>") + v + (wide ? "" : "<td" + (r.low ? ' class="lo"' : "") + ">" + esc(r.grade || "") + "</td>");
+      };
+      var span = wide ? 1 : same ? 2 : 3, foot = function (name, fn) { return '<tr class="tot"><td' + (same ? ' colspan="2"' : "") + ">" + name + "</td>" + main.map(function (e) { var x = fn(res[e.id], e); return '<td colspan="' + span + '"' + (x[1] ? ' class="lo"' : "") + ">" + esc(x[0]) + "</td>"; }).join("") + "</tr>"; };
+      var table = !main.length ? "" : '<div class="rc-x"><table><thead><tr><th' + (wide ? "" : ' rowspan="2"') + ">Subject</th>" + (same ? "<th" + (wide ? "" : ' rowspan="2"') + ">Maximum</th>" : "") + main.map(function (e) { return '<th colspan="' + span + '">' + esc(e.name) + "</th>"; }).join("") + "</tr>" + (wide ? "" : '<tr class="sub2">' + main.map(function () { return (same ? "" : "<th>Maximum</th>") + "<th>Marks</th><th>Grade</th>"; }).join("") + "</tr>") + "</thead><tbody>" +
+        subs.map(function (s) { var any = main.filter(function (e) { return res[e.id].rows[s.id]; })[0]; return "<tr><td>" + esc(s.name) + "</td>" + (same ? "<td>" + res[any.id].rows[s.id].max + "</td>" : "") + main.map(function (e) { return cell(res[e.id].rows[s.id], e); }).join("") + "</tr>"; }).join("") +
+        (main.length === 1 ? (function (r) {
+          return '<tr class="tot"><td>Total</td><td>' + r.max + "</td><td>" + (r.full ? r.got : "") + "</td><td>" + (r.full ? esc(r.grade) : "") + '</td></tr><tr class="tot"><td>Percentage</td><td>' + (r.full ? r.pct + "%" : "") + '</td><td colspan="2"' + (r.low.length && r.full ? ' class="lo"' : "") + ">" + (!r.full ? "Marks not complete" : r.pass ? "Pass" : "To improve: " + esc(r.low.join(", "))) + "</td></tr>";
+        })(res[last.id]) : foot("Total", function (r) { return [r.full ? r.got + " / " + r.max : r.any ? "Not complete" : ""]; }) + foot("Percentage", function (r) { return [r.full ? r.pct + "%" : ""]; }) + (S.grades[c.wing].length ? foot("Overall grade", function (r) { return [r.full ? r.grade : ""]; }) : "") +
+        foot("Result", function (r) { return [!r.full ? "" : r.pass ? "Pass" : "To improve: " + r.low.join(", "), r.full && !r.pass]; })) + (S.rank ? foot("Rank in the class", function (r, e) { return [r.full ? ranks(c, d, e.id)[k.id] + " of " + d.students.length : ""]; }) : "") + "</tbody></table></div>";
+      var other = tests.length ? "<div><h3>Other tests</h3><table><thead><tr><th>Test</th><th>Maximum</th><th>Marks</th></tr></thead><tbody>" + tests.map(function (e) { var r = res[e.id].rows.s0; return "<tr><td>" + esc(e.name) + "</td><td>" + r.max + '</td><td class="m">' + r.v + "</td></tr>"; }).join("") + "</tbody></table></div>" : "";
+      var charts = main.length && main.length < 3 ? main.map(function (e) { return '<div class="rc-c"><h3>' + esc(e.name) + "</h3>" + bars(subs, res[e.id], main.length + (other ? 1 : 0) < 2, other && main.length === 2) + "</div>"; }) : main.length ? ['<div class="rc-c"><h3>Percentage in each exam</h3>' + bars(main.map(function (e) { return { id: e.id, name: e.name }; }), { rows: main.reduce(function (o, e) { o[e.id] = { v: res[e.id].full ? res[e.id].pct + "%" : "", pct: res[e.id].pct }; return o; }, {}) }, !other) + "</div>"] : [];
+      var side = charts.concat(other && charts.length < 2 ? [other] : []), text = last && (d.remarks || {})[last.id + "|" + k.id], line = S.line[c.wing];
+      return '<article class="rc' + (main.length > 1 || subs.length > 7 ? " many" : "") + '"><header class="rc-h"><img src="logo_full.webp" alt=""><div><h1>' + esc(GlobeGloss.school(c.wing === "COLLEGE" ? "GLOBE JUNIOR COLLEGE" : "GLOBE SCHOOL")) + "</h1>" + (line ? "<strong>" + esc(line) + "</strong>" : "") + "<small>Recognised by the Govt. of A.P.<br>" + esc(GlobeGloss.address) + '</small></div></header><div class="rc-t">Progress report' + (main.length === 1 ? ": " + esc(main[0].name) : "") + "<span>Academic year " + D.year + '</span></div><div class="rc-b"><dl class="rc-w">' + who.filter(function (w) { return w[1]; }).map(function (w) { return "<div><dt>" + w[0] + "</dt><dd>" + esc(w[1]) + "</dd></div>"; }).join("") + "</dl>" + table +
+        (side.length ? '<div class="rc-2" style="--c:' + side.length + '">' + side.join("") + "</div>" : "") + (other && charts.length > 1 ? other : "") + months(d, k, (last || chosen[0]).upto) +
+        '<div class="rc-r"><h3>Remarks</h3>' + (text ? "<p>" + esc(text) + "</p>" : "<hr><hr>") + "</div>" + (S.grades[c.wing].length ? '<p class="rc-g">Grades: ' + scaleText(c.wing) + (subs.some(function (s) { return s.lang2; }) ? ". " + esc(subs.filter(function (s) { return s.lang2; }).map(function (s) { return s.name; }).join(", ")) + ": " + scaleText("LANG2") : "") + ". AB: absent.</p>" : "") +
+        '<div class="rc-s"><span>Class teacher</span><span>Principal</span><span>Parent</span></div></div></article>';
+    }
+    function scaleText(w) { return S.grades[w].map(function (g, i, a) { return esc(g[0]) + (g[1] ? " " + g[1] + "% and above" : i ? " below " + a[i - 1][1] + "%" : ""); }).map(function (t, i) { return i ? t.replace("% and above", "%") : t; }).join(", "); }
+    // Bars are percentages, so a subject of 50 marks compares fairly with one of 100. The number on top is the mark itself.
+    function bars(subs, r, big, low) {
+      var W = big ? 720 : 350, H = low ? 132 : 190, B = H - 34, T = 20, n = subs.length, step = (W - 30) / n, w = Math.min(big ? 46 : 30, step * .62), y = function (p) { return B - (B - T) * p / 100; };
+      return '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Marks as bars" font-family="Outfit,sans-serif">' + [0, 50, 100].map(function (p) { return '<line x1="28" x2="' + W + '" y1="' + y(p) + '" y2="' + y(p) + '" stroke="#d5dde4"/><text x="23" y="' + (y(p) + 4) + '" font-size="10.5" text-anchor="end" fill="#526270">' + p + (p === 100 ? "%" : "") + "</text>"; }).join("") +
+        subs.map(function (s, i) {
+          var x = r.rows[s.id], cx = 30 + step * (i + .5), p = x && x.pct || 0, name = !big && s.name.length > Math.floor(step / 6) ? s.name.slice(0, Math.max(3, Math.floor(step / 6.6))) : s.name; if (!x) return "";
+          return (p ? '<rect x="' + (cx - w / 2) + '" y="' + y(p) + '" width="' + w + '" height="' + (B - y(p)) + '" rx="3" fill="' + (x.low ? "#b3372f" : "#1f5f8b") + '"/><rect x="' + (cx - w / 2) + '" y="' + y(p) + '" width="' + w + '" height="4" rx="2" fill="#e3b45c"/>' : "") + '<text x="' + cx + '" y="' + (y(p) - 5) + '" font-size="12.5" font-weight="700" text-anchor="middle" fill="#12304a">' + esc(x.v) + '</text><text x="' + cx + '" y="' + (B + 17) + '" font-size="' + (big ? 12.5 : 10.5) + '" text-anchor="middle" fill="#142636">' + esc(name) + "</text>";
+        }).join("") + "</svg>";
+    }
+    // June up to the month of the exam. A month without attendance in the portal stays empty, to be filled by hand.
+    function months(d, k, upto) {
+      var end = upto || D.today.slice(0, 7), y = Number(D.year.slice(0, 4)), list = [], all = d.days && d.days[k.id] || {};
+      for (var m = 6; m <= 17; m++) { var v = (m > 12 ? y + 1 : y) + "-" + two(m > 12 ? m - 12 : m); if (v <= end) list.push(v); }
+      if (!list.length) return "";
+      var row = function (name, i) { return "<tr><td>" + name + "</td>" + list.map(function (x) { return "<td>" + (all[x] ? all[x][i] : "&nbsp;") + "</td>"; }).join("") + "</tr>"; };
+      return '<div><h3>Attendance</h3><div class="rc-x"><table><thead><tr><th>Month</th>' + list.map(function (x) { return "<th>" + MONTHS[x.slice(5) - 1] + "</th>"; }).join("") + "</tr></thead><tbody>" + row("Working days", 0) + row("Days present", 1) + "</tbody></table></div></div>";
+    }
+
+    /* ---------- the class marks sheet ---------- */
+    function showSheet() { withClass(sheetAt.cls || pick.cls, drawSheet); }
+    function drawSheet(c, d) {
+      sheetAt.cls = c.id; $("view").onclick = $("view").oninput = $("view").onkeydown = $("view").onpaste = null;
+      var ex = examsOf(c), on = ex.filter(function (e) { return entered(c, d, e.id); }); if (!ex.some(function (e) { return e.id === sheetAt.exam; })) sheetAt.exam = ((on[on.length - 1] || ex[0]) || {}).id;
+      if (!ex.length) { $("view").innerHTML = '<div class="panel tools">' + classPick("cPick", c.id) + "</div>" + emptyBox("No exam for this class", "Fill the maximum marks of this class in Exam settings."); $("cPick").onchange = function () { withClass(this.value, drawSheet); }; return; }
+      var e = examById(sheetAt.exam), cols = colsOf(c, e.id), rk = ranks(c, d, e.id), all = d.students.map(function (k) { return { k: k, r: result(c, d, e.id, k.id) }; }), full = all.filter(function (x) { return x.r.full; }), top = full.slice().sort(function (a, b) { return b.r.got - a.r.got; })[0];
+      var test = e.kind === "TEST"; // a one-mark test has no grade or pass mark, here or on the card
+      var model = { title: e.name + " marks", sub: cname(c) + ", " + D.year, wing: c.wing === "COLLEGE" ? "GLOBE JUNIOR COLLEGE" : "GLOBE SCHOOL", land: cols.length > 5, facts: [["Students", all.length], ["Complete", full.length]].concat(full.length ? (test ? [] : [["Passed", full.filter(function (x) { return x.r.pass; }).length]]).concat([["Highest", top.r.got + " / " + top.r.max], ["Class average", round1(full.reduce(function (n, x) { return n + x.r.pct; }, 0) / full.length) + "%"]]) : []),
+        groups: [{ heads: ["Student", { t: "Adm. no.", c: "c-mid" }].concat(cols.map(function (s) { return { t: s.name + " (" + s.max + ")", c: "c-mid" }; }), (test ? ["%"] : ["Total", "%", "Grade"]).concat(S.rank ? ["Rank"] : []).map(function (t) { return { t: t, c: "c-mid" }; }), test ? [] : ["Result"]),
+          rows: all.map(function (x) { return [nice(x.k.name), x.k.adm].concat(cols.map(function (s) { var r = x.r.rows[s.id]; return { t: r.v && r.v !== "AB" ? Number(r.v) : r.v, c: r.low && !test ? "c-bad" : "" }; }), test ? [x.r.full ? x.r.pct : ""] : x.r.full ? [x.r.got, x.r.pct, x.r.grade] : ["", "", ""], S.rank ? [rk[x.k.id] || ""] : [], test ? [] : [x.r.full ? (x.r.pass ? { t: "Pass", c: "c-ok" } : { t: "To improve", c: "c-bad" }) : { t: x.r.any ? "Not complete" : "No marks", c: "c-soon" }]); }) }], sign: ["Class teacher", "Principal"] };
+      $("view").innerHTML = '<div class="panel tools">' + classPick("cPick", c.id) + '<label>Exam<select class="sel" id="ePick">' + options(ex.map(function (x) { return [x.id, x.name]; }), e.id) + '</select></label><span class="gap" style="flex:1"></span><button type="button" class="btn btn-blue" id="sPrint">Print</button><button type="button" class="btn btn-gold" id="sExcel">Excel</button></div>' + reportView(model);
+      $("cPick").onchange = function () { withClass(this.value, drawSheet); }; $("ePick").onchange = function () { sheetAt.exam = this.value; drawSheet(c, d); };
+      $("sPrint").onclick = function () { reportPrint(model); }; $("sExcel").onclick = function () { reportExcel(model); };
+    }
+
+    /* ---------- exam settings (Admin) ---------- */
+    var W = null, setKey = "";
+    function keysOf(wing) { return Object.keys(S.subjects).filter(function (k) { return (/\|/.test(k) ? "COLLEGE" : "SCHOOL") === wing; }); }
+    function keyName(k) { return k.indexOf("|") === -1 ? "Class " + cls(k) : cls(k.replace("|", " ")); }
+    function nextId(list, p) { return p + (1 + list.reduce(function (m, x) { return Math.max(m, Number(x.id.slice(1))); }, 0)); }
+    function showSetup(keep) {
+      $("view").onkeydown = $("view").onpaste = null;
+      if (!keep || !W) { W = JSON.parse(JSON.stringify(S)); dirty = false; }
+      var keys = Object.keys(W.subjects); if (keys.indexOf(setKey) === -1) setKey = "X";
+      var wing = /\|/.test(setKey) ? "COLLEGE" : "SCHOOL", ex = W.exams.filter(function (e) { return e.wing === wing; }), subs = W.subjects[setKey], max = W.max[setKey];
+      var y = Number(D.year.slice(0, 4)), upto = [["", "Up to now"]]; for (var m = 6; m <= 16; m++) { var v = (m > 12 ? y + 1 : y) + "-" + two(m > 12 ? m - 12 : m); upto.push([v, "Up to " + monthName(v)]); }
+      var num = function (eid, sid) { return '<td><input class="inp" inputmode="numeric" data-m="' + eid + "|" + sid + '" value="' + esc((max[eid] || {})[sid] || "") + '" aria-label="Maximum marks"></td>'; };
+      $("view").innerHTML = (S.saved ? "" : '<div class="note"><b>Check these before anyone enters marks.</b> The subjects and marks of VI to X and the SA and Pre-Final exams come from the school’s own report cards. The grades are those published for the AP board. The rest is a suggestion. Correct what is different, then save.</div>') +
+        (D.unmatched && D.unmatched.length ? '<div class="note"><b>These names in Subject mapping match no subject here,</b> so their teachers cannot enter marks: ' + esc(D.unmatched.join("; ")) + ". Correct the name here or in Subject mapping.</div>" : "") +
+        '<section class="panel set"><h2>Exams</h2><p>Tick “Teachers can enter” when an exam is over, and untick it when the marks are final.</p><div>' + W.exams.map(function (e, i) {
+          return '<div class="ex" data-i="' + i + '"><input class="inp" data-e="name" value="' + esc(e.name) + '" maxlength="30" aria-label="Exam name"><select class="sel" data-e="kind" aria-label="Kind">' + options([["MAIN", "Marks for each subject"], ["TEST", "One mark for the test"]], e.kind) + '</select><select class="sel" data-e="wing" aria-label="School or college">' + options([["SCHOOL", "School"], ["COLLEGE", "Inter"]], e.wing) + '</select><select class="sel" data-e="upto" aria-label="Attendance on the card">' + options(upto.map(function (o) { return [o[0], "Attendance " + o[1].toLowerCase().replace(/\b[a-z]{3}(?= \d)/, function (t) { return t.charAt(0).toUpperCase() + t.slice(1); })]; }), e.upto) + '</select><label><input type="checkbox" data-e="open"' + (e.open ? " checked" : "") + '> Teachers can enter</label><button type="button" class="x2" data-del="' + i + '" aria-label="Remove ' + esc(e.name) + '">✖</button></div>';
+        }).join("") + '</div><div><button type="button" class="btn btn-white" id="addExam">Add an exam</button></div></section>' +
+        '<section class="panel set"><h2>Subjects and maximum marks</h2><p>Leave a box empty when the class does not write that exam or subject.</p><div class="tools" style="padding:0"><label>Class<select class="sel" id="setKey">' + options(keys.map(function (k) { return [k, keyName(k)]; }), setKey) + '</select></label><button type="button" class="btn btn-white" id="copy">Copy this class to others</button></div><div class="grid2"><table><thead><tr><th>Subject</th><th></th>' + ex.map(function (e) { return "<th>" + esc(e.name) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+        '<tr class="fill"><td class="muted">Same marks for all subjects</td><td></td>' + ex.map(function (e) { return e.kind === "TEST" ? num(e.id, "s0") : '<td><input class="inp" inputmode="numeric" data-fill="' + e.id + '" placeholder="All" aria-label="' + esc(e.name) + ', all subjects"></td>'; }).join("") + "<td></td></tr>" +
+        subs.map(function (s, i) { return '<tr><td><input class="inp" data-sn="' + i + '" value="' + esc(s.name) + '" maxlength="30" aria-label="Subject name"></td><td>' + (wing === "SCHOOL" ? '<label class="l2"><input type="checkbox" data-l2="' + i + '"' + (s.lang2 ? " checked" : "") + "> Second language</label>" : "") + "</td>" + ex.map(function (e) { return e.kind === "TEST" ? "<td></td>" : num(e.id, s.id); }).join("") + '<td><button type="button" class="x2" data-sd="' + i + '" aria-label="Remove ' + esc(s.name) + '">✖</button></td></tr>'; }).join("") + '</tbody></table></div><div><button type="button" class="btn btn-white" id="addSub">Add a subject</button></div></section>' +
+        '<section class="panel set"><h2>Grades and pass mark</h2><p>A grade starts at the percentage beside it.</p>' + [["SCHOOL", "School"], ["LANG2", "Second language (Hindi)"], ["COLLEGE", "Inter"]].map(function (w) {
+          return '<div class="bt" data-w="' + w[0] + '"><label class="f"><span>' + w[1] + ', pass %</span><input class="inp" inputmode="decimal" data-p value="' + esc(W.pass[w[0]]) + '"></label><div class="bands">' + W.grades[w[0]].map(function (g, i) { return '<span class="band"><input class="inp" data-g="' + i + '" data-j="0" value="' + esc(g[0]) + '" maxlength="6" aria-label="Grade"><input class="inp" data-g="' + i + '" data-j="1" inputmode="decimal" value="' + esc(g[1]) + '" aria-label="From percentage"></span>'; }).join("") + '<button type="button" class="btn btn-white btn-sm" data-ga>Add</button><button type="button" class="btn btn-white btn-sm" data-gd>Remove last</button></div></div>';
+        }).join("") + '</section><section class="panel set"><h2>On the report card</h2><label class="f tick"><input type="checkbox" id="rank"' + (W.rank ? " checked" : "") + '><span>Show the rank in the class</span></label><div class="grid"><label class="f"><span>Line under The Globe School</span><input class="inp" data-line="SCHOOL" maxlength="60" value="' + esc(W.line.SCHOOL) + '"></label><label class="f"><span>Line under The Globe Junior College</span><input class="inp" data-line="COLLEGE" maxlength="60" value="' + esc(W.line.COLLEGE) + '"></label></div></section>' +
+        '<div class="savebar"><span id="count" role="status">' + (dirty ? "Not saved yet" : S.saved ? "Everything is saved" : "Check, then save") + '</span><button type="button" class="btn btn-gold" id="saveSet"' + (S.saved && !dirty ? " disabled" : "") + ">Save settings</button></div>";
+      var touch = function () { dirty = true; $("count").textContent = "Not saved yet"; $("saveSet").disabled = false; }, again = function () { touch(); showSetup(true); };
+      $("setKey").onchange = function (ev) { ev.stopPropagation(); setKey = this.value; showSetup(true); };
+      $("view").oninput = function (ev) {
+        var i = ev.target, q = i.dataset, row = i.closest(".ex"), w = i.closest(".bt");
+        if (i.id === "setKey") return;
+        if (row) { var e = W.exams[row.dataset.i]; e[q.e] = i.type === "checkbox" ? i.checked : i.value; if (q.e === "kind" || q.e === "wing") { Object.keys(W.max).forEach(function (k) { delete W.max[k][e.id]; }); return again(); } }
+        else if (q.m) { var p = q.m.split("|"), o = max[p[0]] = max[p[0]] || {}; if (i.value.trim()) o[p[1]] = i.value.trim(); else delete o[p[1]]; }
+        else if (q.fill) { subs.forEach(function (s) { var o = max[q.fill] = max[q.fill] || {}, b = $("view").querySelector('[data-m="' + q.fill + "|" + s.id + '"]'); b.value = i.value; if (i.value.trim()) o[s.id] = i.value.trim(); else delete o[s.id]; }); }
+        else if (q.sn) subs[q.sn].name = i.value; else if (q.l2) subs[q.l2].lang2 = i.checked;
+        else if (w && q.g) W.grades[w.dataset.w][q.g][q.j] = i.value; else if (w) W.pass[w.dataset.w] = i.value;
+        else if (i.id === "rank") W.rank = i.checked; else if (q.line) W.line[q.line] = i.value; else return;
+        touch();
+      };
+      $("view").onclick = function (ev) {
+        var b = ev.target.closest("button"); if (!b) return; var q = b.dataset, w = b.closest(".bt");
+        if (q.del) { var gone = W.exams.splice(q.del, 1)[0]; Object.keys(W.max).forEach(function (k) { delete W.max[k][gone.id]; }); again(); }
+        else if (q.sd) { var s = subs.splice(q.sd, 1)[0]; Object.keys(max).forEach(function (e) { delete max[e][s.id]; }); again(); }
+        else if (b.id === "addExam") { W.exams.push({ id: nextId(W.exams.concat(S.exams), "e"), name: "", kind: "MAIN", wing: "SCHOOL", open: false, upto: "" }); again(); var n = $("view").querySelectorAll('[data-e="name"]'); n[n.length - 1].focus(); }
+        else if (b.id === "addSub") { subs.push({ id: nextId(subs.concat(S.subjects[setKey] || []), "s"), name: "", lang2: false }); again(); var t = $("view").querySelectorAll("[data-sn]"); t[t.length - 1].focus(); }
+        else if (w && "ga" in q) { var g = W.grades[w.dataset.w]; g.splice(Math.max(0, g.length - 1), 0, ["", ""]); again(); }
+        else if (w && "gd" in q) { W.grades[w.dataset.w].pop(); again(); }
+        else if (b.id === "copy") copyBox(wing);
+        else if (b.id === "saveSet") { b.disabled = true; b.textContent = "Saving…"; api({ action: "saveExamSettings", settings: W, rev: S.rev || 0 }).then(function () { dirty = false; W = null; return load(); }).then(function () { toast("Settings saved"); }).catch(function (e) { b.disabled = false; b.textContent = "Save settings"; $("count").textContent = e.message; toast(e.message); }); }
+      };
+    }
+    function copyBox(wing) {
+      var others = keysOf(wing).filter(function (k) { return k !== setKey; });
+      openBox("Copy " + keyName(setKey) + " to", "Subjects and maximum marks of the ticked classes are replaced", '<div class="grid">' + others.map(function (k) { return '<label class="f tick"><input type="checkbox" value="' + esc(k) + '"><span>' + esc(keyName(k)) + "</span></label>"; }).join("") + "</div>", '<span class="gap"></span><button type="button" class="btn btn-white" onclick="closeBox()">Close</button><button type="button" class="btn btn-gold" id="doCopy">Copy</button>');
+      $("doCopy").onclick = function () { var n = $("box").querySelectorAll("input:checked"); n.forEach(function (i) { W.subjects[i.value] = JSON.parse(JSON.stringify(W.subjects[setKey])); W.max[i.value] = JSON.parse(JSON.stringify(W.max[setKey])); }); closeBox(); if (n.length) { dirty = true; showSetup(true); toast("Copied. Save to keep it."); } };
+    }
+
+    load();
+  </script>
+</body>
+</html>
