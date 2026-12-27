@@ -320,7 +320,7 @@
             <summary class="btn btn-white">Fill days</summary>
             <div>
               <button class="btn btn-white" id="autoSunBtn" onclick="applyAutoHolidaysForMonth()">Sundays and 2nd Saturdays</button>
-              <button class="btn btn-white" id="sheetHolBtn" onclick="applySheetHolidaysToMonth()">Holidays from the sheet</button>
+              <button class="btn btn-white" id="sheetHolBtn" onclick="applySheetHolidaysToMonth()">Holidays from the list</button>
               <button class="btn btn-white" id="bulkPrevBtn" onclick="bulkFillPastMonth()">Whole previous month</button>
             </div>
           </details>
@@ -590,9 +590,8 @@
         .then(function (r) { return r.json(); })
         .then(function (res) {
           if (res && res.ok) return res.holidays || [];
-          return [];
-        })
-        .catch(function () { return []; });
+          throw new Error("The holidays did not load. Open the page again.");   // without them, holidays would look like Absent
+        });
     }
 
     function autoHolidayCode(dateStr) {
@@ -767,7 +766,7 @@
       calMap = {}; staffList.forEach(function (s) { calMap[up(s.EmpID)] = {}; });
       allAttendance.forEach(function (r) {
         var id = up(r.EmpID), dt = String(r.Date || "").trim().slice(0, 10);
-        if (id && dt) { if (!calMap[id]) calMap[id] = {}; calMap[id][dt] = normCode(r.Status); }
+        if (id && dt) { if (!calMap[id]) calMap[id] = {}; var c = normCode(r.Status); if (c !== "-") calMap[id][dt] = c; }   // an empty mark never hides a holiday
       });
       markNoPunchDays();
     }
@@ -809,12 +808,13 @@
         count++;
         staffList.forEach(function (s) {
           var id = up(s.EmpID); if (!calMap[id]) calMap[id] = {};
+          if (["-", "A", "H", "PH", "SS"].indexOf(calMap[id][ds] || "-") === -1) return;   // came to work, or on leave
           undoStack.push({ empId: id, ds: ds, prev: calMap[id][ds] });
           calMap[id][ds] = code;
         });
       }
       renderAllViews();
-      showToast(count ? ("Applied Holiday_Master on " + count + " date(s) in " + ym) : ("ℹNo Holiday_Master dates in " + ym));
+      showToast(count ? ("Filled " + count + " holiday(s) in " + ym + ". Press Save month.") : ("No holidays in the list for " + ym));
     }
 
     function bulkFillPastMonth() {
@@ -859,7 +859,7 @@
     function applyDateAttendanceToDaily() {
       var dt = document.getElementById("attDate").value, def = autoHolidayCode(dt) || "-";
       staffList.forEach(function (s) { dailyStatus[s.EmpID] = { status: def, remarks: "" }; });
-      allAttendance.forEach(function (r) { if (String(r.Date || "").trim().slice(0, 10) === dt && up(r.EmpID)) dailyStatus[up(r.EmpID)] = { status: normCode(r.Status || def), remarks: r.Remarks || "" }; });
+      allAttendance.forEach(function (r) { if (String(r.Date || "").trim().slice(0, 10) === dt && up(r.EmpID)) { var c = normCode(r.Status || def); dailyStatus[up(r.EmpID)] = { status: c === "-" ? def : c, remarks: r.Remarks || "" }; } });
     }
     function onEmployeeSelectChange() { if (isSelfOnly) return; selectedEmpId = document.getElementById("selEmpSummary").value; renderAllViews(); }
     function getVisibleStaff(wingId) { var onlySel = document.getElementById("onlySelectedChk").checked, fw = wingId ? up(document.getElementById(wingId).value) : "ALL"; return staffList.filter(function (s) { return !(onlySel && selectedEmpId && up(s.EmpID) !== up(selectedEmpId)) && !(fw && fw !== "ALL" && up(s.Wing) !== fw); }); }

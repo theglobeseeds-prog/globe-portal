@@ -332,12 +332,12 @@
       if (!classes.length) return message("dayBody", D.mine ? "Your classes are not set yet" : "No students yet", D.mine ? "Ask the office to add your classes in Subject mapping. Your students will show here." : "First bring the students list into the portal from the Students page.");
       var t = dayTotals(), h = D.holiday, colour = { P: "#6fc49d", L: "#f0b455", V: "#7fb0d2", A: "#ee7b70" };
       $("dayBody").innerHTML = '<div style="display:flex;flex-direction:column;gap:16px">' +
-        (h ? '<div class="note">' + esc(dayLong(D.date)) + " is a holiday (" + esc(h.name) + ")." + (D.canMark ? " You can still mark a class if it had school." : "") + "</div>" : "") +
+        (h ? '<div class="note">' + esc(dayLong(D.date)) + " is a holiday (" + esc(h.name) + ")." + (D.canMark ? " You can still mark a class if it had school." : "") + (D.rows.some(function (r) { return r.off; }) ? " Classes marked before the holiday was given are not counted." : "") + "</div>" : "") +
         '<div class="hero-at"><div class="big"><b>' + (t.all ? pct(t.here, t.all) : "–") + "</b><span>" + (t.all ? t.here + " of " + t.all + " students came" : "No class is marked yet") + "<br>" + t.done + " of " + classes.length + (classes.length === 1 ? " class" : " classes") + " marked</span></div><div>" +
         mix(t, true) + '<div class="key">' + "PLVA".split("").map(function (k) { return '<span style="--c:' + colour[k] + '"><b>' + t[k] + "</b>" + WORD[k].toLowerCase() + "</span>"; }).join("") + "</div></div></div>" +
         '<div class="tiles">' + classes.map(function (c) {
           var r = rowOf(c), x = r && tally(r.marks);
-          return '<button type="button" class="tile' + (r ? "" : " todo") + '" data-k="' + esc(c.key) + '"><b>' + esc(place(c)) + "</b><small>" + (r ? x.here + " of " + x.all + " came" : "Not marked, " + c.list.length + " students") + "</small>" + (r ? mix(x) : "") + "</button>";
+          return '<button type="button" class="tile' + (r ? "" : " todo") + '" data-k="' + esc(c.key) + '"><b>' + esc(place(c)) + "</b><small>" + (r ? x.here + " of " + x.all + " came" + (r.off ? ", not counted" : "") : "Not marked, " + c.list.length + " students") + "</small>" + (r ? mix(x) : "") + "</button>";
         }).join("") + "</div>" + tellHtml(classes) + "</div>";
     }
     function absentees(list) {
@@ -375,7 +375,7 @@
     /* ---------- one class: marking ---------- */
     function openClass(key) {
       var c = classes.find(function (x) { return x.key === key; }), r = rowOf(c), marks = {}, changed = false;
-      c.list.forEach(function (s) { marks[s.id] = (r && r.marks[s.id]) || "P"; if (r && !r.marks[s.id]) changed = true; });
+      c.list.forEach(function (s) { marks[s.id] = (r && r.marks[s.id]) || "P"; if (r && (r.off || !r.marks[s.id])) changed = true; });
       open = { c: c, marks: marks, seen: r ? r.at : "", dirty: !r ? false : changed, saved: !!r };
       $("overview").hidden = true; $("classView").hidden = false; drawClass(); buttons(); window.scrollTo(0, 0);
     }

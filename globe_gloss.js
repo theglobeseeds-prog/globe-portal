@@ -290,16 +290,16 @@
   // m: time table model made by globe_timetable.html
   function timetable(m) {
     return ready().then(function (logo) {
-      var dw = 122, rh = 82, hh = m.groups ? 92 : 58, narrow = 58, wide = Math.max(128, Math.min(190, 1500 / m.cols.filter(function (c) { return !c.merged; }).length)), W = 48 + dw + 16;
+      var dw = 122, rh = 82, hh = m.groups ? 92 : 58, narrow = 58, wide = Math.max(182, Math.min(190, 1500 / m.cols.filter(function (c) { return !c.merged; }).length)), W = 48 + dw + 16;
       m.cols.forEach(function (c) { c.w = c.merged ? narrow : wide; W += c.w; }); W = Math.round(W);
       var p = new Paper(Math.max(1080, W), 164 + hh + 12 + m.days.length * rh + 86), left = (p.w - W) / 2; p.head(logo, m.title, "Time table, session 2026-27", m.wing);
       var x0 = 24 + left, y0 = 164, bw = W - 48; p.card(x0, y0, bw, hh + 12 + m.days.length * rh + 8, 18); p.gloss(x0, y0, bw, hh, 14, C.navy, true);
-      p.text("Day", x0 + 20, y0 + hh / 2 + 6, 16, { w: 600, fill: "#fff" });
+      p.text(m.head || "Day", x0 + 20, y0 + hh / 2 + 6, 16, { w: 600, fill: "#fff" });
       var x = x0 + dw + 8, gx = {};
       m.cols.forEach(function (c) {
         if (c.group) { gx[c.group] = gx[c.group] || [x, x]; gx[c.group][1] = x + c.w; }
         if (c.merged) { p.gloss(x + 4, y0 + hh + 10, c.w - 8, m.days.length * rh - 6, 12, c.merged.kind === "break" ? C.gold : "#6b8299", true);
-          p.c.save(); p.c.translate(x + c.w / 2 + 6, y0 + hh + 8 + m.days.length * rh / 2); p.c.rotate(-Math.PI / 2); p.text(c.merged.text, 0, 0, 18, { w: 600, fill: c.merged.kind === "break" ? C.navy : "#fff", align: "center" }); p.c.restore();
+          p.c.save(); p.c.translate(x + c.w / 2 + 6, y0 + hh + 8 + m.days.length * rh / 2); p.c.rotate(-Math.PI / 2); p.text(c.merged.text, 0, 0, m.days.length > 1 ? 18 : 14, { w: 600, fill: c.merged.kind === "break" ? C.navy : "#fff", align: "center" }); p.c.restore();
           var t = c.label.split("-"); p.text(t[0], x + c.w / 2, y0 + hh / 2 - 3, 13, { fill: "#d5e1ea", align: "center" }); p.text(t[1] || "", x + c.w / 2, y0 + hh / 2 + 14, 13, { fill: "#d5e1ea", align: "center" });
         } else { var cy = m.groups ? y0 + 62 : y0 + 26; if (c.no) p.text("Period " + c.no, x + c.w / 2, cy, 15, { w: 600, fill: "#ffe0a0", align: "center" }); p.text(c.label.replace("-", " - "), x + c.w / 2, cy + (c.no ? 20 : 8), 14, { fill: "#fff", align: "center" }); }
         x += c.w;

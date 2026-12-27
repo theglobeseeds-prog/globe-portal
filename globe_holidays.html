@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="globe_secure.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Holidays | Globe</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="globe_campus.css">
+  <style>
+    /* festival purple, Sunday grey and second Saturday blue are the colours of the month register */
+    :root { --ph: #6b4f9a; --ph-soft: #ece6f6; --sun: #e6eaee; --sat: #d9e7f1; }
+    .front { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px 40px; align-items: center; }
+    .front h2 { font-size: 30px; font-weight: 600; line-height: 1.2; }
+    .front p { margin-top: 6px; font-size: 16px; color: #d5e1ea; }
+    .front .next { text-align: right; }
+    .front .next b { display: block; font-size: 21px; font-weight: 600; color: #ffe0a0; }
+    .front .next span { color: #d5e1ea; }
+    .front .btn { margin-top: 16px; }
+
+    .two { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 18px; align-items: start; }
+    .list { display: grid; gap: 10px; }
+    .list h3 { margin-top: 8px; font-size: 16px; font-weight: 600; color: #1f5f8b; }
+    .hol { display: grid; grid-template-columns: 66px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 12px 16px 12px 12px; }
+    .hol .d { display: grid; place-items: center; align-content: center; height: 66px; border-radius: 14px; color: var(--ph); background: var(--ph-soft); line-height: 1.1; }
+    .hol .d b { font-size: 25px; font-weight: 600; font-variant-numeric: tabular-nums; } .hol .d small { font-size: 13px; font-weight: 500; }
+    .hol h4 { font-size: 17px; font-weight: 600; color: #12304a; overflow-wrap: anywhere; }
+    .hol p { color: #526270; } .hol .pill { margin-top: 5px; }
+    .hol .acts { display: flex; gap: 8px; }
+    .hol.past .d { color: #526270; background: #e9eef2; }
+    .hol.now { outline: 2px solid var(--gold); }
+    details.old > summary { padding: 12px 4px; font-weight: 600; color: #1f5f8b; cursor: pointer; }
+
+    .cal { position: sticky; top: 14px; padding: 16px; }
+    .cal-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .cal-top h2 { font-size: 18px; font-weight: 600; color: #12304a; }
+    .cal-top button { width: 42px; height: 42px; border: 0; border-radius: 12px; font-size: 18px; color: #12304a; background: #e3edf4; }
+    .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+    .days span, .days button { display: grid; place-items: center; height: 42px; border: 0; border-radius: 11px; font-size: 15px; font-variant-numeric: tabular-nums; background: none; }
+    .days .w { height: 26px; font-size: 13px; color: #526270; }
+    .days .H { color: #526270; background: var(--sun); } .days .SS { color: #12304a; background: var(--sat); }
+    .days .PH { color: #fff; font-weight: 600; background: var(--ph); }
+    .days .one { color: var(--ph); font-weight: 600; background: var(--ph-soft); box-shadow: 0 0 0 2px var(--ph) inset; }
+    .days .today { outline: 2px solid var(--gold); outline-offset: 1px; }
+    .key { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 12px; font-size: 13.5px; color: #526270; }
+    .key i { display: inline-block; width: 13px; height: 13px; margin-right: 6px; border-radius: 4px; vertical-align: -2px; }
+    .tip { padding: 13px 16px; border-radius: 14px; color: #5d3c04; background: #fbf1dc; font-size: 15px; }
+
+    .quick { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 3px; }
+    .quick button { min-height: 38px; padding: 6px 13px; border: 1px solid #c9d6df; border-radius: 11px; font-size: 14.5px; font-weight: 500; color: #12304a; background: #fff; }
+    #box .seg { display: flex; } #box .seg button { flex: 1; min-height: 44px; padding: 6px 8px; }
+    #sum { padding: 12px 15px; border-radius: 12px; color: #12304a; background: #e3edf4; font-weight: 500; }
+    #sum small { display: block; margin-top: 3px; font-size: 14px; font-weight: 400; color: #40515f; }
+    #msg { min-height: 190px; line-height: 1.5; }
+
+    @media (max-width: 1000px) { .two { grid-template-columns: minmax(0, 1fr); } .cal { position: static; order: -1; } }
+    @media (max-width: 700px) {
+      .front { grid-template-columns: minmax(0, 1fr); } .front h2 { font-size: 25px; } .front .next { text-align: left; } .front .btn { width: 100%; min-height: 50px; font-size: 16px !important; }
+      .hol { grid-template-columns: 58px minmax(0, 1fr); gap: 12px; padding: 12px; } .hol .d { height: 60px; } .hol .acts { grid-column: 1 / -1; } .hol .acts .btn { flex: 1; min-height: 44px; }
+      .cal { padding: 13px; }
+    }
+  </style>
+  <link rel="stylesheet" href="globe_navy.css">
+  <script src="globe_navy.js"></script>
+  <link rel="stylesheet" href="globe_gloss.css">
+  <script src="globe_gloss.js"></script>
+  <script src="globe_campus.js"></script>
+</head>
+<body>
+  <div class="topbar">
+    <div><h1>Holidays</h1><span class="sub">Staff and students</span></div>
+    <div>
+      <button type="button" class="btn btn-white home-btn" onclick="goHome()">← Home</button>
+      <button type="button" class="btn btn-white" onclick="load()">Refresh</button>
+      <button type="button" class="btn btn-gold" id="addBtn" onclick="holForm()" hidden>Add holiday</button>
+    </div>
+  </div>
+  <main class="workspace"><div class="view" id="view"></div></main>
+  <dialog id="box" aria-labelledby="boxTitle"></dialog>
+  <div id="toast" role="status"></div>
+  <div id="loading"></div>
+  <div id="printStage"></div>
+
+  <script>
+    var D = null, month = "";
+    var WHO = { ALL: "Staff and students", STAFF: "Staff only", STUDENTS: "Students only" };
+    var WEEK = "Sunday Monday Tuesday Wednesday Thursday Friday Saturday".split(" ");
+
+    function load() {
+      busy(true, "Opening holidays");
+      return api({ action: "getHolidayList" }).then(function (d) { D = d; month = month || d.today.slice(0, 7); draw(); })
+        .catch(function (e) { $("addBtn").hidden = true; $("view").innerHTML = emptyBox("The holidays did not open", e.message, '<button type="button" class="btn btn-blue" onclick="load()">Try again</button>'); })
+        .finally(function () { busy(false); });
+    }
+
+    /* ---------- days ---------- */
+    function dow(d) { return new Date(d + "T00:00:00Z").getUTCDay(); }
+    function weekday(d) { return WEEK[dow(d)]; }
+    function dm(d) { return Number(d.slice(8)) + " " + MONTHS[d.slice(5, 7) - 1]; }
+    function range(h) { return h.to === h.from ? weekday(h.from) + ", " + dm(h.from) + " " + h.from.slice(0, 4) : dm(h.from) + " to " + dm(h.to) + " " + h.to.slice(0, 4); }
+    function count(h) { return daysBetween(h.from, h.to) + 1; }
+    // Same rule as the server (holOn_ in Holidays.gs). list: the holidays to look in.
+    function off(d, who, list) {
+      var hit = list.filter(function (h) { return h.from <= d && d <= h.to && (h.who === "ALL" || h.who === who); })[0], n = Number(d.slice(8));
+      return hit ? { code: hit.code, name: hit.title } : dow(d) === 0 ? { code: "H", name: "Sunday" } : dow(d) === 6 && n > 7 && n < 15 ? { code: "SS", name: "Second Saturday" } : null;
+    }
+    function reopens(h, list) {
+      var who = h.who === "STAFF" ? ["STAFF"] : h.who === "STUDENTS" ? ["STUDENTS"] : ["STAFF", "STUDENTS"], d = addDays(h.to, 1);
+      for (var i = 0; i < 200 && who.every(function (w) { return off(d, w, list); }); i++) d = addDays(d, 1);
+      return d;
+    }
+    function others(h) { return D.holidays.filter(function (x) { return !h || x.row !== h.row; }); }
+
+    /* ---------- the page ---------- */
+    function draw() {
+      $("addBtn").hidden = !D.canEdit;
+      var t = D.today, s = off(t, "STAFF", D.holidays), k = off(t, "STUDENTS", D.holidays), next = D.holidays.filter(function (h) { return h.from > t; })[0];
+      var title = s && k ? "Today is a holiday" : s ? "Today is a holiday for staff" : k ? "Today is a holiday for students" : "Today is a working day";
+      var why = s || k ? [s && s.name, k && (!s || k.name !== s.name) && k.name].filter(Boolean).join(", ") + ". " : "", wait = next && daysBetween(t, next.from);
+      var coming = D.holidays.filter(function (h) { return h.to >= t; }), past = D.holidays.filter(function (h) { return h.to < t; }).reverse();
+      $("view").innerHTML = '<section class="hero-n front" aria-label="Today"><div><h2>' + title + "</h2><p>" + esc(why) + weekday(t) + ", " + dm(t) + "</p>" +
+        (D.canEdit && !(s && k) ? '<button type="button" class="btn btn-gold" onclick="holForm(null, true)">Give a holiday today</button>' : "") + "</div>" +
+        (next ? '<div class="next"><span>Next holiday</span><b>' + esc(next.title) + "</b><span>" + (wait === 1 ? "Tomorrow" : "In " + wait + " days") + ", " + dm(next.from) + "</span></div>" : "") + "</section>" +
+        (D.bad.length ? '<div class="tip">The dates in ' + (D.bad.length === 1 ? "line " : "lines ") + D.bad.join(", ") + " of the sheet Holiday_Master cannot be read, so they are not used. Correct them there, or add the holiday here.</div>" : "") +
+        '<div class="two"><div class="list">' + groups(coming) + (coming.length ? "" : emptyBox("No coming holidays", D.canEdit ? "Add Sankranti, summer or any other holiday when its dates are known. Sundays and second Saturdays are already counted." : "The office has not added any yet. Sundays and second Saturdays are always holidays.")) +
+        (past.length ? '<details class="old"><summary>Earlier holidays (' + past.length + ')</summary><div class="list">' + past.map(card).join("") + "</div></details>" : "") +
+        '</div><aside class="list"><div class="panel cal" id="cal"></div>' + (D.canEdit ? '<div class="tip">Before payroll, open Attendance, Month, and press Save month. Payroll counts holidays only from a saved month.</div>' : "") + "</aside></div>";
+      drawCal();
+    }
+    function groups(list) {
+      var last = "";
+      return list.map(function (h) { var m = (h.from < D.today ? D.today : h.from).slice(0, 7), head = m === last ? "" : "<h3>" + longMonth(m) + "</h3>"; last = m; return head + card(h); }).join("");
+    }
+    function longMonth(m) { return new Date(m + "-01T00:00:00Z").toLocaleDateString("en-IN", { month: "long", year: "numeric", timeZone: "UTC" }); }
+    function card(h) {
+      var i = D.holidays.indexOf(h), n = count(h);
+      return '<article class="panel hol' + (h.to < D.today ? " past" : h.from <= D.today ? " now" : "") + '"><div class="d"><b>' + Number(h.from.slice(8)) + "</b><small>" + MONTHS[h.from.slice(5, 7) - 1] + "</small></div><div><h4>" + esc(h.title) + "</h4><p>" + range(h) + (n > 1 ? ", " + n + " days" : "") + '</p><span class="pill' + (h.who === "ALL" ? "" : " soon") + '">' + WHO[h.who] + "</span></div>" +
+        (D.canEdit ? '<div class="acts">' + (h.to >= D.today ? '<button type="button" class="btn btn-white" data-m="' + i + '">Message</button>' : "") + '<button type="button" class="btn btn-white" data-e="' + i + '">Change</button></div>' : "") + "</article>";
+    }
+    $("view").addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.e) holForm(D.holidays[b.dataset.e]);
+      if (b.dataset.m) message(D.holidays[b.dataset.m]);
+      if (b.dataset.go) { month = addDays(month + "-15", Number(b.dataset.go) * 30).slice(0, 7); drawCal(); }
+      if (b.dataset.d) { var a = off(b.dataset.d, "STAFF", D.holidays), c = off(b.dataset.d, "STUDENTS", D.holidays); toast(dm(b.dataset.d) + ": " + (a ? a.name : c.name) + (a && c ? "" : a ? " (staff only)" : " (students only)")); }
+    });
+    function drawCal() {
+      var n = new Date(Date.UTC(+month.slice(0, 4), +month.slice(5), 0)).getUTCDate(), html = "SMTWTFS".split("").map(function (w) { return '<span class="w" aria-hidden="true">' + w + "</span>"; }).join("");
+      for (var e = 0; e < dow(month + "-01"); e++) html += "<span></span>";
+      for (var i = 1; i <= n; i++) {
+        var d = month + "-" + two(i), s = off(d, "STAFF", D.holidays), k = off(d, "STUDENTS", D.holidays), c = (s && k ? (s.code === "PH" || k.code === "PH" ? "PH" : s.code) : s || k ? "one" : "") + (d === D.today ? " today" : "");
+        html += s || k ? '<button type="button" class="' + c + '" data-d="' + d + '" aria-label="' + dm(d) + ", " + esc((s || k).name) + '">' + i + "</button>" : '<span class="' + c + '">' + i + "</span>";
+      }
+      $("cal").innerHTML = '<div class="cal-top"><button type="button" data-go="-1" aria-label="Month before">‹</button><h2>' + longMonth(month) + '</h2><button type="button" data-go="1" aria-label="Next month">›</button></div><div class="days">' + html + "</div>" +
+        '<div class="key"><span><i style="background:var(--ph)"></i>Holiday</span><span><i style="box-shadow:0 0 0 2px var(--ph) inset;background:var(--ph-soft)"></i>Staff or students only</span><span><i style="background:var(--sun)"></i>Sunday</span><span><i style="background:var(--sat)"></i>2nd Saturday</span></div>';
+    }
+
+    /* ---------- add and change ---------- */
+    function holForm(h, today) {
+      var v = h || { from: today ? D.today : "", to: today ? D.today : "", title: "", who: "ALL" }, who = v.who, names = today ? ["Heavy rain", "Cyclone", "Bandh", "Condolence"] : ["Sankranti Holidays", "Dasara Holidays", "Summer Holidays"];
+      formBox({
+        title: h ? "Change holiday" : today ? "Holiday today" : "Add holiday", small: today ? weekday(D.today) + ", " + dm(D.today) : "", values: v, saveText: h ? "Save changes" : "Give holiday",
+        fields: [{ k: "title", l: "Name", req: true, w: true }, { k: "from", l: "First day", t: "date", req: true }, { k: "to", l: "Last day", t: "date", h: "Same as the first day for one day" }],
+        html: '<span style="font-weight:500">For whom</span><div class="seg" id="who" role="group" aria-label="For whom">' + Object.keys(WHO).map(function (k) { return '<button type="button" data-w="' + k + '">' + { ALL: "Everyone", STAFF: "Staff only", STUDENTS: "Students only" }[k] + "</button>"; }).join("") + '</div><div id="sum" aria-live="polite" style="margin-top:12px"></div>',
+        extra: h ? [{ text: "Cancel this holiday", fn: function () { cancel(h); } }] : [],
+        save: function (x) { return api({ action: "saveHoliday", row: h ? h.row : "", seen: h ? key(h) : "", date: x.from, from: x.from, to: x.to || x.from, title: x.title, who: who }).then(function (d) { d.x = { from: x.from, to: x.to || x.from, title: x.title, who: who }; return d; }); },
+        done: function (d) { saved(d); message(D.holidays.filter(function (q) { return q.from === d.x.from && q.to === d.x.to && q.who === d.x.who; })[0], result(d.done)); },
+        ready: function (form) {
+          var from = $("f_from"), to = $("f_to"), was = from.value;
+          form.querySelector('[data-f="stops"]').dataset.f = "who";
+          $("f_title").maxLength = 60;
+          if (!h) { $("f_title").closest(".f").insertAdjacentHTML("afterend", '<div class="f w"><div class="quick">' + names.map(function (n) { return '<button type="button">' + n + "</button>"; }).join("") + "</div></div>"); form.querySelector(".quick").onclick = function (e) { var b = e.target.closest("button"); if (b) { $("f_title").value = b.textContent; sum(); } }; }
+          var sum = function () {
+            form.querySelectorAll("[data-w]").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.w === who); });
+            var x = { from: from.value, to: to.value || from.value, who: who, title: $("f_title").value };
+            if (!x.from || x.to < x.from) { $("sum").textContent = x.from ? "The last day is before the first day." : "Choose the days."; return; }
+            var line = plural(count(x), "day") + ", " + (x.to === x.from ? weekday(x.from) + " " + dm(x.from) : dm(x.from) + " to " + dm(x.to)) + ". " + (who === "STAFF" ? "Staff come back" : who === "STUDENTS" ? "Classes start again" : "School opens again") + " on " + weekday(reopens(x, others(h).concat(x))) + ", " + dm(reopens(x, others(h).concat(x))) + ".";
+            $("sum").innerHTML = esc(line) + "<small>" + { ALL: "Staff are not marked Absent, and student attendance is not asked for.", STAFF: "Staff are not marked Absent. Students have school.", STUDENTS: "Student attendance is not asked for. Staff must still punch in and out." }[who] +
+              (x.from.slice(0, 7) < D.today.slice(0, 7) && who !== "STUDENTS" ? " A month that is already over changes too: check its payroll." : "") + "</small>";
+          };
+          from.addEventListener("change", function () { if (!to.value || to.value === was || to.value < from.value) to.value = from.value; was = from.value; sum(); });
+          to.addEventListener("change", sum);
+          $("who").onclick = function (e) { var b = e.target.closest("[data-w]"); if (b) { who = b.dataset.w; sum(); } };
+          sum();
+        }
+      });
+    }
+    function key(h) { return [h.from, h.to, h.title, h.who].join("|"); }
+    function cancel(h) {
+      askBox("Cancel " + h.title + "?", range(h) + " will be working days again" + (h.from < D.today ? ", also the days that are over" : "") + ". Staff who were Absent before the holiday was given become Absent again. If the holiday was only shortened, change its last day instead.", "Yes, cancel it", function () {
+        return api({ action: "saveHoliday", row: h.row, seen: key(h), date: h.from, cancel: true }).then(function (d) { saved(d); toast(h.title + " is cancelled"); });
+      });
+    }
+    function saved(d) {
+      D = d; if (d.x) month = d.x.from.slice(0, 7);
+      // The attendance and payroll pages keep a copy for a few minutes: they must read the new list.
+      ["globe_attendance_cache_v2", "globe_payroll_cache_v1"].forEach(function (k) { [sessionStorage, localStorage].forEach(function (s) { try { s.removeItem(k); } catch (e) {} }); });
+      draw();
+    }
+    function result(n) {
+      var out = [];
+      if (n.staff) out.push(plural(n.staff, "Absent mark") + " changed to holiday.");
+      if (n.leave) out.push(plural(n.leave, "leave day") + " on these days " + (n.leave === 1 ? "stays" : "stay") + " as leave. Change " + (n.leave === 1 ? "it" : "them") + " in Attendance if needed.");
+      if (n.classes) out.push(plural(n.classes, "class", "classes") + " already marked on these days " + (n.classes === 1 ? "is" : "are") + " not counted. If a class had school, open it in Roll call and save it again.");
+      return out.join(" ");
+    }
+
+    /* ---------- the message for the staff group ---------- */
+    function letter(h) {
+      var one = h.to === h.from, d = reopens(h, D.holidays), full = function (x) { return weekday(x) + ", " + day(x).replace(/^0/, ""); };
+      return "*The Globe School & Junior College*\n\n*Holiday: " + h.title + "*\n" + (one ? full(h.from) + (h.from === D.today ? " (today)" : "") : full(h.from) + " to " + full(h.to) + " (" + count(h) + " days)") + "\n\n" +
+        { ALL: "This is a holiday for all staff and students. School opens again on " + full(d) + ".", STAFF: "This is a holiday for staff only. Staff come back on " + full(d) + ".", STUDENTS: "This is a holiday for students only. Staff must come to work and punch in and out as usual. Classes start again on " + full(d) + "." }[h.who];
+    }
+    function message(h, note) {
+      if (!h) return;
+      openBox(note === undefined ? "Message for the group" : h.title + " is saved", "Change the words if you like, then choose the group in WhatsApp",
+        (note ? '<div class="tip" style="margin-bottom:12px">' + esc(note) + "</div>" : "") + '<textarea class="ta" id="msg" style="width:100%" aria-label="Message">' + esc(letter(h)) + "</textarea>",
+        '<span class="gap"></span><button type="button" class="btn btn-white" id="copyBtn">Copy</button><button type="button" class="btn btn-gold" id="waBtn">Open WhatsApp</button>');
+      $("copyBtn").onclick = function () {
+        var done = function () { $("copyBtn").textContent = "Copied"; };
+        if (navigator.clipboard) navigator.clipboard.writeText($("msg").value).then(done, function () { $("msg").select(); if (document.execCommand("copy")) done(); });
+        else { $("msg").select(); if (document.execCommand("copy")) done(); }
+      };
+      $("waBtn").onclick = function () { window.open("https://wa.me/?text=" + encodeURIComponent($("msg").value), "_blank", "noopener"); };
+    }
+
+    load();
+  </script>
+</body>
+</html>

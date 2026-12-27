@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="globe_secure.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Festival wishes | Globe</title>
+  <link href="https://fonts.googleapis.com/css2?family=Anek+Telugu:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="globe_navy.css">
+  <script src="globe_navy.js"></script>
+  <link rel="stylesheet" href="globe_gloss.css">
+  <script src="globe_gloss.js"></script>
+  <link rel="stylesheet" href="globe_money.css">
+  <script src="globe_money.js"></script>
+  <link rel="stylesheet" href="globe_greeting.css">
+  <script src="globe_greeting.js"></script>
+  <style>
+    .fw{display:grid;grid-template-columns:120px 1fr auto auto auto;gap:6px 18px;align-items:center;padding:12px 18px;border-bottom:1px solid #e4eaef}
+    .fw:last-child{border-bottom:0}
+    .fw time b{display:block;font-size:16px;font-weight:600;color:#12304a}.fw time small{font-size:13.5px;color:#526270}
+    .fw .nm b{display:block;font-size:16px;font-weight:600;color:#12304a}.fw .nm span{font-size:15px;color:#526270}
+    .fw .pill{white-space:normal}
+    .fw.off .nm b,.fw.off time b{color:#6b7883}
+    .sw1{position:relative;display:inline-flex;align-items:center;gap:9px;min-height:44px;font-size:14.5px;font-weight:500;color:#526270;cursor:pointer}
+    .sw1 input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}
+    .sw1 i{width:46px;height:26px;border-radius:13px;background:#8b9aa7;position:relative;transition:background .15s}
+    .sw1 i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}
+    .sw1 input:checked+i{background:#22704f}.sw1 input:checked+i::after{transform:translateX(20px)}
+    .sw1 input:focus-visible+i{outline:3px solid #c97a12;outline-offset:2px}
+    .sw1 em{font-style:normal;width:22px}
+    textarea.inp{height:auto!important;min-height:76px;padding:10px 12px!important;line-height:1.45;resize:vertical}
+    .pop-foot .left{margin-right:auto}
+    @media(max-width:760px){.fw{grid-template-columns:1fr auto;padding:14px}.fw time{display:flex;gap:8px;align-items:baseline}.fw .nm{grid-column:1/-1;grid-row:2}.fw .tag{grid-column:1/-1;grid-row:3}.fw .tag:empty{display:none}.fw .sw1{grid-row:1;grid-column:2}.fw>.btn{grid-column:1/-1}}
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div><h1>Festival wishes</h1><span class="sub">What the founders say the day before, on the day and the day after</span></div>
+    <div><button type="button" class="btn btn-white home-btn" onclick="Money.goHome()">← Home</button><button type="button" class="btn btn-gold" id="addBtn" disabled>Add festival</button></div>
+  </div>
+  <main class="workspace" style="max-width:1100px"><div id="out" style="display:grid;gap:16px"></div></main>
+  <dialog class="pop big-pop" id="form" aria-label="Festival"></dialog>
+  <dialog class="pop" id="ask" aria-label="Please confirm"></dialog>
+  <div id="toast" role="status"></div>
+  <div id="loading"></div>
+  <script>
+    var M = Money, esc = M.esc, D = null;
+    var ARTS = { toran: "Mango leaf toran", newyear: "Fireworks", fire: "Bhogi fire", kite: "Kites", flag: "National colours", lotus: "Lotus", moon: "Moon and lanterns", colours: "Holi colours", star: "Star and branches", diya: "Lamps", book: "Books", quiet: "Plain, for solemn days" };
+    var NOTE = { MOON: "The date may move by a day with the moon", CHECK: "Calendars differ: 24 or 25 August" };
+
+    function next(f) { // the day it comes next; a festival with a moving date that has passed has none
+      if (!f.yearly) return M.addDays(f.date, 1) >= D.today ? f.date : "";
+      var y = +D.today.slice(0, 4), d = y + f.date.slice(4); return M.addDays(d, 1) >= D.today ? d : (y + 1) + f.date.slice(4);
+    }
+    function show(d) {
+      D = d; $("addBtn").disabled = false;
+      var list = d.festivals.map(function (f) { return { f: f, at: next(f) }; });
+      var come = list.filter(function (x) { return x.at; }).sort(function (a, b) { return a.at < b.at ? -1 : a.at > b.at ? 1 : 0; }), past = list.filter(function (x) { return !x.at; });
+      var row = function (x) {
+        var f = x.f, at = x.at || f.date, note = x.at ? NOTE[f.note] : "";
+        return '<div class="fw' + (f.on ? "" : " off") + '" data-id="' + esc(f.id) + '"><time datetime="' + at + '"><b>' + M.day(at) + "</b><small>" + new Date(at + "T00:00:00Z").toLocaleDateString("en-IN", { weekday: "long", timeZone: "UTC" }) + '</small></time><div class="nm"><b>' + esc(f.name) + '</b><span class="gw-te" lang="te">' + esc(f.nameTe) + '</span></div><div class="tag">' + (note ? '<span class="pill due">' + note + "</span>" : "") +
+          '</div><label class="sw1"><input type="checkbox" data-on aria-label="Show ' + esc(f.name) + '"' + (f.on ? " checked" : "") + "><i></i><em>" + (f.on ? "On" : "Off") + '</em></label><button type="button" class="btn btn-white" data-edit>Edit</button></div>';
+      };
+      $("out").innerHTML = (past.length ? '<div class="note">Enter the new date for these festivals. Until then they are not shown.</div><div class="list">' + past.map(row).join("") + "</div>" : "") + '<div class="list">' + come.map(row).join("") + "</div>";
+    }
+    function load() {
+      M.busy(true, "Opening festival wishes");
+      M.api({ action: "getFestivals" }).then(show).catch(function (e) { $("out").innerHTML = '<div class="list">' + M.empty("The list did not open", e.message, '<button type="button" class="btn btn-blue" onclick="load()">Try again</button>') + "</div>"; }).finally(function () { M.busy(false); });
+    }
+    function find(id) { return D.festivals.filter(function (f) { return f.id === id; })[0]; }
+
+    function edit(f) {
+      var isNew = !f; f = f || { id: "", date: "", yearly: false, on: true, art: "toran" };
+      var inp = function (k, l, te) { return "<label>" + l + '<input class="inp' + (te ? " gw-te" : "") + '" data-k="' + k + '" maxlength="60"' + (te ? ' lang="te"' : "") + ' value="' + esc(f[k]) + '"></label>'; };
+      var area = function (k, l, te) { return "<label>" + l + '<textarea class="inp' + (te ? " gw-te" : "") + '" data-k="' + k + '" maxlength="260"' + (te ? ' lang="te"' : "") + ">" + esc(f[k]) + "</textarea></label>"; };
+      var d = M.open("form", M.popTop(isNew ? "Add festival" : f.name) +
+        '<div class="f"><label>Date<input type="date" class="inp" id="fDate" value="' + esc(f.date) + '"></label><label>Decoration<select class="sel" id="fArt">' + Object.keys(ARTS).map(function (a) { return '<option value="' + a + '"' + (a === f.art ? " selected" : "") + ">" + ARTS[a] + "</option>"; }).join("") + '</select></label><label class="tick full"><input type="checkbox" id="fYear"' + (f.yearly ? " checked" : "") + "> The same date every year</label>" +
+        inp("nameTe", "Name in Telugu", true) + inp("name", "Name in English") + inp("wishTe", "Greeting in Telugu", true) + inp("wish", "Greeting in English") + "</div>" +
+        [["before", "The day before"], ["day", "On the day"], ["after", "The day after"]].map(function (p) { return "<h3>" + p[1] + '</h3><div class="f">' + area(p[0] + "Te", "Telugu", true) + area(p[0], "English") + '</div><button type="button" class="btn btn-white" style="margin-top:8px" data-see="' + p[0] + '">See it</button>'; }).join("") +
+        '<p class="hint" style="margin-top:16px">Leave a day empty in both languages and nothing is shown on it. Changes are seen at the next sign-in.</p><p class="bad-txt" id="fSay" role="alert"></p><div class="pop-foot">' +
+        (f.changed ? '<button type="button" class="btn btn-white left" id="fBack">' + (f.own ? "Delete" : "Back to the first wording") + "</button>" : "") + '<button type="button" class="btn btn-white" data-close>Cancel</button><button type="button" class="btn btn-blue" id="fSave">Save</button></div>');
+      var read = function () { var o = { id: f.id, on: f.on, date: $("fDate").value, art: $("fArt").value, yearly: $("fYear").checked }; d.querySelectorAll("[data-k]").forEach(function (i) { o[i.dataset.k] = i.value.trim(); }); return o; };
+      d.querySelectorAll("[data-see]").forEach(function (b) { b.onclick = function () {
+        var o = read(), k = b.dataset.see; if (!o[k] && !o[k + "Te"]) return M.toast("Nothing is shown on this day");
+        see([{ when: k, art: o.art, name: o.name, nameTe: o.nameTe, wish: o.wish, wishTe: o.wishTe, text: o[k], textTe: o[k + "Te"] }], d);
+      }; });
+      $("fSave").onclick = function () { var o = read(); M.save(this, $("fSay"), function () { return M.api({ action: "saveFestival", festival: o }); }).then(function (r) { d.close(); show(r); M.toast("Saved"); }, function () {}); };
+      if ($("fBack")) $("fBack").onclick = function () {
+        var a = M.open("ask", M.popTop(f.own ? "Delete this festival?" : "Go back to the first wording?") + "<p>" + (f.own ? "It is taken out of the list." : "Your own date and words for " + esc(f.name) + " are removed.") + '</p><p class="bad-txt" id="aSay" role="alert"></p><div class="pop-foot"><button type="button" class="btn btn-white" data-close>Cancel</button><button type="button" class="btn btn-danger" id="aGo">' + (f.own ? "Delete" : "Go back") + "</button></div>");
+        $("aGo").onclick = function () { M.save(this, $("aSay"), function () { return M.api({ action: "saveFestival", reset: true, festival: { id: f.id } }); }).then(function (r) { a.close(); d.close(); show(r); M.toast("Done"); }, function () {}); };
+      };
+    }
+    // The preview goes inside the open window, otherwise that window would cover it.
+    function see(list, d) { GlobeGreeting.card(list, "Employee name", false); d.appendChild(document.querySelector("body > .gw-over")); document.querySelector(".gw-over button").focus(); }
+
+    $("addBtn").onclick = function () { edit(null); };
+    $("form").addEventListener("cancel", function (e) { if (document.querySelector(".gw-over:not(.bye)")) e.preventDefault(); });
+    $("out").onclick = function (e) { var b = e.target.closest("[data-edit]"); if (b) edit(find(b.closest("[data-id]").dataset.id)); };
+    $("out").onchange = function (e) {
+      var i = e.target; if (!i.matches("[data-on]")) return; var f = Object.assign({}, find(i.closest("[data-id]").dataset.id), { on: i.checked }); i.disabled = true;
+      M.api({ action: "saveFestival", festival: f }).then(function (r) { show(r); M.toast(f.name + (f.on ? " is on" : " is off")); }, function (x) { i.disabled = false; i.checked = !i.checked; M.toast(x.message); });
+    };
+    load();
+  </script>
+</body>
+</html>

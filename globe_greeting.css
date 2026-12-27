@@ -1,0 +1,58 @@
+/* The Globe: the founders' greeting (globe_greeting.js) */
+.gw-te{font-family:"Anek Telugu","Noto Sans Telugu","Nirmala UI",Gautami,sans-serif}
+.gw-face{position:relative;flex:none;border-radius:50%;background:#fff}
+.gw-face img{position:absolute;inset:5%;width:90%;height:90%;border-radius:50%;object-fit:cover}
+.gw-face svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.gw-face circle{stroke:#e3b45c;stroke-width:3.5;stroke-dasharray:100;animation:gw-ring 1.6s .15s ease-out both}
+@keyframes gw-ring{from{stroke-dashoffset:100}}
+.gw-art .tw{animation:gw-tw 3.2s var(--d,0s) ease-in-out infinite}
+@keyframes gw-tw{50%{opacity:.5}}
+.gw-art .sw{animation:gw-sw 5s var(--d,0s) ease-in-out infinite}
+@keyframes gw-sw{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+.gw-art .fl{transform-box:fill-box;transform-origin:50% 100%;animation:gw-fl 1.8s var(--d,0s) ease-in-out infinite}
+@keyframes gw-fl{0%,100%{transform:none}50%{transform:scale(.94,1.07)}}
+
+/* band on Home */
+#founderBand{position:relative;isolation:isolate;display:flex;align-items:center;gap:24px;min-height:150px;padding:20px 28px;border-radius:20px;color:#fff;background:linear-gradient(160deg,#1d4566,#12304a 55%,#0c2235);box-shadow:0 10px 26px #12304a33;overflow:hidden}
+#founderBand[hidden],#greeting[hidden]{display:none!important}
+#founderBand::after{content:"";position:absolute;inset:auto 0 0;height:4px;background:linear-gradient(90deg,#b98a35,#ffe6ad 50%,#b98a35)}
+#founderBand .gw-face{width:112px;height:112px}
+#founderBand .gw-art{position:absolute;z-index:-1;right:0;top:0;height:100%;width:400px}
+#founderBand .gw-say{flex:1;padding-right:360px}
+#founderBand h2{font-size:clamp(22px,2.1vw,30px);line-height:1.2}
+#founderBand b{display:block;margin-top:5px;font-size:20px;font-weight:600;line-height:1.5;color:#ffe0a0}
+#founderBand p{margin-top:2px;font-size:16px;line-height:1.5;color:#dbe6ee}
+.gw-more{min-height:36px;padding:0;border:0;background:none;color:#fff;font-size:15px;font-weight:500;text-decoration:underline;text-underline-offset:3px}
+
+/* festival card */
+.gw-over{position:fixed;inset:0;z-index:950;display:flex;align-items:safe center;justify-content:center;padding:16px;overflow:auto;background:#0c2133b8;animation:gw-in .2s ease-out;cursor:pointer}
+.gw-over.bye{opacity:0;transition:opacity .18s;pointer-events:none}
+@keyframes gw-in{from{opacity:0}}
+.gw-card{position:relative;width:min(460px,100%);border-radius:26px;background:#fff;color:#142636;text-align:center;overflow:hidden;box-shadow:0 24px 70px #06121f80;animation:gw-up .32s cubic-bezier(.2,.9,.3,1)}
+@keyframes gw-up{from{transform:translateY(18px)}}
+.gw-top{height:172px;background:linear-gradient(160deg,#1d4566,#12304a 55%,#0c2235);border-bottom:4px solid #e3b45c}
+.gw-top .gw-art{display:block;width:100%;height:100%}
+.gw-card .gw-face{width:148px;height:148px;margin:-98px auto 0;box-shadow:0 8px 22px #12304a40}
+.gw-body{padding:14px 28px 24px}
+.gw-hi{display:block;font-size:16px;font-weight:500;color:#1f5f8b}
+.gw-body h2{margin-top:8px;font-size:28px;font-weight:700;line-height:1.42;color:#12304a}
+.gw-body h3{font-size:19px;font-weight:600;line-height:1.35;color:#12304a}
+.gw-en{display:block;font-size:18px;font-weight:600;color:#8a5a0c}
+.gw-body p{margin-top:9px;font-size:16px;line-height:1.5;color:#3b4b59;text-wrap:pretty}.gw-body p.gw-te{font-size:17.5px;color:#142636}
+.gw-two{margin-top:16px;padding-top:14px;border-top:1px solid #d5dde4}.gw-two .gw-en{font-size:16px}
+.gw-by{display:block;margin-top:14px;font-weight:600;color:#12304a}.gw-by small{display:block;font-size:14px;font-weight:400;color:#526270}
+.gw-body button{width:100%;min-height:50px;margin-top:16px;border:0;border-radius:12px;background:#12304a;color:#fff;font:600 17px Outfit,"Segoe UI",sans-serif;cursor:pointer}
+.gw-left{position:absolute;left:0;bottom:0;width:100%;height:4px;background:#e3b45c;transform-origin:0 50%;animation:gw-left 9s linear forwards}
+@keyframes gw-left{to{transform:scaleX(0)}}
+
+@media(max-width:1000px){#founderBand .gw-say{padding-right:0}#founderBand .gw-art{opacity:.22}}
+@media(max-width:760px){
+  #founderBand{gap:14px;min-height:0;padding:15px 16px 18px}
+  #founderBand .gw-face{width:78px;height:78px}
+  #founderBand h2{font-size:19px}#founderBand b{font-size:17px;margin-top:3px}#founderBand p{font-size:14.5px;line-height:1.45}
+  #founderBand:not(.fest) p span+span{display:none}
+  .gw-top{height:138px}.gw-card .gw-face{width:124px;height:124px;margin-top:-82px}
+  .gw-body{padding:12px 20px 20px}.gw-body h2{font-size:25px}.gw-body p{font-size:15.5px}.gw-body p.gw-te{font-size:16.5px}
+}
+@media(prefers-reduced-motion:reduce){.gw-art *,.gw-face circle,.gw-card,.gw-over{animation:none!important}}
+@media print{.gw-over,#founderBand{display:none!important}}
