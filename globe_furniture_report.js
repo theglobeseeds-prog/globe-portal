@@ -5,6 +5,11 @@
   var NAVY = "#12304a", MID = "#1f5f8b", GREY = "#526270", GOLD = "#e3b45c", BROWN = "#7f5207", INK = "#142636", W = 1000, H = 1414, END = H - 56;
   var MAIN = ["Bench", "Table", "Chair", "Small chair", "Small table"];
   var FLOORS = ["Ground floor", "1st floor", "2nd floor", "3rd floor", "4th floor", "5th floor", "6th floor"];
+  // One calm colour for each floor; white words are easy to read on all of them. The Chairman's and Principal's rooms are gold with a star.
+  var COLOURS = ["#1f5f8b", "#2f7552", "#74508c", "#96543a", "#1f7480", "#8f4763", "#55626e"];
+  function light(hex, part) { return "#" + [1, 3, 5].map(function (i) { return ("0" + Math.round(255 - (255 - parseInt(hex.substr(i, 2), 16)) * part).toString(16)).slice(-2); }).join(""); }   // part 0 = white, 1 = the colour
+  function special(room) { return /\b(chairman|chairperson|principal|director|correspondent|founder)/i.test(room); }
+  function star(c, x, y, r) { c.beginPath(); for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .45 : r; c.lineTo(x + q * Math.cos(a), y + q * Math.sin(a)); } c.closePath(); c.fillStyle = "#a9782a"; c.fill(); }
   function many(k) { return /(ch|sh|s|x)$/i.test(k) ? k + "es" : k + "s"; }
   function count(n, k) { return n + " " + (n === 1 ? k : many(k)).toLowerCase(); }
   function total(items) { return Object.keys(items).reduce(function (n, k) { return n + items[k]; }, 0); }
@@ -32,16 +37,16 @@
   function draw(R, logo) {
     var pages = [], p, y, X = [478, 562, 646, 740, 834], TOT = W - 44;
     function page() { p = new GlobeGloss.Paper(W, H); p.head(logo, "Furniture report", R.asOf, ""); pages.push(p); y = 164; }
-    function band(first, h, second) { // heading line of a table
-      p.gloss(24, y, W - 48, h, 12, NAVY, true); p.text(first, 42, y + h / 2 + 6, 17, { w: 600, fill: "#fff" }); if (second) p.text(second, 250, y + h / 2 + 6, 15, { fill: "#ffe0a0" });
+    function band(first, h, second, hex) { // heading line of a table
+      p.gloss(24, y, W - 48, h, 12, hex || NAVY, true); p.text(first, 42, y + h / 2 + 6, 17, { w: 600, fill: "#fff" }); if (second) p.text(second, 250, y + h / 2 + 6, 15, { fill: "#fff" });
       MAIN.forEach(function (k, i) { var t = many(k).split(" "); if (t.length > 1) { p.text(t[0], X[i], y + h / 2 - 3, 14, { fill: "#fff", align: "right" }); p.text(t[1], X[i], y + h / 2 + 14, 14, { fill: "#fff", align: "right" }); } else p.text(t[0], X[i], y + h / 2 + 6, 15, { fill: "#fff", align: "right" }); });
-      p.text("Total", TOT, y + h / 2 + 6, 15, { w: 600, fill: "#ffe0a0", align: "right" }); y += h + 4;
+      p.text("Total", TOT, y + h / 2 + 6, 15, { w: 600, fill: hex ? "#fff" : "#ffe0a0", align: "right" }); y += h + 4;
     }
     function numbers(items, sum, at, o) {
       MAIN.forEach(function (k, i) { p.text(items[k] || "-", X[i], at, 17, { w: items[k] ? 600 : 400, fill: items[k] ? o : "#9aa7b3", align: "right" }); });
       p.text(sum || "-", TOT, at, 18, { w: 600, fill: o === "#fff" ? "#ffe0a0" : NAVY, align: "right" });
     }
-    function stripe(i, h) { p.c.fillStyle = i % 2 ? "#e7eef4" : "#ffffff"; p.c.fillRect(30, y, W - 60, h); }
+    function stripe(i, h, hex, gold) { p.c.fillStyle = gold ? "#fbecc8" : i % 2 ? hex ? light(hex, .1) : "#e7eef4" : "#ffffff"; p.c.fillRect(30, y, W - 60, h); if (hex) { p.c.fillStyle = gold ? GOLD : hex; p.c.fillRect(30, y, 5, h); } }
 
     // first page: how many of each, then the floors
     page();
@@ -53,16 +58,16 @@
     });
     y += 108; p.text("Floor by floor", 30, y + 14, 23, { w: 600, fill: NAVY }); p.text(R.places + " rooms and places", W - 30, y + 14, 17, { fill: GREY, align: "right" }); y += 32; band("Floor", 50);
     R.floors.forEach(function (f, i) {
-      var rest = others(f.sum).map(function (k) { return count(f.sum[k], k); }).join(", "), h = 48; stripe(i, h);
-      p.text(f.name, 42, y + (rest ? 22 : 30), 17, { w: 600, fill: NAVY }); p.text(f.rooms.length + (f.rooms.length === 1 ? " place" : " places"), 250, y + (rest ? 22 : 30), 15, { fill: GREY });
-      if (rest) p.text("Also " + rest, 42, y + 40, 14, { fill: GREY, max: 380 }); numbers(f.sum, f.total, y + 30, INK); y += h;
+      var rest = others(f.sum).map(function (k) { return count(f.sum[k], k); }).join(", "), h = 48; stripe(i, h, COLOURS[f.no]);
+      p.text(f.name, 46, y + (rest ? 22 : 30), 17, { w: 600, fill: COLOURS[f.no] }); p.text(f.rooms.length + (f.rooms.length === 1 ? " place" : " places"), 250, y + (rest ? 22 : 30), 15, { fill: GREY });
+      if (rest) p.text("Also " + rest, 46, y + 40, 14, { fill: GREY, max: 380 }); numbers(f.sum, f.total, y + 30, INK); y += h;
     });
     y += 4; p.gloss(24, y, W - 48, 48, 12, MID, true); p.text("Whole campus", 42, y + 30, 18, { w: 600, fill: "#fff" }); numbers(R.sums, R.total, y + 30, "#fff"); y += 60;
     p.text("Total counts everything, also sofas, racks, cupboards and other items.", 30, y + 12, 15, { fill: GREY }); y += 34;
     if (R.check.length) {
       if (y + 70 > END) page();
       p.text("To be checked in the rooms", 30, y + 18, 21, { w: 600, fill: BROWN }); p.text(R.check.length, W - 30, y + 18, 21, { w: 600, fill: BROWN, align: "right" }); y += 32;
-      R.check.forEach(function (c) { if (y + 36 > END) page(); p.card(24, y, W - 48, 34, 9); p.text(c.r.room, 42, y + 23, 16, { w: 600, fill: NAVY, max: 180 }); p.text(c.floor, 236, y + 23, 15, { fill: GREY }); p.text(c.r.check, 356, y + 23, 15, { fill: BROWN, max: 590 }); y += 40; });
+      R.check.forEach(function (c) { if (y + 36 > END) page(); p.card(24, y, W - 48, 34, 9); p.c.fillStyle = COLOURS[c.r.floor]; p.c.fillRect(30, y + 7, 5, 20); p.text(c.r.room, 46, y + 23, 16, { w: 600, fill: NAVY, max: 180 }); p.text(c.floor, 236, y + 23, 15, { fill: GREY }); p.text(c.r.check, 356, y + 23, 15, { fill: BROWN, max: 590 }); y += 40; });
     }
 
     // the rooms
@@ -70,16 +75,16 @@
     R.floors.forEach(function (f, fi) {
       var tall = function (r) { return others(r.items).length || r.note || r.check ? 44 : 31; }, need = 58 + f.rooms.reduce(function (n, r) { return n + tall(r); }, 0) + 44;
       if (y > 170 && y + Math.min(need, 1000) > END) page();
-      band(f.name, 46);
+      band(f.name, 46, "", COLOURS[f.no]);
       f.rooms.forEach(function (r, i) {
         var h = tall(r), rest = others(r.items).map(function (k) { return count(r.items[k], k); }).join(", "), under = [r.note, rest].filter(Boolean).join(", ");
-        if (y + h > END) { page(); band(f.name, 46, "continued"); }
-        stripe(i, h); var at = y + (h > 40 ? 20 : 22);
-        p.text(r.room, 42, at, 17, { w: 600, fill: NAVY, max: 330 });
-        if (under) p.text(under, 42, y + 38, 14, { fill: GREY, max: r.check ? 215 : 340 }); if (r.check) p.text("To be checked", under ? 376 : 42, y + 38, 14, { w: 600, fill: BROWN, align: under ? "right" : "left" });
+        if (y + h > END) { page(); band(f.name, 46, "continued", COLOURS[f.no]); }
+        var gold = special(r.room); stripe(i, h, COLOURS[f.no], gold); var at = y + (h > 40 ? 20 : 22);
+        var wide = p.text(r.room, 46, at, 17, { w: 600, fill: NAVY, max: 310 }); if (gold) star(p.c, 46 + wide + 16, at - 6, 8);
+        if (under) p.text(under, 46, y + 38, 14, { fill: GREY, max: r.check ? 215 : 340 }); if (r.check) p.text("To be checked", under ? 376 : 46, y + 38, 14, { w: 600, fill: BROWN, align: under ? "right" : "left" });
         numbers(r.items, total(r.items), y + h / 2 + 6, INK); y += h;
       });
-      p.c.fillStyle = "#fbf0d8"; p.c.fillRect(30, y, W - 60, 34); p.text("Total, " + f.name.replace(/^G/, "g"), 42, y + 23, 16, { w: 600, fill: NAVY }); numbers(f.sum, f.total, y + 23, NAVY); y += 34 + 20;
+      p.c.fillStyle = light(COLOURS[f.no], .24); p.c.fillRect(30, y, W - 60, 34); p.text("Total, " + f.name.replace(/^G/, "g"), 46, y + 23, 16, { w: 600, fill: NAVY }); numbers(f.sum, f.total, y + 23, NAVY); y += 34 + 20;
     });
     if (y + 88 > END) page();
     y += 60; ["Counted by", "Checked by", "Principal"].forEach(function (s, i) { var x = 60 + i * 320; p.c.fillStyle = INK; p.c.fillRect(x, y, 240, 1.2); p.text(s, x + 120, y + 24, 16, { fill: INK, align: "center" }); });
@@ -97,5 +102,5 @@
     return wb;
   }
 
-  window.FurnitureReport = { build: build, pages: function (R) { return GlobeGloss.ready().then(function (logo) { return draw(R, logo); }); }, excel: excel, many: many, total: total, FLOORS: FLOORS, MAIN: MAIN };
+  window.FurnitureReport = { build: build, pages: function (R) { return GlobeGloss.ready().then(function (logo) { return draw(R, logo); }); }, excel: excel, many: many, total: total, FLOORS: FLOORS, MAIN: MAIN, COLOURS: COLOURS, light: light, special: special };
 })();

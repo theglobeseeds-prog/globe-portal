@@ -18,12 +18,15 @@
     .kind[aria-pressed=true] { background: linear-gradient(180deg, #3b5e7c 0%, #17395a 46%, #12304a 52%, #0d2438 100%); } .kind[aria-pressed=true] b { color: #ffe0a0; } .kind[aria-pressed=true] span { color: #d5e1ea; }
     svg.i { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
     .scroll { overflow-x: auto; max-width: 100%; } .scroll .seg button { white-space: nowrap; }
-    .floor { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 6px; } .floor h2 { font-size: 19px; font-weight: 600; color: #12304a; } .floor span { color: #526270; text-align: right; }
+    /* --c is the colour of the floor, --s a light tint of it, --m a middle one (FurnitureReport.COLOURS) */
+    .floor { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; padding: 11px 18px; border-radius: 14px; color: #fff; background: linear-gradient(180deg, #ffffff38, #ffffff0a 48%, #0000001f), var(--c); } .floor h2 { font-size: 19px; font-weight: 600; } .floor span { text-align: right; }
+    .seg .dot { display: inline-block; width: 11px; height: 11px; margin-right: 7px; border-radius: 50%; background: var(--c); }
     .rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(268px, 1fr)); gap: 12px; }
-    .room { display: flex; flex-direction: column; gap: 9px; width: 100%; padding: 14px 16px; border: 0; border-radius: 16px; text-align: left; background: #fff; box-shadow: 0 4px 14px #12304a1a; }
-    button.room:hover { box-shadow: 0 0 0 2px #1f5f8b, 0 4px 14px #12304a1a; }
+    .room { display: flex; flex-direction: column; gap: 9px; width: 100%; padding: 14px 16px; border: 0; border-radius: 16px; text-align: left; background: linear-gradient(180deg, var(--s), #fff 62%); box-shadow: 0 0 0 1px var(--m) inset, 6px 0 0 var(--c) inset, 0 4px 14px #12304a1a; padding-left: 22px; }
+    .room.top-room { --c: #e3b45c; --s: #fbecc8; --m: #ecca84; } .top-room .t b svg { width: 18px; height: 18px; margin-left: 7px; vertical-align: -2px; fill: #a9782a; }
+    button.room:hover { box-shadow: 0 0 0 2px var(--c), 6px 0 0 var(--c) inset, 0 4px 14px #12304a1a; }
     .room .t { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; } .room .t b { font-size: 18px; font-weight: 600; color: #12304a; overflow-wrap: anywhere; } .room .t span { flex: none; color: #526270; }
-    .room .chips { display: flex; flex-wrap: wrap; gap: 6px; } .chip { padding: 4px 10px; border-radius: 9px; font-size: 14.5px; color: #12304a; background: #e3edf4; } .chip b { font-weight: 600; } .chip.on { background: #ffe6ad; }
+    .room .chips { display: flex; flex-wrap: wrap; gap: 6px; } .chip { padding: 4px 10px; border-radius: 9px; font-size: 14.5px; color: #12304a; background: var(--s); box-shadow: 0 0 0 1px var(--m) inset; } .chip b { font-weight: 600; } .chip.on { background: #ffe6ad; }
     .room small { font-size: 14px; color: #526270; } .room .chk { padding: 7px 10px; border-radius: 9px; color: #7f5207; background: #fbf1dc; }
     .rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 22px; }
     .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; } .row > span { font-weight: 500; } .row > .inp { flex: 1; min-width: 0; }
@@ -69,6 +72,7 @@
       Bench: '<path d="M4 6h16v4H4zM3 14h18M6 10v4M18 10v4M5 14v6M19 14v6"/>', Table: '<path d="M3 8h18v3H3zM5 11v9M19 11v9"/>', Chair: '<path d="M7 3v18M7 13h10v8M7 5h6v5H7"/>',
       Sofa: '<path d="M5 11V7a2 2 0 012-2h10a2 2 0 012 2v4M3 12a2 2 0 014 0v3h10v-3a2 2 0 014 0v6H3zM6 18v2M18 18v2"/>', Rack: '<path d="M5 3v18M19 3v18M5 6h14M5 12h14M5 18h14"/>', Cupboard: '<path d="M5 3h14v16H5zM12 3v16M10 10v2M14 10v2M7 19v2M17 19v2"/>', Other: '<path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/>'
     };
+    function colours(no) { var c = FurnitureReport.COLOURS[no]; return ' style="--c:' + c + ";--s:" + FurnitureReport.light(c, .11) + ";--m:" + FurnitureReport.light(c, .3) + '"'; }
     function icon(k) { var w = Object.keys(ICON).filter(function (x) { return new RegExp("\\b" + x + "\\b", "i").test(k); })[0]; return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + ICON[w || "Other"] + "</svg>"; }
 
     function take(d) { D = d; R = FurnitureReport.build(d.rooms); R.asOf = d.changedAt ? "As on " + day(d.changedAt) : "Count of December 2026"; if (kind && !R.sums[kind]) kind = ""; if (!R.check.length) onlyCheck = false; }
@@ -87,19 +91,19 @@
       $("view").innerHTML = '<section class="hero-n front" aria-label="All furniture"><div class="big"><b>' + R.total + "</b><span>pieces of furniture</span><p>" + plural(R.places, "room and place", "rooms and places") + " on " + plural(R.floors.length, "floor") + ". " + R.asOf + '.</p></div><div class="go">' +
         (R.check.length ? '<button type="button" class="btn btn-white" id="chk" aria-pressed="' + onlyCheck + '">' + (onlyCheck ? "Show all rooms" : plural(R.check.length, "room") + " to check") + "</button>" : "") + '<button type="button" class="btn btn-gold" onclick="openTab(\'report\')">Open report</button></div></section>' +
         '<div class="kinds" role="group" aria-label="Show rooms with">' + R.items.map(function (x) { return '<button type="button" class="kind" data-k="' + esc(x[0]) + '" aria-pressed="' + (x[0] === kind) + '">' + icon(x[0]) + "<b>" + x[1] + "</b><span>" + esc(x[1] === 1 ? x[0] : many(x[0])) + "</span></button>"; }).join("") + "</div>" +
-        '<div class="scroll"><div class="seg" role="group" aria-label="Floor">' + [["", "All floors"]].concat(R.floors.map(function (f) { return [String(f.no), f.name.replace(" floor", "")]; })).map(function (x) { return '<button type="button" data-f="' + x[0] + '" aria-pressed="' + (x[0] === floor) + '">' + x[1] + "</button>"; }).join("") + "</div></div>" + list();
+        '<div class="scroll"><div class="seg" role="group" aria-label="Floor">' + [["", "All floors"]].concat(R.floors.map(function (f) { return [String(f.no), f.name.replace(" floor", "")]; })).map(function (x) { return '<button type="button" data-f="' + x[0] + '" aria-pressed="' + (x[0] === floor) + '">' + (x[0] === "" ? "" : '<i class="dot"' + colours(x[0]) + "></i>") + x[1] + "</button>"; }).join("") + "</div></div>" + list();
     }
     function list() {
       var html = R.floors.filter(function (f) { return floor === "" || String(f.no) === floor; }).map(function (f) {
         var rooms = f.rooms.filter(function (r) { return (!kind || r.items[kind]) && (!onlyCheck || r.check); }); if (!rooms.length) return "";
         var n = kind ? rooms.reduce(function (s, r) { return s + r.items[kind]; }, 0) : rooms.reduce(function (s, r) { return s + FurnitureReport.total(r.items); }, 0);
-        return '<div class="floor"><h2>' + f.name + "</h2><span>" + plural(rooms.length, "place") + ", " + n + " " + (kind ? (n === 1 ? kind : many(kind)).toLowerCase() : n === 1 ? "piece" : "pieces") + '</span></div><div class="rooms">' + rooms.map(card).join("") + "</div>";
+        return '<div class="floor"' + colours(f.no) + '><h2>' + f.name + "</h2><span>" + plural(rooms.length, "place") + ", " + n + " " + (kind ? (n === 1 ? kind : many(kind)).toLowerCase() : n === 1 ? "piece" : "pieces") + '</span></div><div class="rooms"' + colours(f.no) + ">" + rooms.map(card).join("") + "</div>";
       }).join("");
       return html || emptyBox("No room matches", "Choose another floor, or show all items.", '<button type="button" class="btn btn-blue" data-all="1">Show all rooms</button>');
     }
     function card(r) {
-      var t = D.canEdit ? "button" : "div", keys = Object.keys(r.items), n = FurnitureReport.total(r.items);
-      return "<" + t + ' class="room"' + (D.canEdit ? ' type="button" data-id="' + esc(r.id) + '"' : "") + '><span class="t"><b>' + esc(r.room) + "</b><span>" + (n ? n + (n === 1 ? " piece" : " pieces") : "") + "</span></span>" + (r.note ? "<small>" + esc(r.note) + "</small>" : "") +
+      var t = D.canEdit ? "button" : "div", keys = Object.keys(r.items), n = FurnitureReport.total(r.items), top = FurnitureReport.special(r.room);
+      return "<" + t + ' class="room' + (top ? " top-room" : "") + '"' + (D.canEdit ? ' type="button" data-id="' + esc(r.id) + '"' : "") + '><span class="t"><b>' + esc(r.room) + (top ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.500 7 .8-5.200 4.800 1.400 7L12 17.600 5.800 21.100l1.400-7L2 9.300l7-.8z"/></svg>' : "") + "</b><span>" + (n ? n + (n === 1 ? " piece" : " pieces") : "") + "</span></span>" + (r.note ? "<small>" + esc(r.note) + "</small>" : "") +
         (keys.length ? '<span class="chips">' + keys.map(function (k) { return '<span class="chip' + (k === kind ? " on" : "") + '"><b>' + r.items[k] + "</b> " + esc((r.items[k] === 1 ? k : many(k)).toLowerCase()) + "</span>"; }).join("") + "</span>" : r.check ? "" : "<small>No furniture</small>") +
         (r.check ? '<small class="chk">' + esc(r.check) + "</small>" : "") + "</" + t + ">";
     }

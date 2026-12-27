@@ -9,8 +9,8 @@ var Money = (function () {
       .then(function (r) { return r.json(); }, function () { throw new Error("No internet. Try again."); })
       .then(function (d) { if (!d || !d.ok) { var e = new Error((d && d.error) || "No answer from the server"); e.data = d; throw e; } return d; });
   }
-  var timer;
-  function toast(t) { var b = $("toast"), top = document.querySelector("dialog[open]"); (top || document.body).appendChild(b); b.textContent = t; b.style.display = "block"; clearTimeout(timer); timer = setTimeout(function () { b.style.display = "none"; document.body.appendChild(b); }, 3600); }
+  var timer, note;      // kept here: a window that is drawn again would throw the box away
+  function toast(t) { var b = note = note || $("toast"), top = document.querySelector("dialog[open]"); (top || document.body).appendChild(b); b.textContent = t; b.style.display = "block"; clearTimeout(timer); timer = setTimeout(function () { b.style.display = "none"; document.body.appendChild(b); }, 3600); }
   function goHome() { try { if (window.parent !== window && window.parent.closeModule) return window.parent.closeModule(); } catch (e) {} location.href = "index.html"; }
   var loader, tick;
   function busy(on, msg) {
