@@ -16,6 +16,18 @@
   <link rel="stylesheet" href="globe_fees_school.css">
   <script src="globe_fees_school.js"></script>
   <style>
+    /* totals of the students in the list, under the headings and always in sight */
+    .cards thead{position:sticky;top:0;z-index:2}.cards thead th{position:static}
+    .list .fee-tot td{padding:10px 12px;border:0;border-bottom:2px solid #e3b45c;background:#fbf3e1;font-size:14.5px;font-weight:600;color:#12304a;white-space:nowrap}
+    .fee-tot .fee-split span{display:inline-block;margin-right:18px;font-weight:400}.fee-tot .fee-split b{font-weight:600}
+    @media(max-width:760px){
+      .cards thead:has(.fee-tot){display:block;position:static}.cards thead:has(.fee-tot) tr:first-child{display:none}
+      .cards .fee-tot{display:grid;grid-template-columns:1fr 1fr;gap:7px 16px;margin-bottom:12px;padding:13px 14px;border:1px solid #e3b45c;border-radius:16px;background:#fbf3e1}
+      .list.cards .fee-tot td{display:flex;justify-content:space-between;gap:8px;padding:0;border:0;background:none;text-align:left}
+      .cards .fee-tot td[data-l]::before{content:attr(data-l);font-weight:400;color:#526270}
+      .cards .fee-tot td:first-child{font-size:16px}.cards .fee-tot td:nth-child(2){justify-content:flex-end}.cards .fee-tot td:empty{display:none}
+      .list.cards .fee-tot td[colspan],.list.cards .fee-tot td[data-l^=Books]{grid-column:1/-1}.list.cards .fee-tot .fee-split{display:grid;grid-template-columns:1fr;gap:7px}.cards .fee-tot .fee-split span{display:flex;justify-content:space-between;margin:0}.list.cards .fee-tot td[data-l="Due now"]:nth-child(3){grid-column:1/-1}
+    }
     /* row colour by how much of the fee is paid */
     .keys{display:flex;flex-wrap:wrap;gap:8px}.keys[hidden]{display:none}
     .keys button{display:flex;align-items:center;gap:8px;padding:7px 13px;border:1px solid #d3dee6;border-radius:10px;background:#fff;font:inherit;font-size:14px;color:#12304a;cursor:pointer}
@@ -160,6 +172,14 @@
       if (tab === "receipts") loadReceipts(); else if (tab === "classes") drawClasses(); else drawList();
     }
     function headDue(s) { var h = $("fHead").value; return tab === "dues" && h ? s.dueBy[h] || 0 : s.due; }
+    // Totals of exactly the students in the list: class, search, kind of fee and colour. On top, so nobody has to scroll to the end.
+    var SUMS = [["fee", "Fee", "c-opt "], ["conc", "Concession", "c-opt "], ["net", "Net fee", ""], ["paid", "Paid", ""], ["balance", "Balance", ""], ["due", "Due now", ""], ["kits", "Books, uniform paid", "c-opt "]];
+    function dueSplit() { return HEADS.map(function (h) { return [h[1], M.sum(view, function (s) { return s.dueBy[h[0]] || 0; })]; }).filter(function (x) { return x[1]; }); }
+    function totalRow(dues) {
+      var who = "<td>Total</td><td>" + view.length + (view.length === 1 ? " student" : " students") + "</td>";
+      if (dues) return '<tr class="fee-tot">' + who + '<td class="r n" data-l="Due now">' + rs(M.sum(view, headDue)) + '</td><td colspan="4" class="fee-split">' + ($("fHead").value ? "" : dueSplit().map(function (x) { return "<span>" + x[0] + " <b>" + rs(x[1]) + "</b></span>"; }).join("")) + "</td></tr>";
+      return '<tr class="fee-tot">' + who + SUMS.map(function (k) { return '<td class="' + k[2] + 'r n" data-l="' + k[1] + '">' + rs(M.sum(view, k[0])) + "</td>"; }).join("") + "<td></td></tr>";
+    }
     function drawList() {
       if (tab === "dues" && (pay === "ok" || pay === "full")) pay = "";      // nobody there is up to date
       $("resetBtn").disabled = !(cls || pay || $("q").value || (tab === "dues" && $("fHead").value));
@@ -170,7 +190,7 @@
       if (dues) view.sort(function (a, b) { return headDue(b) - headDue(a); });
       $("shown").innerHTML = dues ? "<b>" + view.length + "</b> students, <b>" + rs(M.sum(view, headDue)) + "</b> due" : "<b>" + view.length + "</b> students";
       if (!view.length) { $("out").innerHTML = '<div class="list">' + (dues && !words.length && !pay ? M.empty("Nothing is due", "No instalment is late for this choice.") : M.empty("No student matches", "Press Reset to see all students.")) + "</div>"; return; }
-      $("out").innerHTML = '<div class="list cards' + (dues ? "" : " fee-list") + '"><table><thead><tr><th>Student</th><th>Class</th>' + (dues ? '<th class="r">Due now</th><th>Late by</th><th class="c-opt">For</th><th class="c-opt">Last paid</th><th>Parent</th>' : '<th class="r c-opt">Fee</th><th class="r c-opt">Concession</th><th class="r">Net fee</th><th class="r">Paid</th><th class="r">Balance</th><th class="r">Due now</th><th class="r c-opt">Books, uniform<br>paid</th><th></th>') + "</tr></thead><tbody>" + view.map(function (s) {
+      $("out").innerHTML = '<div class="list cards' + (dues ? "" : " fee-list") + '"><table><thead><tr><th>Student</th><th>Class</th>' + (dues ? '<th class="r">Due now</th><th>Late by</th><th class="c-opt">For</th><th class="c-opt">Last paid</th><th>Parent</th>' : '<th class="r c-opt">Fee</th><th class="r c-opt">Concession</th><th class="r">Net fee</th><th class="r">Paid</th><th class="r">Balance</th><th class="r">Due now</th><th class="r c-opt">Books, uniform<br>paid</th><th></th>') + "</tr>" + totalRow(dues) + "</thead><tbody>" + view.map(function (s) {
         var who = '<tr data-id="' + s.id + '"' + (s.state ? ' class="p-' + s.state + '"' : "") + '><td><button type="button" class="who"><span><b>' + esc(s.name) + "</b><small>" + s.id + (s.admissionNo ? ", adm. no. " + esc(s.admissionNo) : "") + '</small></span></button></td><td class="r-m"><span class="pill">' + esc(place(s)) + "</span></td>";
         if (dues) return who + '<td class="r n over">' + rs(headDue(s)) + '</td><td class="n" data-l="Late by">' + late(s) + ' days</td><td class="c-opt c-hide">' + HEADS.filter(function (h) { return s.dueBy[h[0]]; }).map(function (h) { return h[1]; }).join(", ") + '</td><td class="n c-opt c-hide">' + (lastPaid(s)) + '</td><td class="c-full"><div class="acts">' + reach(s) + "</div></td></tr>";
         return who + '<td class="r n c-opt c-hide sum" data-l="Fee">' + rs(s.fee) + (s.heads.old[0] ? '<span class="sub2">with last year ' + rs(s.heads.old[0]) + "</span>" : "") + '</td><td class="r n c-opt c-hide sum" data-l="Concession">' + rs(s.conc) + '</td><td class="r n sum" data-l="Net fee"><b class="t1">' + rs(s.net) + '</b></td><td class="r n sum" data-l="Paid">' + rs(s.paid) + '</td><td class="r n sum" data-l="Balance">' + rs(s.balance) + '</td><td class="r n now"' + (s.due ? ' data-l="Due now"' : "") + ">" + (s.due ? '<span class="pill due">' + rs(s.due) + "</span>" : s.fee || s.paid ? '<span class="pill ok">' + (s.balance ? "On time" : "Paid") + "</span>" : '<span class="pill">No fee yet</span>') + '</td><td class="r n c-opt kits' + (s.kits ? "" : " c-hide") + '" data-l="Books, uniform paid">' + rs(s.kits) + '</td><td class="r go"><span class="btn btn-gold btn-sm">Collect</span></td></tr>';
@@ -351,16 +371,21 @@
           (g.length ? '<div class="pr-h">Concessions</div>' + M.table([["Student"], ["Class"], ["Fee", 1], ["Concession", 1], ["Net fee", 1], ["Reason"]], g.map(function (s) { return [s.name, place(s), M.num(s.fee), M.num(s.conc), M.num(s.net), s.acc.concReason]; }), ["Total", "", "", M.num(M.sum(g, "conc")), M.num(M.sum(g, "net")), ""]) : "") + "</section>", "Class-wise fees " + yearName());
       }
       var dues = tab === "dues"; if (!view.length) return M.toast("Nothing to print");
-      M.paper('<section class="sheet">' + M.head(dues ? "Fee defaulters" : "Fee list", picks()) + M.counts([["Students", view.length], [dues ? "Due now" : "Balance", rs(M.sum(view, dues ? headDue : "balance"))], ["As on", M.day(D.today)]].concat(tally())) +
+      M.paper('<section class="sheet">' + M.head(dues ? "Fee defaulters" : "Fee list", picks()) + M.counts([["Students", view.length]].concat(dues ? [["Due now", rs(M.sum(view, headDue))]].concat($("fHead").value ? [] : dueSplit().map(function (x) { return [x[0] + " due", rs(x[1])]; })) : [["Net fee", "net"], ["Paid", "paid"], ["Balance", "balance"], ["Due now", "due"]].map(function (k) { return [k[0], rs(M.sum(view, k[1]))]; }), [["As on", M.day(D.today)]].concat(tally()))) +
         tint(dues ? M.table([["No.", 1], ["Student"], ["Class"], ["Father"], ["Mobile"], ["Late by", 1], ["Last paid"], ["Due now", 1]], view.map(function (s, i) { return [i + 1, s.name, place(s), s.father, s.mobile, late(s) + " days", lastPaid(s), M.num(headDue(s))]; }), ["", "Total", "", "", "", "", "", M.num(M.sum(view, headDue))])
           : M.table([["No.", 1], ["Student"], ["Class"], ["Fee", 1], ["Concession", 1], ["Net fee", 1], ["Paid", 1], ["Balance", 1], ["Due now", 1], ["Books, uniform paid", 1]], view.map(function (s, i) { return [i + 1, s.name, place(s), M.num(s.fee), M.num(s.conc), M.num(s.net), M.num(s.paid), M.num(s.balance), M.num(s.due), M.num(s.kits)]; }), ["", "Total", ""].concat(["fee", "conc", "net", "paid", "balance", "due", "kits"].map(function (k) { return M.num(M.sum(view, k)); })))) + "</section>", (dues ? "Fee defaulters " : "Fee list ") + picks());
     }
+    // a last line with the totals of the money columns
+    function withTotal(rows, name) {
+      if (!rows.length) return rows; var o = {};
+      Object.keys(rows[0]).forEach(function (k) { o[k] = k === name ? "Total" : typeof rows[0][k] === "number" && k !== "Days late" ? M.sum(rows, k) : ""; }); return rows.concat(o);
+    }
     function excelTab() {
       if (tab === "receipts") return M.excel({ "Fee collection": receipts.slice().reverse().map(function (r) { return { "Receipt": r.no, "Date": M.day(r.date), "Student name": r.studentName, "Student ID": r.studentId, "Class": r.className, "Tuition": live(r) ? r.tuition : 0, "Bus": live(r) ? r.bus : 0, "Hostel": live(r) ? r.hostel : 0, "Last year": live(r) ? r.old : 0, "Other": live(r) ? r.other : 0, "Other for": r.otherName, "Total": live(r) ? r.total : 0, "Mode": M.mode(r.mode), "Reference": r.refNo, "Status": live(r) ? "Paid" : "Cancelled", "Entered by": r.by }; }) }, "Globe_Fee_Collection_" + $("dFrom").value + "_" + $("dTo").value);
-      if (tab === "classes") return M.excel({ "Class-wise fees": classRows().map(function (r) { var o = { "Class": clsName(r.c) }; CK.forEach(function (k, i) { o[CH[i]] = r[k]; }); return o; }), "Concessions": given().map(function (s) { return { "Student name": s.name, "Class": place(s), "Fee": s.fee, "Concession": s.conc, "Net fee": s.net, "Reason": s.acc.concReason }; }) }, "Globe_Class_Fees_" + yearName());
+      if (tab === "classes") return M.excel({ "Class-wise fees": withTotal(classRows().map(function (r) { var o = { "Class": clsName(r.c) }; CK.forEach(function (k, i) { o[CH[i]] = r[k]; }); return o; }), "Class"), "Concessions": withTotal(given().map(function (s) { return { "Student name": s.name, "Class": place(s), "Fee": s.fee, "Concession": s.conc, "Net fee": s.net, "Reason": s.acc.concReason }; }), "Student name") }, "Globe_Class_Fees_" + yearName());
       var dues = tab === "dues";
-      M.excel(dues ? { "Fee defaulters": view.map(function (s) { return { "Student ID": s.id, "Student name": s.name, "Class": place(s), "Payment": stateName(s), "Father name": s.father, "Mobile": s.mobile, "Tuition due": s.dueBy.tuition || 0, "Bus due": s.dueBy.bus || 0, "Hostel due": s.dueBy.hostel || 0, "Last year due": s.dueBy.old || 0, "Total due": s.due, "Days late": late(s), "Last paid": s.last ? M.day(s.last) : "" }; }) }
-        : { "Fee list": view.map(function (s) { return { "Student ID": s.id, "Student name": s.name, "Class": place(s), "Payment": stateName(s), "Fee": s.fee, "Concession": s.conc, "Net fee": s.net, "Paid": s.paid, "Balance": s.balance, "Due now": s.due, "Books paid": s.items.books, "Uniform paid": s.items.uniform, "Books and uniform paid together": s.items.kit }; }) }, (dues ? "Globe_Fee_Defaulters_" : "Globe_Fee_List_") + D.today);
+      M.excel(dues ? { "Fee defaulters": withTotal(view.map(function (s) { return { "Student ID": s.id, "Student name": s.name, "Class": place(s), "Payment": stateName(s), "Father name": s.father, "Mobile": s.mobile, "Tuition due": s.dueBy.tuition || 0, "Bus due": s.dueBy.bus || 0, "Hostel due": s.dueBy.hostel || 0, "Last year due": s.dueBy.old || 0, "Total due": s.due, "Days late": late(s), "Last paid": s.last ? M.day(s.last) : "" }; }), "Student name") }
+        : { "Fee list": withTotal(view.map(function (s) { return { "Student ID": s.id, "Student name": s.name, "Class": place(s), "Payment": stateName(s), "Fee": s.fee, "Concession": s.conc, "Net fee": s.net, "Paid": s.paid, "Balance": s.balance, "Due now": s.due, "Books paid": s.items.books, "Uniform paid": s.items.uniform, "Books and uniform paid together": s.items.kit }; }), "Student name") }, (dues ? "Globe_Fee_Defaulters_" : "Globe_Fee_List_") + D.today);
     }
 
     /* ---------- presses ---------- */
