@@ -153,6 +153,16 @@
     }
 
   </style>
+  <style>
+    .tt .tile { align-content: center; column-gap: 7px !important; }
+    .tt .tile i { align-self: center; }
+    .tt .tile b { grid-column: 2 !important; grid-row: 1; align-self: center; }
+    .tt .tile span { grid-column: 1 / -1; grid-row: 2; text-align: left !important; white-space: normal !important; line-height: 1.2 !important; overflow-wrap: anywhere; }
+    #mapOdd summary { cursor: pointer; font-weight: 600; }
+    #mapOdd ul { margin: 8px 0 2px 20px; max-height: 260px; overflow: auto; }
+    #mapOdd li { margin: 4px 0; font-weight: 400; overflow-wrap: anywhere; }
+    @media print { .no-print { display: none !important; } }
+  </style>
   <link rel="stylesheet" href="globe_navy.css">
   <script src="globe_navy.js"></script>
   <link rel="stylesheet" href="globe_gloss.css">
@@ -172,7 +182,6 @@
       <button class="btn btn-gold" onclick="exportTimeTableExcel()">Excel</button>
       <button class="btn btn-cyan" id="pngBtn" onclick="downloadTimeTablePNG()">PNG</button>
       <button class="btn btn-glass" onclick="printTimeTable()">Print</button>
-      <button class="btn btn-green" id="syncSheetBtn" onclick="syncSeedToSheet()">Sync Seed to Sheet</button>
       <button class="btn btn-glass" onclick="loadTimeTable(true)">Refresh</button>
     </div>
   </div>
@@ -215,6 +224,9 @@
       CO Note: Every Friday CDF Exam (3.15 PM – 4.00 PM) • 1st & 3rd Saturday Mains Exams (9.00 AM – 12.00 Noon).
     </div>
 
+    <div class="note-banner no-print" id="mapNote" style="display:none;"></div>
+    <details class="note-banner no-print" id="mapOdd" style="display:none;"><summary></summary><ul></ul></details>
+
     <div class="tt-days" id="ttDays"></div>
     <div class="tt-list" id="ttList"></div>
     <div class="table-wrap tt">
@@ -246,36 +258,7 @@
       { value: "EVENING", label: "EVENING STUDY HOURS" }
     ];
 
-    var SEED_ENTRIES = [
-      { Wing:"PRIMARY", ClassSection:"1-ORCHID", Day:"Monday", SlotType:"CLASS", PeriodNo:"1", TimeSlot:"09:15-10:00", Subject:"ENGLISH", Faculty:"-" },
-      { Wing:"PRIMARY", ClassSection:"1-ORCHID", Day:"Monday", SlotType:"CLASS", PeriodNo:"2", TimeSlot:"10:00-10:45", Subject:"Karate", Faculty:"-" },
-      { Wing:"PRIMARY", ClassSection:"1-ORCHID", Day:"Monday", SlotType:"CLASS", PeriodNo:"3", TimeSlot:"10:55-11:40", Subject:"MATHS", Faculty:"-" },
-      { Wing:"PRIMARY", ClassSection:"1-ORCHID", Day:"Monday", SlotType:"CLASS", PeriodNo:"4", TimeSlot:"11:40-12:25", Subject:"Games", Faculty:"-" },
-      { Wing:"PRIMARY", ClassSection:"1-ORCHID", Day:"Monday", SlotType:"CLASS", PeriodNo:"5", TimeSlot:"01:00-01:45", Subject:"EVS", Faculty:"-" },
-      { Wing:"PRIMARY", ClassSection:"1-ORCHID", Day:"Monday", SlotType:"CLASS", PeriodNo:"6", TimeSlot:"01:45-02:30", Subject:"HINDI", Faculty:"-" },
-      { Wing:"PRIMARY", ClassSection:"1-ORCHID", Day:"Monday", SlotType:"CLASS", PeriodNo:"7", TimeSlot:"02:30-03:15", Subject:"Telugu", Faculty:"-" },
-      { Wing:"PRIMARY", ClassSection:"1-ORCHID", Day:"Monday", SlotType:"CLASS", PeriodNo:"8", TimeSlot:"03:15-04:00", Subject:"EVS", Faculty:"-" },
-
-      { Wing:"HIGH_SCHOOL", ClassSection:"06 PEARLS", Day:"Monday", SlotType:"CLASS", PeriodNo:"1", TimeSlot:"09:15-10:00", Subject:"MATHS", Faculty:"Yamuna" },
-      { Wing:"HIGH_SCHOOL", ClassSection:"06 PEARLS", Day:"Monday", SlotType:"CLASS", PeriodNo:"2", TimeSlot:"10:00-10:45", Subject:"MATHS", Faculty:"Yamuna" },
-      { Wing:"HIGH_SCHOOL", ClassSection:"06 PEARLS", Day:"Monday", SlotType:"CLASS", PeriodNo:"3", TimeSlot:"10:55-11:40", Subject:"HINDI", Faculty:"Manjula" },
-      { Wing:"HIGH_SCHOOL", ClassSection:"06 PEARLS", Day:"Monday", SlotType:"CLASS", PeriodNo:"4", TimeSlot:"11:40-12:25", Subject:"SOCIAL", Faculty:"Lavanya" },
-      { Wing:"HIGH_SCHOOL", ClassSection:"06 PEARLS", Day:"Monday", SlotType:"CLASS", PeriodNo:"5", TimeSlot:"01:00-01:45", Subject:"TELUGU", Faculty:"Malathi" },
-      { Wing:"HIGH_SCHOOL", ClassSection:"06 PEARLS", Day:"Monday", SlotType:"CLASS", PeriodNo:"6", TimeSlot:"01:45-02:30", Subject:"ENGLISH", Faculty:"Indira" },
-      { Wing:"HIGH_SCHOOL", ClassSection:"06 PEARLS", Day:"Monday", SlotType:"CLASS", PeriodNo:"7", TimeSlot:"02:30-03:15", Subject:"Computer", Faculty:"-" },
-      { Wing:"HIGH_SCHOOL", ClassSection:"06 PEARLS", Day:"Monday", SlotType:"CLASS", PeriodNo:"8", TimeSlot:"03:15-04:00", Subject:"SCIENCE", Faculty:"Sai" },
-
-      { Wing:"STUDY_HOURS", ClassSection:"JUNIORS", Day:"Monday", SlotType:"CLASS", PeriodNo:"MS1", TimeSlot:"06:00-07:30", Subject:"CHEMISTRY", Faculty:"-" },
-      { Wing:"STUDY_HOURS", ClassSection:"SENIORS", Day:"Monday", SlotType:"CLASS", PeriodNo:"MS1", TimeSlot:"06:00-07:30", Subject:"CHEMISTRY", Faculty:"-" },
-      { Wing:"STUDY_HOURS", ClassSection:"JUNIORS", Day:"Monday", SlotType:"CLASS", PeriodNo:"ES1", TimeSlot:"05:00-06:30", Subject:"MATHS", Faculty:"DS" },
-      { Wing:"STUDY_HOURS", ClassSection:"JUNIORS", Day:"Monday", SlotType:"CLASS", PeriodNo:"ES2", TimeSlot:"06:30-08:00", Subject:"PHYSICS", Faculty:"-" },
-      { Wing:"STUDY_HOURS", ClassSection:"JUNIORS", Day:"Monday", SlotType:"CLASS", PeriodNo:"ES3", TimeSlot:"08:30-10:00", Subject:"CHEMISTRY", Faculty:"-" },
-      { Wing:"STUDY_HOURS", ClassSection:"SENIORS", Day:"Monday", SlotType:"CLASS", PeriodNo:"ES1", TimeSlot:"05:00-06:30", Subject:"PHYSICS", Faculty:"-" },
-      { Wing:"STUDY_HOURS", ClassSection:"SENIORS", Day:"Monday", SlotType:"CLASS", PeriodNo:"ES2", TimeSlot:"06:30-08:00", Subject:"CHEMISTRY", Faculty:"-" },
-      { Wing:"STUDY_HOURS", ClassSection:"SENIORS", Day:"Monday", SlotType:"CLASS", PeriodNo:"ES3", TimeSlot:"08:30-10:00", Subject:"MATHS", Faculty:"TS" }
-    ];
-
-    var entries = SEED_ENTRIES.slice();
+    var entries = [], mapping = null;
     var currentView = "CLASS";
     var currentBadgeText = "TIME TABLE";
 
@@ -456,7 +439,7 @@
           }
         });
         var classes = Object.keys(classSet).sort();
-        fCls.innerHTML = classes.map(function (c) { return '<option value="' + c + '">' + c + '</option>'; }).join("");
+        fCls.innerHTML = classes.map(function (c) { return '<option value="' + esc_(c) + '">' + esc_(c) + '</option>'; }).join("");
         if (classes.indexOf(prevCls) >= 0) fCls.value = prevCls;
         else if (classes.length) fCls.value = classes[0];
       }
@@ -466,7 +449,7 @@
       var facs = Object.keys(facSet).sort();
       var fFac = document.getElementById("fFaculty");
       var prevFac = fFac.value;
-      fFac.innerHTML = facs.map(function (f) { return '<option value="' + f + '">' + f + '</option>'; }).join("");
+      fFac.innerHTML = facs.map(function (f) { return '<option value="' + esc_(f) + '">' + esc_(f) + '</option>'; }).join("");
       if (facs.indexOf(prevFac) >= 0) fFac.value = prevFac;
     }
 
@@ -525,7 +508,20 @@
       syncPrintMeta_(studyRows.length + " Slots", (sessionKey === "MORNING" ? "MORNING STUDY HOURS" : "EVENING STUDY HOURS") + " (JR & SR)");
     }
 
+    // What came from Subject mapping, and what could not be used. The list comes only for Admin and Principal.
+    function showMapping_() {
+      var note = document.getElementById("mapNote"), odd = document.getElementById("mapOdd"), m = mapping, list = (m && m.notes) || [];
+      var old = (m && m.oldNames) || [], text = "";
+      if (m && currentView === "FACULTY" && m.done && old.length) text = "Clash check is not complete yet: some periods still have the old names (" + old.join(", ") + "). The same teacher can be in the list under two names until Subject mapping is finished.";
+      else if (m && m.notes && currentView === "CLASS") text = m.done + " of " + m.total + " periods show the teacher from Subject mapping. The others keep the present name.";
+      note.innerText = text; note.style.display = text ? "" : "none";
+      odd.style.display = list.length && currentView !== "STUDY" ? "" : "none";
+      odd.querySelector("summary").innerText = "Subject mapping: " + list.length + " to check";
+      odd.querySelector("ul").innerHTML = list.map(function (x) { return "<li>" + esc_(x) + "</li>"; }).join("");
+    }
+
     function renderCurrentView() {
+      showMapping_();
       var wing = document.getElementById("fWing").value;
 
       if (currentView === "STUDY" || wing === "STUDY_HOURS") {
@@ -619,35 +615,14 @@
         .then(function (r) { return r.json(); })
         .then(function (res) {
           if (res && res.ok && Array.isArray(res.entries) && res.entries.length) {
-            entries = res.entries;
+            entries = res.entries; mapping = res.mapping || null;
             writeCache(entries);
             populateFilters();
             renderCurrentView();
-            if (showToastMsg) showToast("Time Table synced from Sheet!");
-          }
+            if (showToastMsg) showToast("Time table is up to date");
+          } else showToast(res && res.ok ? "The time table sheet is empty" : "Time table could not be opened. " + ((res && res.error) || ""));
         })
-        .catch(function () {});
-    }
-
-    function syncSeedToSheet() {
-      var btn = document.getElementById("syncSheetBtn");
-      btn.disabled = true; btn.innerText = "Syncing...";
-      fetch(SCRIPT_URL, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        redirect: "follow",
-        body: JSON.stringify({ action: "saveTimeTable", replaceWing: "ALL", entries: SEED_ENTRIES })
-      })
-      .then(function (r) { return r.json(); })
-      .then(function (res) {
-        if (res && res.ok) {
-          clearCache();
-          entries = SEED_ENTRIES.slice();
-          writeCache(entries);
-          showToast("Synced " + (res.count || SEED_ENTRIES.length) + " rows to TimeTable_Master!");
-        } else { showToast("Sync failed"); }
-      })
-      .finally(function () { btn.disabled = false; btn.innerText = "Sync Seed to Sheet"; });
+        .catch(function () { showToast("Time table could not be opened. Please press Refresh."); });
     }
 
     function exportTimeTableExcel() {
