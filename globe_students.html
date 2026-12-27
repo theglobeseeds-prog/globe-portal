@@ -36,6 +36,7 @@
     .chart-top span::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 7px; border-radius: 3px; background: #7fb0d2; vertical-align: -1px; }
     .chart-top .college::before { background: #e3b45c; }
     .chart-top button { margin-left: auto; min-height: 36px; padding: 6px 14px; border: 1px solid #ffffff4d; border-radius: 10px; font-size: 14.5px; font-weight: 500; color: #fff; background: #ffffff17; }
+    .chart-top .b2 { margin-left: 0; }
     .chart-top button:hover { background: #ffffff2e; }
     .bars { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 8px; align-items: end; min-height: 188px; }
     .topbar > div { scrollbar-width: none; }
@@ -228,6 +229,7 @@
   <link rel="stylesheet" href="globe_navy.css">
   <script src="globe_navy.js"></script>
   <link rel="stylesheet" href="globe_gloss.css">
+  <link rel="stylesheet" href="globe_student_view.css">
   <script src="globe_gloss.js"></script>
 </head>
 <body>
@@ -244,6 +246,11 @@
   </div>
 
   <main class="workspace">
+    <div class="finder" id="finder" hidden>
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/></svg>
+      <input type="search" class="inp" id="q" role="combobox" aria-expanded="false" aria-controls="hits" aria-label="Find a student" placeholder="Student ID, adm. no., name or mobile" autocomplete="off">
+      <div class="hits" id="hits" role="listbox" aria-label="Students found" hidden></div>
+    </div>
     <div id="data" hidden>
       <section class="hero-st" aria-label="Strength">
         <div class="total" id="total"></div>
@@ -252,10 +259,6 @@
     </div>
     <div class="secs" id="secs" role="group" aria-label="Choose a section" hidden></div>
     <div class="tools" id="tools" hidden>
-      <div class="find">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/></svg>
-        <input type="search" class="inp" id="q" aria-label="Search students" placeholder="Name, adm. no. or mobile" autocomplete="off">
-      </div>
       <select class="sel" id="fGender" aria-label="Boys or girls"><option value="">Boys and girls</option><option value="MALE">Boys</option><option value="FEMALE">Girls</option></select>
       <select class="sel" id="fNew" aria-label="Old or new students"><option value="">Old and new</option><option value="NEW">New this year</option><option value="OLD">Joined earlier</option></select>
       <select class="sel" id="fStay" aria-label="Hostel or day scholars" hidden><option value="">Hostel and day</option><option value="RESIDENTIAL">Hostel</option><option value="DAY SCHOLAR">Day scholars</option></select>
@@ -268,6 +271,7 @@
   </main>
 
   <dialog id="profile" aria-labelledby="pName"></dialog>
+  <dialog id="teachers" aria-labelledby="tTitle"></dialog>
   <dialog id="importer" aria-labelledby="imTitle"></dialog>
   <div id="toast" role="status"></div>
   <div id="loading"></div>
@@ -321,7 +325,7 @@
         $("importBtn").hidden = !canImport; $("excelBtn").hidden = mine; $("photoBtn").hidden = !canPhoto;
         draw(); GlobePhotos.load();
       }).catch(function (e) {
-        $("data").hidden = $("tools").hidden = $("secs").hidden = true;
+        $("data").hidden = $("tools").hidden = $("secs").hidden = $("finder").hidden = true;
         message("The list did not open", e.message, '<button type="button" class="btn btn-blue" onclick="load()">Try again</button>');
       }).finally(function () { busy(false); });
     }
@@ -335,7 +339,7 @@
     /* ---------- the page ---------- */
     function draw() {
       var none = !all.length;
-      $("data").hidden = $("tools").hidden = none;
+      $("data").hidden = $("tools").hidden = $("finder").hidden = none;
       document.querySelectorAll(".need").forEach(function (b) { b.disabled = none; });
       if (none) {
         $("secs").hidden = true;
@@ -346,7 +350,7 @@
       $("total").innerHTML = '<div class="grand"><b>' + all.length + "</b><span>" + (mine ? "students in your classes" : "students this year") + "<br>" + fresh + ' joined this year</span></div><div class="wings">' + w.map(function (x) {
         return '<section class="wing ' + x.key + '"><h2>' + x.name + "<b>" + x.n + '</b></h2><div class="split" aria-hidden="true"><i style="flex:' + x.boys + '"></i><i style="flex:' + x.girls + '"></i></div><div class="split-key"><span>' + x.boys + " boys</span><span>" + x.girls + " girls</span></div></section>";
       }).join("") + "</div>";
-      $("chartTop").innerHTML = w.map(function (x) { return '<span class="' + x.key + '">' + x.name + " classes</span>"; }).join("") + (mine ? "" : '<button type="button" onclick="printStrength()">Strength report</button>');
+      $("chartTop").innerHTML = w.map(function (x) { return '<span class="' + x.key + '">' + x.name + " classes</span>"; }).join("") + (mine ? "" : '<button type="button" onclick="printStrength()">Strength report</button>' + (canImport ? '<button type="button" class="b2" onclick="GlobeView.openTeachers()">Class teachers</button>' : ""));
       var order = Object.keys(CLASSES).filter(function (c) { return !mine || count(all, "className", c); }), sizes = order.map(function (c) { return count(all, "className", c); }), top = Math.max.apply(null, sizes);
       $("bars").className = "bars" + (pick.cls ? " picked" : "");
       $("bars").style.gridTemplateColumns = "repeat(" + order.length + ", minmax(0, " + (mine ? "90px" : "1fr") + "))";
@@ -446,19 +450,21 @@
           '<div class="p-body" id="pBody"><div class="box">Opening the details…</div></div><div class="p-foot"><button type="button" class="btn btn-white" id="pPrev" aria-label="Previous student">‹ Previous</button><button type="button" class="btn btn-white" id="pNext" aria-label="Next student">Next ›</button><span class="grow"></span>' + (canImport ? '<button type="button" class="btn btn-blue" id="pEdit" disabled>Edit</button>' : "") +
           (/^[6-9]\d{9}$/.test(s.motherMobile) ? '<a class="btn btn-white" style="display:inline-flex;align-items:center;text-decoration:none" href="tel:+91' + s.motherMobile + '">Call</a>' : "") + '<button type="button" class="btn btn-gold" id="pPrint" disabled>Print</button></div>';
         [["pPrev", -1], ["pNext", 1]].forEach(function (x) { var to = view[at + x[1]]; $(x[0]).disabled = !to; $(x[0]).onclick = function () { openProfile(to.id); }; });
-        $("pPrint").onclick = printProfile; $("pPic").onclick = function () { GlobePhotos.openOne(all.find(function (x) { return x.id === id; })); };
+        $("pPrint").onclick = GlobeView.print; $("pPic").onclick = function () { GlobePhotos.openOne(all.find(function (x) { return x.id === id; })); };
         if ($("pEdit")) $("pEdit").onclick = function () { openEdit(s.id); };
         if (!box.open) box.showModal();
       }
-      api({ action: "getStudent", studentId: id, showNumbers: !!showNumbers }).then(function (d) {
-        if (run !== profileRun || !box.open) return;
-        current = { s: s, d: d }; $("pPrint").disabled = false; if ($("pEdit")) $("pEdit").disabled = false;
-        $("pBody").innerHTML = (s.checks ? '<div class="box warn"><h3>To check</h3><ul>' + s.checks.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + '</ul><button type="button" class="btn btn-blue btn-sm" style="margin-top:12px" id="pFix">Correct these</button></div>' : "") + profileParts(d).map(function (g) {
-          var btn = g[0] === "Government numbers" && d.canShow ? '<button type="button" class="btn btn-white btn-sm" id="pShow">Show full numbers</button>' : "";
-          return '<section class="box"><h3>' + g[0] + btn + "</h3>" + facts(d.fields, g[1]) + "</section>";
-        }).join("");
+      var paint = function () {
+        if (run !== profileRun || !box.open || !current) return;
+        var top = $("pBody").scrollTop; GlobeView.paint(current.s, current.d, current.m); $("pBody").scrollTop = top;
+        $("pPrint").disabled = !current.m; if ($("pEdit")) $("pEdit").disabled = false;
         if ($("pFix")) $("pFix").onclick = function () { openEdit(id); };
         if ($("pShow")) $("pShow").onclick = function () { this.disabled = true; this.textContent = "Opening…"; openProfile(id, true); };
+      }, more = showNumbers && current ? current.m : null;
+      if (!more) api({ action: "getStudentMore", studentId: id }).catch(function () { return { failed: true }; }).then(function (m) { if (run !== profileRun) return; more = m; if (current) { current.m = m; paint(); } });
+      api({ action: "getStudent", studentId: id, showNumbers: !!showNumbers }).then(function (d) {
+        if (run !== profileRun || !box.open) return;
+        current = { s: s, d: d, m: more }; paint();
       }).catch(function (e) { if (run === profileRun && box.open) $("pBody").innerHTML = '<div class="box">' + esc(e.message) + "</div>"; });
     }
     function mayLeave() { return !editing || !dirty() || confirm("The changes are not saved. Leave without saving?"); }
@@ -703,7 +709,8 @@
     }
     function clearFilters() { pick = { cls: "", sec: null, check: false }; $("q").value = ""; $("fGender").value = ""; $("fNew").value = ""; $("fStay").value = ""; $("fPhoto").value = ""; }
 
-    load();
-  </script>
+    </script>
+  <script src="globe_student_view.js"></script>
+  <script>load();</script>
 </body>
 </html>

@@ -16,6 +16,23 @@
   <link rel="stylesheet" href="globe_fees_school.css">
   <script src="globe_fees_school.js"></script>
   <style>
+    /* row colour by how much of the fee is paid */
+    .keys{display:flex;flex-wrap:wrap;gap:8px}.keys[hidden]{display:none}
+    .keys button{display:flex;align-items:center;gap:8px;padding:7px 13px;border:1px solid #d3dee6;border-radius:10px;background:#fff;font:inherit;font-size:14px;color:#12304a;cursor:pointer}
+    .keys button:hover{border-color:#1f5f8b}.keys button[aria-pressed=true]{border-color:#12304a;box-shadow:inset 0 0 0 1px #12304a}.keys button b{font-weight:600}
+    .keys i{width:15px;height:15px;border-radius:4px;border:1px solid #c3d0da;background:#fff}
+    .keys .p-none i{background:#f3c6c1;border-color:#d98d85}.keys .p-part i{background:#f8e2a8;border-color:#d9b75c}.keys .p-full i{background:#bfe3cf;border-color:#7fbd9b}
+    .list tbody tr.p-none td{background:#fcecea}.list tbody tr.p-part td{background:#fef8e6}.list tbody tr.p-full td{background:#ebf6f0}
+    .list tbody tr.p-none:hover td{background:#f9dfdc}.list tbody tr.p-part:hover td{background:#fcf0cd}.list tbody tr.p-full:hover td{background:#dcefe4}
+    tr.p-none .pill,tr.p-part .pill,tr.p-full .pill{background:#fff}
+    .pr-t th{white-space:normal!important}
+    .pr-t tbody tr.p-none td{background:#fbdfdc}.pr-t tbody tr.p-part td{background:#fdf1cd}.pr-t tbody tr.p-full td{background:#dcefe4}.pr-t tbody tr.p-ok td{background:#fff}
+    @media(max-width:760px){.keys{display:grid;grid-template-columns:1fr 1fr}.keys button{padding:7px 10px;font-size:13.5px;text-align:left}
+      .cards tbody tr.p-none{background:#fcecea}.cards tbody tr.p-part{background:#fef8e6}.cards tbody tr.p-full{background:#ebf6f0}.cards tbody tr[class^=p-] td{background:none!important}}
+    .extra{margin-top:14px;border:1px solid #d3dee6;border-radius:12px;background:#f5f8fa}.extra summary{padding:11px 14px;font-size:14.5px;font-weight:500;color:#1f5f8b;cursor:pointer}
+    .extra .hint{padding:0 14px;margin:0 0 10px}.extra .pay{padding:0 14px 14px}
+    .kit{margin-top:14px;padding-top:12px;border-top:1px solid #e4eaef}.kit h4{margin:0 0 6px;font-size:14.5px;font-weight:600;color:#1f5f8b}
+    .kit p{display:flex;align-items:center;gap:10px;margin:0;padding:4px 0;font-size:14.5px}.kit p span:first-child{flex:1}.kit b{min-width:70px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
     .acc th+th,.acc td+td{padding-left:12px}
     /* phone: one line of five amounts, each with its name on top, so that they add up on sight */
     @media(max-width:760px){
@@ -24,6 +41,7 @@
       .cards.fee-list tbody td.sum{display:block;text-align:left!important;font-size:13.5px}
       .cards.fee-list tbody td.sum::before{display:block;font-size:12px}.fee-list td.sum .t1{font-size:13.5px}.fee-list td.sum .sub2{font-size:12px}
       .cards.fee-list tbody td.now{grid-column:span 3;align-self:center;text-align:left!important}.fee-list tbody td.go{grid-column:span 2}
+      .cards.fee-list tbody td.kits:not(.c-hide){display:block;grid-column:1/-1;order:1;text-align:left!important;font-size:13.5px}
     }
     @media(max-width:560px){
       .acc,.acc thead,.acc tbody{display:block}
@@ -71,6 +89,7 @@
       <button type="button" class="btn btn-white" id="resetBtn" disabled>Reset</button>
       <div class="shown" id="shown" role="status"></div>
     </div>
+    <div class="keys" id="keys" role="group" aria-label="Show students by payment" hidden></div>
     <div class="tools" id="dates" hidden>
       <label>From <input type="date" class="inp" id="dFrom"></label><label>To <input type="date" class="inp" id="dTo"></label>
       <button type="button" class="btn btn-white" data-range="today">Today</button><button type="button" class="btn btn-white" data-range="month">This month</button><button type="button" class="btn btn-white" data-range="last">Last month</button>
@@ -89,10 +108,15 @@
   <script>
     var M = Money, esc = M.esc, rs = M.rs, D = null, all = [], view = [], receipts = [], tab = "students", cls = "", openId = "", runs = 0;
     var PAID = [["booksBefore", "Books"], ["uniformBefore", "Uniform"], ["kitBefore", "Books and uniform"]];
+    var ITEMS = [["books", "Books"], ["uniform", "Uniform"], ["kit", "Books and uniform"]];      // paid, shown apart: not in the fee, balance or due
     var HEADS = [["tuition", "Tuition"], ["bus", "Bus"], ["hostel", "Hostel"], ["old", "Last year's balance"]];
     function clsName(c) { return c === "NURSERY" ? "Nursery" : c === "LKG" || c === "UKG" ? c : c === "JUNIOR INTER" ? "Inter 1st year" : c === "SENIOR INTER" ? "Inter 2nd year" : "Class " + c; }
     function place(s) { return clsName(s.className) + (s.section ? " " + (s.wing === "COLLEGE" ? s.section.replace("BIPC", "BiPC") : M.cap(s.section)) : ""); }
     function left(s, k) { var h = s.heads[k]; return Math.max(0, h[0] - h[1] - h[2]); }
+    // How much of the fee is paid. Books and uniform do not count. A student with full concession has nothing to pay.
+    var STATES = [["none", "Nothing paid"], ["part", "Part paid, amount due"], ["ok", "Up to date"], ["full", "Full year paid"]], pay = "";
+    function state(s) { return !s.fee && !s.paid ? "" : !s.balance ? "full" : !s.paid ? "none" : s.due ? "part" : "ok"; }
+    function stateName(s) { var x = STATES.find(function (k) { return k[0] === s.state; }); return x ? x[1] : "No fee yet"; }
     function late(s) { return s.since ? Math.max(1, Math.round((Date.parse(D.today) - Date.parse(s.since)) / 864e5)) : 0; }
     function yearName() { return D.year + "-" + String(D.year + 1).slice(2); }
     function lastPaid(s) { return s.last ? M.day(s.last) : s.paid ? "Before portal" : "Never"; }
@@ -103,21 +127,21 @@
       return M.api({ action: "getFees" }).then(function (d) {
         D = d; var order = Object.keys(d.classes);
         all = d.students.sort(function (a, b) { return order.indexOf(a.className) - order.indexOf(b.className) || a.section.localeCompare(b.section) || a.name.localeCompare(b.name); });
-        all.forEach(function (s) { s.net = s.fee - s.conc; s.find = [s.name, s.father, s.admissionNo, s.mobile, s.id].join(" ").toLowerCase(); });
+        all.forEach(function (s) { s.net = s.fee - s.conc; s.state = state(s); s.items = s.items || { books: Number(s.acc.booksBefore) || 0, uniform: Number(s.acc.uniformBefore) || 0, kit: Number(s.acc.kitBefore) || 0 }; s.kits = s.items.books + s.items.uniform + s.items.kit; s.find = [s.name, s.father, s.admissionNo, s.mobile, s.id].join(" ").toLowerCase(); });
         d.order = order.filter(function (c) { return all.some(function (s) { return s.className === c; }); });
         $("yearText").textContent = "Tuition, bus and hostel, " + yearName();
         $("setBtn").hidden = $("fillBtn").hidden = !d.can.settings;
         $("fCls").innerHTML = '<option value="">All classes</option>' + d.order.map(function (c) { return '<option value="' + c + '">' + clsName(c) + "</option>"; }).join(""); $("fCls").value = cls;
         if (!$("dFrom").value) { $("dFrom").value = $("dTo").value = d.today; }
         draw();
-      }).catch(function (e) { ["hero", "tabs", "tools", "dates", "setNote"].forEach(function (i) { $(i).hidden = true; }); $("out").innerHTML = '<div class="list">' + M.empty("Fees did not open", e.message, '<button type="button" class="btn btn-blue" onclick="load()">Try again</button>') + "</div>"; })
+      }).catch(function (e) { ["hero", "tabs", "tools", "keys", "dates", "setNote"].forEach(function (i) { $(i).hidden = true; }); $("out").innerHTML = '<div class="list">' + M.empty("Fees did not open", e.message, '<button type="button" class="btn btn-blue" onclick="load()">Try again</button>') + "</div>"; })
         .finally(function () { M.busy(false); });
     }
 
     /* ---------- the page ---------- */
     function draw() {
       var none = !all.length; $("hero").hidden = $("tabs").hidden = none;
-      if (none) { $("tools").hidden = $("dates").hidden = true; $("out").innerHTML = '<div class="list">' + M.empty("No students yet", "Fees start after the students list is in the portal. Open Students and import the Excel list first.") + "</div>"; return; }
+      if (none) { $("tools").hidden = $("dates").hidden = $("keys").hidden = true; $("out").innerHTML = '<div class="list">' + M.empty("No students yet", "Fees start after the students list is in the portal. Open Students and import the Excel list first.") + "</div>"; return; }
       var unset = D.order.filter(function (c) { return !D.settings.tuition[c] && (!/INTER/.test(c) || all.some(function (s) { return s.className === c && !s.heads.tuition[0]; })); });
       $("setNote").hidden = !unset.length;
       $("setNote").innerHTML = "<span>" + (unset.length === D.order.length || !D.settings.saved ? "The class fees are not entered yet." : "No fee is entered for " + unset.map(clsName).join(", ") + ".") + (D.can.settings ? "" : " Ask Admin to enter them.") + "</span>" + (D.can.settings ? '<button type="button" class="btn btn-gold" onclick="openSettings()">Enter the fees</button>' : "");
@@ -132,21 +156,24 @@
       }).join("");
       document.querySelectorAll(".tab-btn").forEach(function (b) { var on = b.dataset.tab === tab; b.classList.toggle("active", on); b.setAttribute("aria-selected", on); });
       document.querySelectorAll(".need").forEach(function (b) { b.disabled = false; });
-      $("tools").hidden = tab === "receipts" || tab === "classes"; $("dates").hidden = tab !== "receipts"; $("fHead").hidden = tab !== "dues";
+      $("keys").hidden = tab === "receipts" || tab === "classes"; $("tools").hidden = tab === "receipts" || tab === "classes"; $("dates").hidden = tab !== "receipts"; $("fHead").hidden = tab !== "dues";
       if (tab === "receipts") loadReceipts(); else if (tab === "classes") drawClasses(); else drawList();
     }
     function headDue(s) { var h = $("fHead").value; return tab === "dues" && h ? s.dueBy[h] || 0 : s.due; }
     function drawList() {
-      $("resetBtn").disabled = !(cls || $("q").value || (tab === "dues" && $("fHead").value));
+      if (tab === "dues" && (pay === "ok" || pay === "full")) pay = "";      // nobody there is up to date
+      $("resetBtn").disabled = !(cls || pay || $("q").value || (tab === "dues" && $("fHead").value));
       var words = $("q").value.toLowerCase().split(/\s+/).filter(Boolean), dues = tab === "dues";
       view = all.filter(function (s) { return (!cls || s.className === cls) && (!dues || headDue(s) > 0) && words.every(function (w) { return s.find.indexOf(w) !== -1; }); });
+      $("keys").innerHTML = STATES.slice(0, dues ? 2 : 4).map(function (k) { return '<button type="button" class="p-' + k[0] + '" data-pay="' + k[0] + '" aria-pressed="' + (pay === k[0]) + '"><i></i>' + k[1] + " <b>" + view.filter(function (s) { return s.state === k[0]; }).length + "</b></button>"; }).join("");
+      if (pay) view = view.filter(function (s) { return s.state === pay; });
       if (dues) view.sort(function (a, b) { return headDue(b) - headDue(a); });
       $("shown").innerHTML = dues ? "<b>" + view.length + "</b> students, <b>" + rs(M.sum(view, headDue)) + "</b> due" : "<b>" + view.length + "</b> students";
-      if (!view.length) { $("out").innerHTML = '<div class="list">' + (dues && !words.length ? M.empty("Nothing is due", "No instalment is late for this choice.") : M.empty("No student matches", "Try fewer letters of the name, or choose all classes.")) + "</div>"; return; }
-      $("out").innerHTML = '<div class="list cards' + (dues ? "" : " fee-list") + '"><table><thead><tr><th>Student</th><th>Class</th>' + (dues ? '<th class="r">Due now</th><th>Late by</th><th class="c-opt">For</th><th class="c-opt">Last paid</th><th>Parent</th>' : '<th class="r c-opt">Fee</th><th class="r c-opt">Concession</th><th class="r">Net fee</th><th class="r">Paid</th><th class="r">Balance</th><th class="r">Due now</th><th></th>') + "</tr></thead><tbody>" + view.map(function (s) {
-        var who = '<tr data-id="' + s.id + '"><td><button type="button" class="who"><span><b>' + esc(s.name) + "</b><small>" + s.id + (s.admissionNo ? ", adm. no. " + esc(s.admissionNo) : "") + '</small></span></button></td><td class="r-m"><span class="pill">' + esc(place(s)) + "</span></td>";
+      if (!view.length) { $("out").innerHTML = '<div class="list">' + (dues && !words.length && !pay ? M.empty("Nothing is due", "No instalment is late for this choice.") : M.empty("No student matches", "Press Reset to see all students.")) + "</div>"; return; }
+      $("out").innerHTML = '<div class="list cards' + (dues ? "" : " fee-list") + '"><table><thead><tr><th>Student</th><th>Class</th>' + (dues ? '<th class="r">Due now</th><th>Late by</th><th class="c-opt">For</th><th class="c-opt">Last paid</th><th>Parent</th>' : '<th class="r c-opt">Fee</th><th class="r c-opt">Concession</th><th class="r">Net fee</th><th class="r">Paid</th><th class="r">Balance</th><th class="r">Due now</th><th class="r c-opt">Books, uniform<br>paid</th><th></th>') + "</tr></thead><tbody>" + view.map(function (s) {
+        var who = '<tr data-id="' + s.id + '"' + (s.state ? ' class="p-' + s.state + '"' : "") + '><td><button type="button" class="who"><span><b>' + esc(s.name) + "</b><small>" + s.id + (s.admissionNo ? ", adm. no. " + esc(s.admissionNo) : "") + '</small></span></button></td><td class="r-m"><span class="pill">' + esc(place(s)) + "</span></td>";
         if (dues) return who + '<td class="r n over">' + rs(headDue(s)) + '</td><td class="n" data-l="Late by">' + late(s) + ' days</td><td class="c-opt c-hide">' + HEADS.filter(function (h) { return s.dueBy[h[0]]; }).map(function (h) { return h[1]; }).join(", ") + '</td><td class="n c-opt c-hide">' + (lastPaid(s)) + '</td><td class="c-full"><div class="acts">' + reach(s) + "</div></td></tr>";
-        return who + '<td class="r n c-opt c-hide sum" data-l="Fee">' + rs(s.fee) + (s.heads.old[0] ? '<span class="sub2">with last year ' + rs(s.heads.old[0]) + "</span>" : "") + '</td><td class="r n c-opt c-hide sum" data-l="Concession">' + rs(s.conc) + '</td><td class="r n sum" data-l="Net fee"><b class="t1">' + rs(s.net) + '</b></td><td class="r n sum" data-l="Paid">' + rs(s.paid) + '</td><td class="r n sum" data-l="Balance">' + rs(s.balance) + '</td><td class="r n now"' + (s.due ? ' data-l="Due now"' : "") + ">" + (s.due ? '<span class="pill due">' + rs(s.due) + "</span>" : s.fee || s.paid ? '<span class="pill ok">' + (s.balance ? "On time" : "Paid") + "</span>" : '<span class="pill">No fee yet</span>') + '</td><td class="r go"><span class="btn btn-gold btn-sm">Collect</span></td></tr>';
+        return who + '<td class="r n c-opt c-hide sum" data-l="Fee">' + rs(s.fee) + (s.heads.old[0] ? '<span class="sub2">with last year ' + rs(s.heads.old[0]) + "</span>" : "") + '</td><td class="r n c-opt c-hide sum" data-l="Concession">' + rs(s.conc) + '</td><td class="r n sum" data-l="Net fee"><b class="t1">' + rs(s.net) + '</b></td><td class="r n sum" data-l="Paid">' + rs(s.paid) + '</td><td class="r n sum" data-l="Balance">' + rs(s.balance) + '</td><td class="r n now"' + (s.due ? ' data-l="Due now"' : "") + ">" + (s.due ? '<span class="pill due">' + rs(s.due) + "</span>" : s.fee || s.paid ? '<span class="pill ok">' + (s.balance ? "On time" : "Paid") + "</span>" : '<span class="pill">No fee yet</span>') + '</td><td class="r n c-opt kits' + (s.kits ? "" : " c-hide") + '" data-l="Books, uniform paid">' + rs(s.kits) + '</td><td class="r go"><span class="btn btn-gold btn-sm">Collect</span></td></tr>';
       }).join("") + "</tbody></table></div>";
     }
     function reach(s) {
@@ -161,9 +188,9 @@
 
     /* ---------- class report ---------- */
     function classRows() {
-      return D.order.map(function (c) { var g = all.filter(function (s) { return s.className === c; }); return { c: c, n: g.length, fee: M.sum(g, "fee"), conc: M.sum(g, "conc"), net: M.sum(g, "net"), paid: M.sum(g, "paid"), balance: M.sum(g, "balance"), due: M.sum(g, "due"), late: g.filter(function (s) { return s.due; }).length }; });
+      return D.order.map(function (c) { var g = all.filter(function (s) { return s.className === c; }); return { c: c, n: g.length, fee: M.sum(g, "fee"), conc: M.sum(g, "conc"), net: M.sum(g, "net"), paid: M.sum(g, "paid"), balance: M.sum(g, "balance"), due: M.sum(g, "due"), kits: M.sum(g, "kits"), late: g.filter(function (s) { return s.due; }).length }; });
     }
-    var CK = ["n", "fee", "conc", "net", "paid", "balance", "due", "late"], CH = ["Students", "Fee", "Concession", "Net fee", "Paid", "Balance", "Due now", "Defaulters"];
+    var CK = ["n", "fee", "conc", "net", "paid", "balance", "due", "late", "kits"], CH = ["Students", "Fee", "Concession", "Net fee", "Paid", "Balance", "Due now", "Defaulters", "Books, uniform paid"];
     function drawClasses() {
       var rows = classRows();
       $("out").innerHTML = '<div class="list wide"><table><thead><tr><th>Class</th>' + CH.map(function (h) { return '<th class="r">' + h + "</th>"; }).join("") + "</tr></thead><tbody>" + rows.map(function (r) { return "<tr><td><b class=\"t1\">" + clsName(r.c) + "</b></td>" + CK.map(function (k) { return '<td class="r n' + (k === "due" && r.due ? " over" : "") + '">' + M.num(r[k]) + "</td>"; }).join("") + "</tr>"; }).join("") +
@@ -208,6 +235,10 @@
       };
     }
 
+    function paidItems(s) { return ITEMS.filter(function (k) { return s.items[k[0]]; }).map(function (k) { return [k[1], s.items[k[0]]]; }); }
+    function itemsBox(s) {
+      var l = paidItems(s); return '<div class="kit"><h4>Books and uniform</h4>' + (l.length ? l.map(function (x) { return "<p><span>" + x[0] + '</span><span class="pill ok">Paid</span><b>' + rs(x[1]) + "</b></p>"; }).join("") : '<p><span>No payment is entered.</span></p>') + "</div>";
+    }
     function net(x) { return Math.max(0, x[0] - x[1]); }      // what has to be paid: fee minus concession
 
     /* ---------- one student: account, collect, history ---------- */
@@ -215,9 +246,9 @@
       var s = all.find(function (x) { return x.id === id; }), heads = HEADS.filter(function (h) { return s.heads[h[0]][0]; }), owes = heads.filter(function (h) { return left(s, h[0]); }), key = M.key(); if (!s) return; openId = id;
       var d = M.open("side", '<div class="p-top"><div><h2>' + esc(s.name) + "</h2><p>" + esc(place(s)) + ", " + s.id + '</p></div><button type="button" class="x" data-close aria-label="Close">✖</button></div><div class="p-body">' +
         '<section class="box"><h3>Fee account<button type="button" class="btn btn-white btn-sm" id="accEdit">Bus, hostel, concession</button></h3>' + (heads.length ? '<table class="acc"><thead><tr><th></th><th>Fee</th><th>Concession</th><th>Net fee</th><th>Paid</th><th>Balance</th></tr></thead><tbody>' + heads.map(function (h) { var x = s.heads[h[0]]; return "<tr><td>" + h[1] + (h[0] === "bus" ? '<span class="sub2">' + esc(s.acc.busStage || "Agreed fee") + "</span>" : h[0] === "hostel" ? '<span class="sub2">' + esc(s.acc.hostelType || "Agreed fee") + "</span>" : "") + "</td><td>" + M.num(x[0]) + "</td><td>" + M.num(x[1]) + "</td><td>" + M.num(net(x)) + "</td><td>" + M.num(x[2]) + "</td><td>" + M.num(left(s, h[0])) + "</td></tr>"; }).join("") +
-          '<tr class="t"><td>Total</td><td>' + M.num(s.fee) + "</td><td>" + M.num(s.conc) + "</td><td>" + M.num(s.net) + "</td><td>" + M.num(s.paid) + "</td><td>" + M.num(s.balance) + "</td></tr></tbody></table>" : '<p class="hint">No fee is entered for this student yet.</p>') + (s.due ? '<p style="margin-top:10px" class="over">' + rs(s.due) + " is due now, " + late(s) + " days late</p>" : "") + "</section>" +
-        '<section class="box"><h3>Collect fee' + (s.due ? '<button type="button" class="btn btn-white btn-sm" id="fillDue">Fill what is due</button>' : "") + '</h3><div class="pay">' + owes.map(function (h) { return '<label for="p_' + h[0] + '">' + h[1] + "<small>Balance " + rs(left(s, h[0])) + (s.dueBy[h[0]] ? ", due now " + rs(s.dueBy[h[0]]) : "") + '</small></label><input class="inp amt" id="p_' + h[0] + '" inputmode="numeric" autocomplete="off" placeholder="0">'; }).join("") +
-        '<div><select class="sel" id="oName" aria-label="Other amount for" style="width:100%"><option value="">Other: choose</option>' + D.settings.otherHeads.map(function (o) { return "<option>" + esc(o) + "</option>"; }).join("") + '</select></div><input class="inp amt" id="p_other" aria-label="Other amount" inputmode="numeric" autocomplete="off" placeholder="0"></div>' +
+          '<tr class="t"><td>Total</td><td>' + M.num(s.fee) + "</td><td>" + M.num(s.conc) + "</td><td>" + M.num(s.net) + "</td><td>" + M.num(s.paid) + "</td><td>" + M.num(s.balance) + "</td></tr></tbody></table>" : '<p class="hint">No fee is entered for this student yet.</p>') + (s.due ? '<p style="margin-top:10px" class="over">' + rs(s.due) + " is due now, " + late(s) + " days late</p>" : "") + itemsBox(s) + "</section>" +
+        '<section class="box"><h3>Collect fee' + (s.due ? '<button type="button" class="btn btn-white btn-sm" id="fillDue">Fill what is due</button>' : "") + '</h3><p class="hint" style="margin:0 0 10px">' + (owes.length ? "Type the amount the parent is paying. The balance comes down." : "Nothing is left to pay for this student.") + '</p><div class="pay">' + owes.map(function (h) { return '<label for="p_' + h[0] + '">' + h[1] + "<small>Balance " + rs(left(s, h[0])) + (s.dueBy[h[0]] ? ", due now " + rs(s.dueBy[h[0]]) : "") + '</small></label><input class="inp amt" id="p_' + h[0] + '" inputmode="numeric" autocomplete="off" placeholder="0">'; }).join("") +
+        '</div><details class="extra"' + (owes.length ? "" : " open") + '><summary>Extra payment (books, uniform…), optional</summary><p class="hint">Only for something that is not in the fee above. It does not bring the balance down.</p><div class="pay"><div><select class="sel" id="oName" aria-label="Extra payment for" style="width:100%"><option value="">What is it for?</option>' + D.settings.otherHeads.map(function (o) { return "<option>" + esc(o) + "</option>"; }).join("") + '</select></div><input class="inp amt" id="p_other" aria-label="Extra amount" inputmode="numeric" autocomplete="off" placeholder="0"></div></details>' +
         '<div style="margin:16px 0 12px">' + M.seg("mode", D.modes.map(function (m) { return [m, M.mode(m)]; }), "CASH") + '</div><div class="f"><label id="refL" hidden>Reference or cheque number<input class="inp" id="refNo" maxlength="60"></label><label>Paid by (name)<input class="inp" id="paidBy" maxlength="80" value="' + esc(s.father) + '"></label><label>Date<input type="date" class="inp" id="rDate" value="' + D.today + '" max="' + D.today + '"></label><label>Note<input class="inp" id="rNote" maxlength="200"></label></div></section>' +
         '<section class="box"><h3>Receipts this year<button type="button" class="btn btn-white btn-sm" id="stmt" disabled>Print statement</button></h3><div id="hist">Opening…</div></section></div>' +
         '<div class="p-foot"><div class="tot grow">Total <b id="tot">₹0</b></div><span class="bad-txt" id="say" role="alert"></span><button type="button" class="btn btn-gold" id="saveRec" disabled>Save receipt</button></div>');
@@ -233,7 +264,7 @@
         }).then(function (r) { showReceipt(r.receipt, true); load(true).then(function () { if ($("side").open && openId === id) openStudent(id); }); }, function () {});
       };
       M.api({ action: "getReceipts", studentId: id }).then(function (r) {
-        if (openId !== id || !$("hist")) return; var before = [["tuitionBefore", "Tuition"], ["busBefore", "Bus"], ["hostelBefore", "Hostel"]].concat(PAID).filter(function (b) { return Number(s.acc[b[0]]); });
+        if (openId !== id || !$("hist")) return; var before = [["tuitionBefore", "Tuition"], ["busBefore", "Bus"], ["hostelBefore", "Hostel"]].filter(function (b) { return Number(s.acc[b[0]]); });
         $("hist").innerHTML = (r.receipts.map(function (x) { return '<button type="button" class="ln' + (live(x) ? "" : " off") + '" data-no="' + esc(x.no) + '"><b>' + esc(x.no) + '</b><span class="n">' + rs(x.total) + "</span><small>" + M.day(x.date) + ", " + esc(forWhat(x)) + "</small><small>" + (live(x) ? M.mode(x.mode) : "Cancelled") + "</small></button>"; }).join("") + (before.length ? '<p class="hint" style="padding:11px 18px">Paid before the portal: ' + before.map(function (b) { return b[1] + " " + rs(s.acc[b[0]]); }).join(", ") + "</p>" : "")) || '<p class="hint">No receipts yet.</p>';
         $("hist").onclick = function (e) { var b = e.target.closest("[data-no]"); if (b) showReceipt(r.receipts.find(function (x) { return x.no === b.dataset.no; })); };
         $("stmt").disabled = false; $("stmt").onclick = function () { statement(s, r.receipts.filter(live).reverse()); };
@@ -242,6 +273,7 @@
     function statement(s, list) {
       M.paper('<section class="sheet">' + M.head("Fee statement", yearName(), s.wing === "COLLEGE" ? "COLLEGE" : "GLOBE SCHOOL") + M.counts([["Student", s.name], ["Class", place(s)], ["Student ID", s.id], ["Father", s.father]]) +
         M.table([["Fee"], ["Amount", 1], ["Concession", 1], ["Net fee", 1], ["Paid", 1], ["Balance", 1]], HEADS.filter(function (h) { return s.heads[h[0]][0]; }).map(function (h) { var x = s.heads[h[0]]; return [h[1], M.num(x[0]), M.num(x[1]), M.num(net(x)), M.num(x[2]), M.num(left(s, h[0]))]; }), ["Total", M.num(s.fee), M.num(s.conc), M.num(s.net), M.num(s.paid), M.num(s.balance)]) +
+        (s.kits ? '<div class="pr-h">Books and uniform, not part of the fee above</div>' + M.table([["For"], ["Paid", 1]], paidItems(s).map(function (x) { return [x[0], M.num(x[1])]; }), ["Total", M.num(s.kits)]) : "") +
         '<div class="pr-h">Receipts</div>' + M.table([["Receipt"], ["Date"], ["For"], ["Paid by"], ["Amount", 1]], list.map(function (r) { return [r.no, M.day(r.date), forWhat(r), M.mode(r.mode) + (r.refNo ? ", " + r.refNo : ""), M.num(r.total)]; }), ["Total", "", "", "", M.num(M.sum(list, "total"))]) + "<p>Due now: <b>" + rs(s.due) + '</b></p><div class="pr-sign"><span>Accounts</span><span>Principal</span></div></section>', "Fee statement " + s.name);
     }
     function openAccount(s) {
@@ -302,7 +334,10 @@
     }
 
     /* ---------- print and Excel of what is on the screen ---------- */
-    function picks() { return (cls ? clsName(cls) : "All classes") + (tab === "dues" && $("fHead").value ? ", " + $("fHead").selectedOptions[0].text : ""); }
+    function picks() { return (cls ? clsName(cls) : "All classes") + (tab === "dues" && $("fHead").value ? ", " + $("fHead").selectedOptions[0].text : "") + (pay ? ", " + STATES.find(function (k) { return k[0] === pay; })[1] : ""); }
+    // the same row colours on paper
+    function tint(html) { var i = 0; return html.split("<tbody>").map(function (part, n) { return n ? part.replace(/<tr>/g, function () { var s = view[i++]; return s && s.state ? '<tr class="p-' + s.state + '">' : "<tr>"; }) : part; }).join("<tbody>"); }
+    function tally() { return STATES.map(function (k) { return [k[1], view.filter(function (s) { return s.state === k[0]; }).length]; }).filter(function (x) { return x[1]; }); }
     function printTab() {
       if (tab === "receipts") {
         var ok = receipts.filter(live), list = receipts.slice().reverse();
@@ -316,16 +351,16 @@
           (g.length ? '<div class="pr-h">Concessions</div>' + M.table([["Student"], ["Class"], ["Fee", 1], ["Concession", 1], ["Net fee", 1], ["Reason"]], g.map(function (s) { return [s.name, place(s), M.num(s.fee), M.num(s.conc), M.num(s.net), s.acc.concReason]; }), ["Total", "", "", M.num(M.sum(g, "conc")), M.num(M.sum(g, "net")), ""]) : "") + "</section>", "Class-wise fees " + yearName());
       }
       var dues = tab === "dues"; if (!view.length) return M.toast("Nothing to print");
-      M.paper('<section class="sheet">' + M.head(dues ? "Fee defaulters" : "Fee list", picks()) + M.counts([["Students", view.length], [dues ? "Due now" : "Balance", rs(M.sum(view, dues ? headDue : "balance"))], ["As on", M.day(D.today)]]) +
-        (dues ? M.table([["No.", 1], ["Student"], ["Class"], ["Father"], ["Mobile"], ["Late by", 1], ["Last paid"], ["Due now", 1]], view.map(function (s, i) { return [i + 1, s.name, place(s), s.father, s.mobile, late(s) + " days", lastPaid(s), M.num(headDue(s))]; }), ["", "Total", "", "", "", "", "", M.num(M.sum(view, headDue))])
-          : M.table([["No.", 1], ["Student"], ["Class"], ["Fee", 1], ["Concession", 1], ["Net fee", 1], ["Paid", 1], ["Balance", 1], ["Due now", 1]], view.map(function (s, i) { return [i + 1, s.name, place(s), M.num(s.fee), M.num(s.conc), M.num(s.net), M.num(s.paid), M.num(s.balance), M.num(s.due)]; }), ["", "Total", ""].concat(["fee", "conc", "net", "paid", "balance", "due"].map(function (k) { return M.num(M.sum(view, k)); })))) + "</section>", (dues ? "Fee defaulters " : "Fee list ") + picks());
+      M.paper('<section class="sheet">' + M.head(dues ? "Fee defaulters" : "Fee list", picks()) + M.counts([["Students", view.length], [dues ? "Due now" : "Balance", rs(M.sum(view, dues ? headDue : "balance"))], ["As on", M.day(D.today)]].concat(tally())) +
+        tint(dues ? M.table([["No.", 1], ["Student"], ["Class"], ["Father"], ["Mobile"], ["Late by", 1], ["Last paid"], ["Due now", 1]], view.map(function (s, i) { return [i + 1, s.name, place(s), s.father, s.mobile, late(s) + " days", lastPaid(s), M.num(headDue(s))]; }), ["", "Total", "", "", "", "", "", M.num(M.sum(view, headDue))])
+          : M.table([["No.", 1], ["Student"], ["Class"], ["Fee", 1], ["Concession", 1], ["Net fee", 1], ["Paid", 1], ["Balance", 1], ["Due now", 1], ["Books, uniform paid", 1]], view.map(function (s, i) { return [i + 1, s.name, place(s), M.num(s.fee), M.num(s.conc), M.num(s.net), M.num(s.paid), M.num(s.balance), M.num(s.due), M.num(s.kits)]; }), ["", "Total", ""].concat(["fee", "conc", "net", "paid", "balance", "due", "kits"].map(function (k) { return M.num(M.sum(view, k)); })))) + "</section>", (dues ? "Fee defaulters " : "Fee list ") + picks());
     }
     function excelTab() {
       if (tab === "receipts") return M.excel({ "Fee collection": receipts.slice().reverse().map(function (r) { return { "Receipt": r.no, "Date": M.day(r.date), "Student name": r.studentName, "Student ID": r.studentId, "Class": r.className, "Tuition": live(r) ? r.tuition : 0, "Bus": live(r) ? r.bus : 0, "Hostel": live(r) ? r.hostel : 0, "Last year": live(r) ? r.old : 0, "Other": live(r) ? r.other : 0, "Other for": r.otherName, "Total": live(r) ? r.total : 0, "Mode": M.mode(r.mode), "Reference": r.refNo, "Status": live(r) ? "Paid" : "Cancelled", "Entered by": r.by }; }) }, "Globe_Fee_Collection_" + $("dFrom").value + "_" + $("dTo").value);
       if (tab === "classes") return M.excel({ "Class-wise fees": classRows().map(function (r) { var o = { "Class": clsName(r.c) }; CK.forEach(function (k, i) { o[CH[i]] = r[k]; }); return o; }), "Concessions": given().map(function (s) { return { "Student name": s.name, "Class": place(s), "Fee": s.fee, "Concession": s.conc, "Net fee": s.net, "Reason": s.acc.concReason }; }) }, "Globe_Class_Fees_" + yearName());
       var dues = tab === "dues";
-      M.excel(dues ? { "Fee defaulters": view.map(function (s) { return { "Student ID": s.id, "Student name": s.name, "Class": place(s), "Father name": s.father, "Mobile": s.mobile, "Tuition due": s.dueBy.tuition || 0, "Bus due": s.dueBy.bus || 0, "Hostel due": s.dueBy.hostel || 0, "Last year due": s.dueBy.old || 0, "Total due": s.due, "Days late": late(s), "Last paid": s.last ? M.day(s.last) : "" }; }) }
-        : { "Fee list": view.map(function (s) { return { "Student ID": s.id, "Student name": s.name, "Class": place(s), "Fee": s.fee, "Concession": s.conc, "Net fee": s.net, "Paid": s.paid, "Balance": s.balance, "Due now": s.due }; }) }, (dues ? "Globe_Fee_Defaulters_" : "Globe_Fee_List_") + D.today);
+      M.excel(dues ? { "Fee defaulters": view.map(function (s) { return { "Student ID": s.id, "Student name": s.name, "Class": place(s), "Payment": stateName(s), "Father name": s.father, "Mobile": s.mobile, "Tuition due": s.dueBy.tuition || 0, "Bus due": s.dueBy.bus || 0, "Hostel due": s.dueBy.hostel || 0, "Last year due": s.dueBy.old || 0, "Total due": s.due, "Days late": late(s), "Last paid": s.last ? M.day(s.last) : "" }; }) }
+        : { "Fee list": view.map(function (s) { return { "Student ID": s.id, "Student name": s.name, "Class": place(s), "Payment": stateName(s), "Fee": s.fee, "Concession": s.conc, "Net fee": s.net, "Paid": s.paid, "Balance": s.balance, "Due now": s.due, "Books paid": s.items.books, "Uniform paid": s.items.uniform, "Books and uniform paid together": s.items.kit }; }) }, (dues ? "Globe_Fee_Defaulters_" : "Globe_Fee_List_") + D.today);
     }
 
     /* ---------- presses ---------- */
@@ -333,7 +368,8 @@
     $("bars").onclick = function (e) { var b = e.target.closest("[data-c]"); if (!b) return; cls = cls === b.dataset.c ? "" : b.dataset.c; $("fCls").value = cls; if (tab === "receipts" || tab === "classes") tab = "dues"; draw(); };
     $("fCls").onchange = function () { cls = this.value; draw(); };
     $("q").oninput = $("fHead").onchange = drawList;
-    $("resetBtn").onclick = function () { cls = $("fCls").value = $("q").value = $("fHead").value = ""; draw(); };      // back to all classes, no search
+    $("resetBtn").onclick = function () { cls = $("fCls").value = $("q").value = $("fHead").value = pay = ""; draw(); };
+    $("keys").onclick = function (e) { var b = e.target.closest("[data-pay]"); if (!b) return; pay = pay === b.dataset.pay ? "" : b.dataset.pay; drawList(); var n = $("keys").querySelector('[data-pay="' + b.dataset.pay + '"]'); if (n) n.focus(); };      // back to all classes, no search
     $("dFrom").onchange = $("dTo").onchange = loadReceipts;
     $("dates").onclick = function (e) { var b = e.target.closest("[data-range]"); if (!b) return; var m = b.dataset.range === "today" ? [D.today, D.today] : M.month(D.today, b.dataset.range === "last" ? 1 : 0); $("dFrom").value = m[0]; $("dTo").value = m[1] > D.today ? D.today : m[1]; loadReceipts(); };
     $("out").onclick = function (e) {
