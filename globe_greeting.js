@@ -1,8 +1,10 @@
-/* The Globe: the founders' greeting. By the time of day on the sign-in page and on Home; on festival days also a card
-   after sign-in. The words come with the login answer (Festivals.gs), so nothing is waited for. The photo is never changed:
-   only the frame and the background around it move. Used by index.html and, for the preview, globe_festivals.html. */
+/* The Globe: the founders' greeting. After every sign-in a small window opens with the greeting for the time of day, or with
+   the festival message, and closes by itself; nothing stays on Home. The words come with the login answer (Festivals.gs), so
+   nothing is waited for. The photo is never changed: only the frame and the background around it move.
+   Used by index.html and, for the preview, globe_festivals.html. */
 var GlobeGreeting = (function () {
-  var KEEP = "globeWishes", SEEN = "gw-seen", STAY = 9000, fresh = false, box = null, timer = 0, waiter = 0;
+  var KEEP = "globeWishes", SHORT = 5000, LONG = 9000,   // how long the window stays: greeting, festival
+     fresh = false, box = null, timer = 0, waiter = 0;
 
   function esc(v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
   function today() { return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }); }
@@ -18,6 +20,7 @@ var GlobeGreeting = (function () {
   function hello(name) { var n = nice(name); return part().en + (n ? ", " + n + " garu" : ""); }
 
   /* ---------- decorations: gold line drawings on navy, 400 x 150 ---------- */
+  function rays(n, from, step) { return '<g class="tw" stroke="#ffd98a" stroke-width="4" stroke-linecap="round">' + many(n, function (i) { var a = from + i * step, b = i % 2 ? 108 : 122, c = Math.cos(a), d = Math.sin(a); return '<path d="M' + (200 + c * 90).toFixed(1) + " " + (128 + d * 90).toFixed(1) + "L" + (200 + c * b).toFixed(1) + " " + (128 + d * b).toFixed(1) + '"/>'; }) + "</g>"; }
   function many(n, f) { var o = ""; for (var i = 0; i < n; i++) o += f(i); return o; }
   function both(s) { return s + '<g transform="matrix(-1 0 0 1 400 0)">' + s + "</g>"; }
   function spark(x, y, r, c) { return '<path class="tw" style="--d:' + (x % 7) * 0.3 + 's" fill="' + (c || "#ffe6ad") + '" d="M' + x + " " + (y - r) + "q" + r * .15 + " " + r * .85 + " " + r + " " + r + "q" + -r * .85 + " " + r * .15 + " " + -r + " " + r + "q" + -r * .15 + " " + -r * .85 + " " + -r + " " + -r + "q" + r * .85 + " " + -r * .15 + " " + r + " " + -r + 'z"/>'; }
@@ -34,9 +37,10 @@ var GlobeGreeting = (function () {
     }) + '<path d="M0 5h400" stroke="#e3b45c" stroke-width="4"/>';
   }
   var ART = {
-    sunrise: function () { return '<g class="tw" stroke="#ffd98a" stroke-width="3" stroke-linecap="round">' + many(9, function (i) { var a = Math.PI + i * Math.PI / 8; return '<path d="M' + (330 + Math.cos(a) * 58).toFixed(1) + " " + (150 + Math.sin(a) * 58).toFixed(1) + "L" + (330 + Math.cos(a) * 78).toFixed(1) + " " + (150 + Math.sin(a) * 78).toFixed(1) + '"/>'; }) + '</g><circle cx="330" cy="150" r="46" fill="#f0c878"/>'; },
-    sun: function () { return '<g class="tw" stroke="#ffd98a" stroke-width="3" stroke-linecap="round">' + many(14, function (i) { var a = i * Math.PI / 7; return '<path d="M' + (326 + Math.cos(a) * 48).toFixed(1) + " " + (74 + Math.sin(a) * 48).toFixed(1) + "L" + (326 + Math.cos(a) * 62).toFixed(1) + " " + (74 + Math.sin(a) * 62).toFixed(1) + '"/>'; }) + '</g><circle cx="326" cy="74" r="38" fill="#f0c878"/>'; },
-    evening: function () { return '<path fill="#ffe6ad" d="M338 32a42 42 0 1 0 26 66 36 36 0 0 1-26-66z"/>' + spark(268, 42, 7) + spark(292, 108, 5) + spark(380, 42, 6); },
+    // the founders' photo is in front of the middle, so the sun shines from behind it
+    sunrise: function () { return rays(17, Math.PI, Math.PI / 16) + '<circle cx="200" cy="128" r="78" fill="#f0c878" opacity=".35"/>' + spark(40, 40, 5) + spark(360, 40, 5); },
+    sun: function () { return rays(25, Math.PI * .75, Math.PI / 16) + '<circle cx="200" cy="128" r="84" fill="#ffd98a" opacity=".5"/>'; },
+    evening: function () { return '<path fill="#ffe6ad" d="M330 26a38 38 0 1 0 24 60 32 32 0 0 1-24-60z"/>' + spark(36, 40, 7) + spark(84, 84, 5) + spark(118, 28, 6) + spark(262, 26, 5) + spark(376, 34, 6) + spark(28, 112, 4) + spark(280, 78, 4); },
     newyear: function () { return burst(62, 58, 42, "#ffd98a") + burst(338, 52, 46, "#ffd98a") + burst(120, 32, 22, "#8fc3e4") + burst(276, 30, 20, "#f29a8a") + burst(28, 118, 18, "#f29a8a") + burst(376, 116, 20, "#8fc3e4") + spark(160, 24, 6) + spark(236, 20, 5); },
     fire: function () { return both('<path stroke="#a86b32" stroke-width="9" stroke-linecap="round" d="M30 144l72-18M30 126l72 18"/><path class="fl" fill="#e8792e" d="M66 28c26 32 40 50 34 74-5 18-18 26-34 26s-30-8-34-26c-4-20 8-30 14-46 6 8 8 14 9 22 10-14 15-28 11-50z"/><path class="fl" style="--d:.3s" fill="#ffc34d" d="M68 66c12 18 20 28 17 40-3 11-10 17-19 17s-17-6-19-17c-2-11 5-17 9-26 4 5 5 8 6 12 5-7 7-15 6-26z"/>' + spark(118, 46, 5) + spark(24, 40, 4)); },
     kite: function () { return kite(62, 50, "#e8792e", "#ffc34d", 24) + kite(334, 44, "#3f8fc4", "#fff", -30) + kite(128, 30, "#3a8156", "#ffe6ad", 10) + kite(268, 28, "#c8453c", "#ffc34d", -8) + spark(24, 104, 5) + spark(378, 116, 5); },
@@ -65,7 +69,7 @@ var GlobeGreeting = (function () {
       (w.textTe ? '<p class="gw-te" lang="te">' + esc(w.textTe) + "</p>" : "") + (w.text ? "<p>" + esc(w.text) + "</p>" : "");
   }
 
-  /* ---------- the festival card: a tap anywhere, Esc or 9 seconds closes it ---------- */
+  /* ---------- the window: a tap anywhere, Esc or its time closes it. No list = the greeting for the time of day ---------- */
   function close() {
     clearTimeout(timer); if (!box) return;
     var b = box, back = b.back; box = null; document.removeEventListener("keydown", key); b.classList.add("bye"); setTimeout(function () { b.remove(); }, 200);
@@ -75,39 +79,25 @@ var GlobeGreeting = (function () {
   function card(list, name, stay) {
     if (box) { box.remove(); box = null; document.removeEventListener("keydown", key); }
     clearTimeout(timer);
-    var b = document.createElement("div"); b.className = "gw-over" + (list[0].art === "quiet" ? " calm" : ""); b.back = document.activeElement;
-    b.innerHTML = '<div class="gw-card" role="dialog" aria-modal="true" aria-label="' + esc(title(list[0]).en) + '"><div class="gw-top">' + art(list[0].art) + "</div>" + photo() +
-      '<div class="gw-body"><span class="gw-hi">' + esc(hello(name)) + "</span>" + words(list[0], "h2") + (list[1] ? '<div class="gw-two">' + words(list[1], "h3") + "</div>" : "") +
-      '<span class="gw-by">Our founders<small>The Globe School &amp; Junior College</small></span><button type="button">Continue</button></div>' + (stay ? '<i class="gw-left"></i>' : "") + "</div>";
+    var w = list && list[0], p = part(), b = document.createElement("div"); b.className = "gw-over"; b.back = document.activeElement;
+    b.innerHTML = '<div class="gw-card" role="dialog" aria-modal="true" aria-label="' + esc(w ? title(w).en : p.en) + '"><div class="gw-top">' + art(w ? w.art : p.id) + "</div>" + photo() + '<div class="gw-body">' +
+      (w ? '<span class="gw-hi">' + esc(hello(name)) + "</span>" + words(w, "h2") + (list[1] ? '<div class="gw-two">' + words(list[1], "h3") + "</div>" : "")
+        : '<h2 class="gw-hello">' + esc(hello(name)) + '</h2><b class="gw-en gw-te" lang="te">' + p.te + '</b><p class="gw-te" lang="te">' + p.say + "</p><p>" + p.saying + "</p>") +
+      '<span class="gw-by">Our founders<small>The Globe School &amp; Junior College</small></span><button type="button">Continue</button></div>' + (stay ? '<i class="gw-left" style="animation-duration:' + stay + 'ms"></i>' : "") + "</div>";
     b.onclick = close; document.body.appendChild(b); box = b; document.addEventListener("keydown", key);
     b.querySelector("button").focus({ preventScroll: true });
-    if (stay) timer = setTimeout(close, STAY);
+    if (stay) timer = setTimeout(close, stay);
   }
 
-  /* ---------- once a day for each person on a device ---------- */
-  function seen(id, mark) {
-    var s = {}; try { s = JSON.parse(localStorage.getItem(SEEN) || "{}"); } catch (e) {}
-    if (s.day !== today()) s = { day: today(), who: [] };
-    var had = s.who.indexOf(id) !== -1;
-    if (mark && !had) { s.who.push(id); try { localStorage.setItem(SEEN, JSON.stringify(s)); } catch (e) {} }
-    return had;
-  }
   function wishes() { try { var w = JSON.parse(sessionStorage.getItem(KEEP) || "null"); return w && w.day === today() && w.list && w.list.length ? w.list : []; } catch (e) { return []; } }
 
   // With the login answer.
   function keep(res) { fresh = true; try { if (res && res.wishes) sessionStorage.setItem(KEEP, JSON.stringify(res.wishes)); else sessionStorage.removeItem(KEEP); } catch (e) {} }
 
+  // Called each time Home is shown; only the first time after a sign-in opens the window.
   function home(user) {
-    var band = document.getElementById("founderBand"); if (!band || !user) return;
-    var list = wishes(), p = part(), w = list[0], t = w && title(w);
-    band.hidden = false; band.className = w ? "fest" + (w.art === "quiet" ? " calm" : "") : "";
-    band.innerHTML = art(w ? w.art : p.id) + photo() + '<div class="gw-say"><h2>' + esc(hello(user.name)) + "</h2>" +
-      (w ? '<b class="gw-te" lang="te">' + esc(t.te || t.en) + '</b><p class="gw-te" lang="te">' + esc(w.textTe || w.text) + '</p><button type="button" class="gw-more">Read the full message</button>'
-        : '<b class="gw-te" lang="te">' + p.te + '</b><p><span class="gw-te" lang="te">' + p.say + "</span> <span>" + p.saying + "</span></p>") + "</div>";
-    var more = band.querySelector(".gw-more"); if (more) more.onclick = function () { card(list, user.name, false); };
-    var old = document.getElementById("greeting"); if (old) old.hidden = true;
-    if (!fresh) return; fresh = false;
-    if (!w || seen(user.id)) return;
+    if (!fresh || !user) return; fresh = false;
+    var list = wishes();
     // The fingerprint question comes first. Whoever has already gone to a page or pressed something is left alone.
     clearInterval(waiter); var from = Date.now(), moved = false, press = function () { if (!asking()) moved = true; };
     var asking = function () { return ["fpModal", "pinModal"].some(function (id) { var m = document.getElementById(id); return m && m.style.display === "flex"; }); };
@@ -116,10 +106,10 @@ var GlobeGreeting = (function () {
       if (asking() && Date.now() - from < 120000) return;
       clearInterval(waiter); document.removeEventListener("pointerdown", press, true);
       if (moved || window.currentUser !== user || document.getElementById("moduleViewer").style.display === "block") return;
-      seen(user.id, true); card(list, user.name, true);
+      card(list, user.name, list.length ? LONG : SHORT);
     }, 150);
   }
-  function out() { clearInterval(waiter); fresh = false; close(); var b = document.getElementById("founderBand"); if (b) { b.hidden = true; b.innerHTML = ""; } door(); }
+  function out() { clearInterval(waiter); fresh = false; close(); door(); }
 
   // Sign-in page: no name is known yet, so only the time of day.
   function door() {
