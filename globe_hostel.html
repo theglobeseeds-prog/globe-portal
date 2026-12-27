@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="globe_secure.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hostel | Globe</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="globe_campus.css">
+  <style>
+    /* the two hostels drawn as buildings: a floor is a row, a room is a window, a dot is a bed */
+    .front { display: grid; grid-template-columns: minmax(200px, 250px) minmax(0, 1fr); gap: 22px 40px; }
+    .side { display: flex; flex-direction: column; gap: 18px; }
+    .side dl { display: grid; gap: 9px; } .side dl div { display: flex; justify-content: space-between; gap: 12px; padding-top: 9px; border-top: 1px solid #ffffff26; } .side dt { color: #d5e1ea; } .side dd { font-weight: 600; color: #ffe0a0; text-align: right; }
+    .houses { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px 34px; align-items: end; }
+    .house h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 12px 2px 0; border-top: 3px solid #e3b45c; font-size: 18px; font-weight: 600; } .house h2 span { font-size: 14.5px; font-weight: 400; color: #d5e1ea; }
+    .floor { display: grid; grid-template-columns: 58px 1fr; gap: 10px; padding: 8px 0; } .floor > span { padding-top: 7px; font-size: 13.5px; line-height: 1.25; color: #d5e1ea; }
+    .wins { display: flex; flex-wrap: wrap; gap: 7px; }
+    .win { min-width: 58px; padding: 6px 8px 8px; border: 1px solid #ffffff2e; border-radius: 9px; text-align: left; color: #fff; background: #ffffff12; }
+    .win b { display: block; font-size: 13.5px; font-weight: 600; line-height: 1.3; }
+    .win:hover { border-color: #ffe0a0; background: #ffffff24; } .win.full { background: #e3b45c30; border-color: #e3b45c80; } .win.shut { opacity: .55; }
+    .dots { display: grid; gap: 4px; margin-top: 4px; } .dots i { width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px #ffffff80; } .dots i.on { background: #ffd98c; box-shadow: none; }
+    .key { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; color: #d5e1ea; } .key span { display: flex; align-items: center; gap: 7px; } .key i { width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px #ffffff80; } .key i.on { background: #ffd98c; box-shadow: none; }
+
+    /* roll-call: made for a phone in one hand */
+    .room { overflow: hidden; } .room-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px 10px 18px; background: #e3edf4; } .room-h b { font-size: 16px; font-weight: 600; color: #12304a; }
+    .kid { display: grid; grid-template-columns: 1fr auto; gap: 8px 14px; align-items: center; padding: 10px 14px 10px 18px; border-top: 1px solid #e4eaef; } .kid b { display: block; font-size: 15.5px; font-weight: 600; color: #12304a; } .kid small { font-size: 13.5px; color: #526270; }
+    .marks { display: grid; grid-template-columns: repeat(4, 74px); gap: 5px; } .marks button { min-height: 42px; border: 1px solid #c9d5de; border-radius: 10px; font-size: 14px; font-weight: 600; color: #40515f; background: #fff; }
+    .marks [data-m=P][aria-pressed=true] { color: #fff; background: #22704f; border-color: #22704f; } .marks [data-m=A][aria-pressed=true] { color: #fff; background: #b3372f; border-color: #b3372f; } .marks [data-m=L][aria-pressed=true] { color: #12304a; background: #e3b45c; border-color: #e3b45c; } .marks [data-m=S][aria-pressed=true] { color: #fff; background: #6b4a8a; border-color: #6b4a8a; }
+    .rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr)); gap: 14px; align-items: start; }
+    .savebar { position: sticky; bottom: 12px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 16px; border-radius: 16px; color: #fff; background: #12304a; box-shadow: 0 10px 30px #12304a66; } .savebar span { flex: 1; } .savebar b { font-weight: 600; color: #ffe0a0; }
+
+    /* gate-pass */
+    .outs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 14px; }
+    .slip { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 16px 18px 14px; } .slip.late { box-shadow: 0 0 0 2px #b3372f, 0 6px 18px #12304a1f; }
+    .slip h3 { font-size: 17px; font-weight: 600; color: #12304a; } .slip p { font-size: 14.5px; color: #40515f; } .slip .top { display: flex; justify-content: space-between; gap: 10px; }
+    .slip .times { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; padding: 9px 12px; border-radius: 12px; background: #edf3f7; font-size: 14.5px; font-weight: 500; } .slip .times small { display: block; font-weight: 400; color: #526270; } .slip .times div:last-child { text-align: right; }
+    .slip .do { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; } .slip .do .btn { flex: 1 1 auto; justify-content: center; white-space: nowrap; }
+    .rule { display: flex; align-items: center; gap: 10px; padding: 12px 16px; font-size: 15px; } .rule input { flex: none; }
+
+    @media (max-width: 1000px) { .front { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 700px) {
+      .joined { display: none !important; } .slip { padding: 15px 14px 13px; }
+      .houses { grid-template-columns: minmax(0, 1fr); } .floor { grid-template-columns: minmax(0, 1fr); gap: 5px; } .floor > span { padding: 0; }
+      .kid { grid-template-columns: minmax(0, 1fr); padding: 11px 14px; } .marks { grid-template-columns: repeat(4, 1fr); } .marks button { min-height: 46px; }
+      .savebar { bottom: 8px; } .savebar .btn { flex: 1; } .savebar span { flex: 1 1 100%; }
+    }
+    @media print {
+      .gp { border: 1px solid #c3d0da; border-radius: 10px; overflow: hidden; break-inside: avoid; } .gp + .gp { margin-top: 12mm; }
+      .gp .facts { grid-template-columns: repeat(3, 1fr); gap: 0; } .gp .facts div { padding: 7px 16px; border-top: 1px solid #e1e8ed; } .gp dt { font-size: 10px; } .gp dd { font-size: 13px; }
+      .gp .pr-head { border-radius: 0; } .gp .pr-sign { margin: 40px 16px 12px; } .gp .cut { padding: 0 16px 10px; font-size: 10px; color: #526270; }
+    }
+  </style>
+  <link rel="stylesheet" href="globe_navy.css">
+  <script src="globe_navy.js"></script>
+  <link rel="stylesheet" href="globe_gloss.css">
+  <script src="globe_gloss.js"></script>
+  <script src="globe_campus.js"></script>
+</head>
+<body>
+  <div class="topbar">
+    <div><h1>Hostel</h1><span class="sub" id="sub">Boys and girls hostels</span></div>
+    <div>
+      <button type="button" class="btn btn-white home-btn" onclick="goHome()">← Home</button>
+      <button type="button" class="btn btn-white" onclick="load()">Refresh</button>
+      <button type="button" class="btn btn-blue" id="addRoom" onclick="roomForm()" hidden>Add rooms</button>
+      <button type="button" class="btn btn-blue" id="addKid" onclick="addStudent()" hidden>Add student</button>
+      <button type="button" class="btn btn-gold" id="addPass" onclick="passForm()" hidden>New gate-pass</button>
+    </div>
+  </div>
+  <main class="workspace">
+    <div class="tabs-bar" id="tabs" role="tablist" aria-label="Hostel" hidden></div>
+    <div class="view" id="view"></div>
+  </main>
+  <dialog id="box" aria-labelledby="boxTitle"></dialog>
+  <div id="toast" role="status"></div>
+  <div id="loading"></div>
+  <div id="printStage"></div>
+
+  <script>
+    var D = null, tab = "rooms", openTab = null, today = "", months = {}, q = "";
+    var roll = { date: "", session: "", block: "", marks: {}, key: "", dirty: false }, rep = {};
+    var BLOCK = { BOYS: "Boys hostel", GIRLS: "Girls hostel" }, MARK = { P: "Present", A: "Absent", L: "On pass", S: "Sick" }, TYPE = { HOME: "Going home", OUTING: "Outing", MEDICAL: "Hospital", OTHER: "Other" };
+    var STATUS = { WAITING: "Waiting for OK", OUT: "Out", RETURNED: "Came back", REFUSED: "Not allowed", CANCELLED: "Cancelled" };
+
+    function load() {
+      busy(true, "Opening hostel");
+      return api({ action: "getHostel" }).then(function (d) {
+        D = d; today = d.now.slice(0, 10); months = {};
+        D.room = {}; D.rooms.forEach(function (r) { D.room[r.id] = r; }); D.kid = {}; D.residents.forEach(function (r) { D.kid[r.id] = r; });
+        D.rooms.sort(function (a, b) { return a.block.localeCompare(b.block) || floorNo(a.floor) - floorNo(b.floor) || natural(a.floor, b.floor) || natural(a.roomNo, b.roomNo); });
+        $("sub").textContent = D.me.blocks.length === 1 ? BLOCK[D.me.blocks[0]] : "Boys and girls hostels";
+        $("addRoom").hidden = !D.me.canSetup; $("addKid").hidden = !D.me.canSetup || !D.rooms.length; $("addPass").hidden = !D.me.canWork || !staying().length;
+        if (!D.me.blocks.length) { $("tabs").hidden = true; $("view").innerHTML = emptyBox("Your hostel is not set yet", "Ask the office to write Boys hostel or Girls hostel in your staff details."); return; }
+        if (!roll.key) { roll.date = today; roll.session = Number(d.now.slice(11, 13)) < 14 ? "MORNING" : "NIGHT"; roll.block = D.me.blocks[0]; }
+        if (!rep.date) { rep.date = today; rep.month = today.slice(0, 7); rep.block = D.me.blocks.length > 1 ? "" : D.me.blocks[0]; rep.session = "NIGHT"; }
+        $("tabs").hidden = false;
+        openTab = tabs([["rooms", "Rooms"], ["students", "Students"], ["roll", "Roll-call"], ["pass", "Gate-pass" + badge()], ["reports", "Reports"]], function (id) { tab = id; VIEWS[id](); });
+        openTab(tab);
+      }).catch(function (e) { $("tabs").hidden = true; $("view").innerHTML = emptyBox("The hostel page did not open", e.message, '<button type="button" class="btn btn-blue" onclick="load()">Try again</button>'); })
+        .finally(function () { busy(false); });
+    }
+    function again(words) { return load().then(function () { toast(words); }); }
+    function send(body, words) { return api(body).then(function (d) { again(words); return d; }); }
+
+    /* ---------- small helpers ---------- */
+    function floorNo(f) { return /^G/.test(f) ? 0 : parseInt(f.replace(/^\D+/, ""), 10) || 99; }
+    function staying(d) { d = d || today; return D.residents.filter(function (r) { return r.joinDate <= d && (!r.leaveDate || r.leaveDate > d); }); }
+    function current() { return D.residents.filter(function (r) { return !r.leaveDate || r.leaveDate > today; }); }   // also those who join later: their bed is kept
+    function inRoom(id) { return current().filter(function (r) { return r.roomId === id; }).sort(function (a, b) { return a.bedNo - b.bedNo; }); }
+    function sum(list, k) { return list.reduce(function (n, r) { return n + Number(r[k]); }, 0); }
+    function roomName(r) { return r ? "Room " + r.roomNo : ""; }
+    function placeOf(p) { var k = D.kid[p.residentId]; return k ? roomName(D.room[k.roomId]) + ", " + cls(k.className) : BLOCK[p.block]; }
+    function late(p) { return p.status === "OUT" ? p.dueAt < D.now : p.status === "RETURNED" && p.inAt > p.dueAt; }
+    function badge() { var n = D.passes.filter(function (p) { return p.status === "WAITING" || (p.status === "OUT" && late(p)); }).length; return n ? "<i>" + n + "</i>" : ""; }
+    function open_(p) { return p.status === "OUT" && p.outAt <= D.now; }
+    function rollOf(list, d, s, b) { return list.filter(function (r) { return r.date === d && r.session === s && r.block === b; })[0]; }
+    function blockPick(id, all) { return D.me.blocks.length < 2 ? "" : '<div class="seg" id="' + id + '" role="group" aria-label="Hostel">' + (all ? [["", "Both"]] : []).concat([["BOYS", "Boys"], ["GIRLS", "Girls"]]).map(function (x) { return '<button type="button" data-v="' + x[0] + '">' + x[1] + "</button>"; }).join("") + "</div>"; }
+    function press(id, now, fn) { var s = $(id); if (!s) return; s.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.v === now); b.onclick = function () { fn(b.dataset.v); }; }); }
+
+    var VIEWS = { rooms: showRooms, students: showStudents, roll: showRoll, pass: showPass, reports: showReports };
+
+    /* ---------- rooms ---------- */
+    function showRooms() {
+      if (!D.rooms.length) { $("view").innerHTML = emptyBox("No rooms yet", D.me.canSetup ? "Add the rooms of a floor in one go, for example 101 to 110 with 4 beds each. Then add the students." : "The office has not added the rooms yet.", D.me.canSetup ? '<button type="button" class="btn btn-gold" onclick="roomForm()">Add rooms</button>' : ""); return; }
+      var openRooms = D.rooms.filter(function (r) { return r.status !== "CLOSED"; }), beds = sum(openRooms, "beds"), full = current().length, out = D.passes.filter(open_).length;
+      var calls = D.me.blocks.map(function (b) {
+        var r = rollOf(D.rolls, today, "NIGHT", b) || rollOf(D.rolls, today, "MORNING", b), a = r && Object.keys(r.marks).filter(function (k) { return r.marks[k] === "A"; }).length;
+        return "<div><dt>" + (D.me.blocks.length > 1 ? (b === "BOYS" ? "Boys roll-call" : "Girls roll-call") : "Roll-call today") + "</dt><dd>" + (r ? (a ? a + " absent" : "All here") : "Not taken") + "</dd></div>";
+      }).join("");
+      $("view").innerHTML = '<section class="hero-n front" aria-label="Rooms and beds"><div class="side"><div class="big"><b>' + full + "</b><span>of " + beds + " beds filled</span></div><dl><div><dt>Free beds</dt><dd>" + Math.max(0, beds - full) + "</dd></div><div><dt>Out on gate-pass</dt><dd>" + out + "</dd></div>" + calls + '</dl><div class="key"><span><i class="on"></i>Student</span><span><i></i>Free bed</span></div></div><div class="houses">' +
+        D.me.blocks.map(function (b) {
+          var rooms = D.rooms.filter(function (r) { return r.block === b; }), floors = []; rooms.forEach(function (r) { if (floors.indexOf(r.floor) === -1) floors.push(r.floor); });
+          var here = current().filter(function (r) { return r.block === b; }).length, all = sum(rooms.filter(function (r) { return r.status !== "CLOSED"; }), "beds");
+          return '<div class="house">' + (floors.reverse().map(function (f) {
+            return '<div class="floor"><span>' + esc(nice(/^\d+$/.test(f) ? "Floor " + f : f)) + '</span><div class="wins">' + rooms.filter(function (r) { return r.floor === f; }).map(function (r) {
+              var n = inRoom(r.id), used = {}; n.forEach(function (k) { used[k.bedNo] = 1; });
+              return '<button type="button" class="win' + (r.status === "CLOSED" ? " shut" : n.length >= r.beds ? " full" : "") + '" data-room="' + r.id + '" aria-label="' + esc(roomName(r) + ", " + (r.status === "CLOSED" ? "closed" : n.length + " of " + r.beds + " beds filled")) + '"><b>' + esc(r.roomNo) + '</b><span class="dots" style="grid-template-columns:repeat(' + Math.min(r.beds, 6) + ',8px)">' + Array.from({ length: r.beds }, function (_, i) { return "<i" + (used[i + 1] ? ' class="on"' : "") + "></i>"; }).join("") + "</span></button>";
+            }).join("") + "</div></div>";
+          }).join("") || '<p style="padding:14px 0;color:#d5e1ea">No rooms added yet.</p>') + "<h2>" + BLOCK[b] + "<span>" + here + " of " + all + " beds</span></h2></div>";
+        }).join("") + "</div></section>";
+      $("view").onclick = function (e) { var w = e.target.closest("[data-room]"); if (w) roomBox(w.dataset.room); };
+    }
+    function roomBox(id) {
+      var r = D.room[id], kids = inRoom(id), by = {}; kids.forEach(function (k) { by[k.bedNo] = k; });
+      openBox(roomName(r), BLOCK[r.block] + ", " + nice(/^\d+$/.test(r.floor) ? "Floor " + r.floor : r.floor) + (r.ac ? ", " + (r.ac === "AC" ? "AC" : "Non AC") : "") + (r.status === "CLOSED" ? ", closed" : ""), '<ul class="pick">' + Array.from({ length: r.beds }, function (_, i) {
+        var k = by[i + 1], can = D.me.canSetup && (k || r.status !== "CLOSED");
+        return "<li><button type=\"button\"" + (can || k ? "" : " disabled") + ' data-bed="' + (i + 1) + '"><span>' + (k ? "<b>" + esc(nice(k.studentName)) + "</b><small>" + esc(cls(k.className)) + ", " + esc(k.parentMobile) + "</small>" : '<span class="muted">Free bed' + (can ? ", add a student" : "") + "</span>") + '</span><span class="pill">Bed ' + (i + 1) + "</span></button></li>";
+      }).join("") + "</ul>" + (r.note ? '<p class="muted" style="margin-top:12px">' + esc(r.note) + "</p>" : ""), D.me.canSetup ? '<button type="button" class="btn btn-white" id="rEdit">Change room</button>' : "");
+      $("box").querySelectorAll("[data-bed]").forEach(function (b) { b.onclick = function () { var k = by[b.dataset.bed]; if (k) kidBox(k.id); else addStudent(id, Number(b.dataset.bed)); }; });
+      if ($("rEdit")) $("rEdit").onclick = function () { roomForm(r); };
+    }
+    function roomForm(r) {
+      formBox({
+        title: r ? "Change room " + r.roomNo : "Add rooms", small: r ? "" : "For one room, leave the last room number empty.", values: r || { block: D.me.blocks[0], ac: "NON AC", floor: "1" },
+        fields: [{ k: "block", l: "Hostel", t: "select", o: [["BOYS", "Boys hostel"], ["GIRLS", "Girls hostel"]], req: true }, { k: "floor", l: "Floor", req: true, h: "Like Ground, 1, 2" }, { k: "roomNo", l: r ? "Room number" : "First room number", req: true }]
+          .concat(r ? [] : [{ k: "roomTo", l: "Last room number" }]).concat([{ k: "beds", l: r ? "Beds" : "Beds in each room", t: "number", req: true }, { k: "ac", l: "AC", t: "select", o: [["NON AC", "Non AC"], ["AC", "AC"]] }])
+          .concat(r ? [{ k: "status", l: "In use", t: "select", o: [["OPEN", "Open"], ["CLOSED", "Closed"]] }] : []).concat([{ k: "note", l: "Note", w: true }]),
+        save: function (x) { return api({ action: "saveHostelRoom", id: r ? r.id : "", fields: x }); }, done: function (d) { again(r ? "Room saved" : plural(d.count, "room") + " added"); }
+      });
+    }
+
+    /* ---------- students ---------- */
+    function showStudents() {
+      $("view").innerHTML = '<div class="panel tools"><label class="grow">Find a student<input type="search" class="inp" id="sq" value="' + esc(q) + '" placeholder="Name, class, room or mobile" autocomplete="off"></label>' + blockPick("sBlock", true) + '</div><div class="panel tbl cards" id="sList"></div>';
+      var block = "";
+      var draw = function () {
+        q = $("sq").value; var w = q.toLowerCase().split(/\s+/).filter(Boolean);
+        press("sBlock", block, function (v) { block = v; draw(); });
+        var list = current().filter(function (k) { var t = [k.studentName, k.className, k.parentName, k.parentMobile, D.room[k.roomId].roomNo].join(" ").toLowerCase(); return (!block || k.block === block) && w.every(function (x) { return t.indexOf(x) !== -1; }); }).sort(byName);
+        $("sList").innerHTML = list.length ? "<table><thead><tr><th>Student</th><th>Room</th><th>Class</th><th>Parent</th><th>Joined</th></tr></thead><tbody>" + list.map(function (k) {
+          return '<tr data-id="' + k.id + '"><td><button type="button" class="link"><b>' + esc(nice(k.studentName)) + "</b></button><small>" + BLOCK[k.block] + '</small></td><td class="right"><span class="pill">' + esc(roomName(D.room[k.roomId])) + ", bed " + k.bedNo + "</span></td><td>" + esc(cls(k.className)) + "</td><td>" + esc(nice(k.parentName)) + "<small>" + tel(k.parentMobile) + '</small></td><td class="num joined">' + day(k.joinDate) + "</td></tr>";
+        }).join("") + "</tbody></table>" : '<div class="panel empty"><h2>' + (current().length ? "No student matches" : "No students in the hostel yet") + "</h2><p>" + (current().length ? "Try fewer letters." : D.me.canSetup ? "Add rooms first, then give each student a bed." : "The office has not added the students yet.") + "</p></div>";
+      };
+      $("sq").oninput = draw; draw();
+      $("view").onclick = function (e) { if (e.target.closest("a")) return; var r = e.target.closest("tr[data-id]"); if (r) kidBox(r.dataset.id); };
+    }
+    function kidBox(id) {
+      var k = D.kid[id], r = D.room[k.roomId], p = D.passes.filter(function (x) { return x.residentId === id; }).sort(function (a, b) { return b.outAt.localeCompare(a.outAt); });
+      var f = [["Class", cls(k.className)], ["Room", BLOCK[k.block] + ", " + roomName(r) + ", bed " + k.bedNo], ["Parent", nice(k.parentName)], ["Mobile", k.parentMobile], ["Joined the hostel", day(k.joinDate)], ["Leaving", day(k.leaveDate)], ["Note", k.note]].filter(function (x) { return x[1]; });
+      openBox(nice(k.studentName), k.studentId || "Not in the students list", '<dl class="facts">' + f.map(function (x) { return "<div><dt>" + x[0] + "</dt><dd>" + esc(x[1]) + "</dd></div>"; }).join("") + "</dl>" +
+        (p.length ? '<h3 style="margin:18px 0 4px;font-size:16px;font-weight:600;color:#1f5f8b">Gate-passes, this month and last</h3><ul class="pick">' + p.slice(0, 6).map(function (x) { return '<li style="padding:8px 0;border-bottom:1px solid #e4eaef;display:flex;justify-content:space-between;gap:10px"><span>' + TYPE[x.type] + ", " + when(x.outAt) + "</span>" + chip(x) + "</li>"; }).join("") + "</ul>" : ""),
+        (isMobile(k.parentMobile) ? '<a class="btn btn-white" href="tel:+91' + k.parentMobile + '">Call parent</a>' : "") + (D.me.canSetup ? '<button type="button" class="btn btn-white" id="kMove">Change room or details</button>' : "") + (D.me.canWork && staying().indexOf(k) !== -1 ? '<button type="button" class="btn btn-gold" id="kPass">Gate-pass</button>' : ""));
+      if ($("kMove")) $("kMove").onclick = function () { kidForm(k, k); };
+      if ($("kPass")) $("kPass").onclick = function () { passForm(k); };
+    }
+    function addStudent(roomId, bed) {
+      busy(true, "Opening the students list");
+      api({ action: "getHostelBusPeople", place: "HOSTEL" }).then(function (d) {
+        var g = roomId ? (D.room[roomId].block === "BOYS" ? "MALE" : "FEMALE") : "";
+        var list = d.people.filter(function (p) { return !g || p.gender === g; }); list.forEach(function (p) { p.more = p.residential ? "Residential" : ""; });
+        list.sort(function (a, b) { return (b.residential ? 1 : 0) - (a.residential ? 1 : 0) || byName(a, b); });
+        pickBox(roomId ? "Student for " + roomName(D.room[roomId]) + ", bed " + bed : "Who joins the hostel?", list, function (p) { kidForm(null, Object.assign({}, p || {}, { roomId: roomId || "", bedNo: bed || "", joinDate: today, gender: p ? p.gender : g })); }, true);
+      }).catch(function (e) { toast(e.message); }).finally(function () { busy(false); });
+    }
+    function kidForm(old, v) {
+      var listed = !!v.studentId, free = D.rooms.filter(function (r) { return r.id === v.roomId || (r.status !== "CLOSED" && inRoom(r.id).length < r.beds && (!v.gender || (r.block === "BOYS") === (v.gender === "MALE"))); });
+      var who = [{ k: "studentName", l: "Student name", req: true, w: true }, { k: "className", l: "Class", req: true, h: "Like X Ruby or Senior Inter MEC" }, { k: "gender", l: "Boy or girl", t: "select", o: [["", "Choose"], ["MALE", "Boy"], ["FEMALE", "Girl"]], req: true }, { k: "parentName", l: "Parent name" }, { k: "parentMobile", l: "Parent mobile", t: "tel", req: true }];
+      if (listed) who = isMobile(v.parentMobile) ? [] : [{ k: "parentMobile", l: "Parent mobile", t: "tel", req: true, h: "The number in the students list is missing or wrong" }];
+      formBox({
+        title: old ? "Change " + nice(v.studentName) : listed ? nice(v.studentName) : "New hostel student", small: listed ? cls(v.className) + ", " + v.studentId : "", values: v,
+        fields: who.concat([{ k: "roomId", l: "Room", t: "select", req: true, o: [["", "Choose a room"]].concat(free.map(function (r) { return [r.id, (r.block === "BOYS" ? "Boys " : "Girls ") + r.roomNo + ", " + plural(r.beds - inRoom(r.id).length, "free bed")]; })) }, { k: "bedNo", l: "Bed number", t: "number", h: "Empty: the first free bed" }, { k: "joinDate", l: "Joining date", t: "date", req: true }])
+          .concat(old ? [{ k: "leaveDate", l: "Leaving date", t: "date", h: "The bed is free from this day" }] : []).concat([{ k: "note", l: "Note", w: true, h: "Like a health problem the warden must know" }]),
+        ready: function () { $("f_roomId").onchange = function () { $("f_bedNo").value = this.value === (old || {}).roomId ? old.bedNo : ""; }; },
+        save: function (x) { return api({ action: "saveHostelResident", id: old ? old.id : "", fields: Object.assign(listed && !old ? { studentId: v.studentId } : {}, x) }); }, done: function () { again(old ? "Saved" : "Student added to the hostel"); }
+      });
+    }
+
+    /* ---------- roll-call ---------- */
+    function rollStart(saved) {
+      roll.key = roll.date + roll.session + roll.block; roll.marks = {}; roll.dirty = false; roll.saved = saved || null;
+      if (saved) { roll.marks = Object.assign({}, saved.marks); return; }
+      if (roll.date === today) D.passes.filter(open_).forEach(function (p) { if (D.kid[p.residentId]) roll.marks[p.residentId] = "L"; });
+    }
+    function monthOf(m) { months[m] = months[m] || api({ action: "getHostelMonth", month: m }).catch(function (e) { delete months[m]; throw e; }); return months[m]; }
+    function changeRoll(k, v) {
+      var go = function () { roll[k] = v; roll.key = ""; showRoll(); return Promise.resolve(); };
+      if (roll.dirty) { showRoll(); return askBox("Leave without saving?", "The marks you made on this roll-call are not saved yet.", "Leave", go); }
+      go();
+    }
+    function showRoll() {
+      var key = roll.date + roll.session + roll.block, back = addDays(today, -2);
+      if (roll.key !== key) {
+        if (roll.date >= back) rollStart(rollOf(D.rolls, roll.date, roll.session, roll.block));
+        else { $("view").innerHTML = '<div class="panel empty">Opening the roll-call…</div>'; return monthOf(roll.date.slice(0, 7)).then(function (d) { rollStart(rollOf(d.rolls, roll.date, roll.session, roll.block)); if (tab === "roll") showRoll(); }).catch(function (e) { $("view").innerHTML = emptyBox("The roll-call did not open", e.message, '<button type="button" class="btn btn-blue" onclick="showRoll()">Try again</button>'); }); }
+      }
+      var all = staying(roll.date).filter(function (k) { return k.block === roll.block; }), can = D.me.canWork && (D.me.canSetup || roll.date >= addDays(today, -1)), rooms = D.rooms.filter(function (r) { return r.block === roll.block && all.some(function (k) { return k.roomId === r.id; }); });
+      $("view").innerHTML = '<div class="panel tools"><label>Day<input type="date" class="inp" id="rDate" value="' + roll.date + '" max="' + today + '"></label><div class="seg" id="rSession" role="group" aria-label="Time"><button type="button" data-v="MORNING">Morning</button><button type="button" data-v="NIGHT">Night</button></div>' + blockPick("rBlock") + "</div>" +
+        (roll.saved ? '<p class="muted">Taken by ' + esc(roll.saved.by) + " on " + when(String(roll.saved.at).slice(0, 16)) + (can ? ". You can correct it and save again." : ".") + "</p>" : "") +
+        (all.length ? '<div class="rooms">' + rooms.map(function (r) {
+          var kids = all.filter(function (k) { return k.roomId === r.id; }).sort(function (a, b) { return a.bedNo - b.bedNo; });
+          return '<section class="panel room"><div class="room-h"><b>' + esc(roomName(r)) + "</b>" + (can ? '<button type="button" class="btn btn-white btn-sm" data-all="' + r.id + '">All present</button>' : "") + "</div>" + kids.map(function (k) {
+            return '<div class="kid" data-kid="' + k.id + '"><div><b>' + esc(nice(k.studentName)) + "</b><small>" + esc(cls(k.className)) + '</small></div><div class="marks" role="group" aria-label="' + esc(nice(k.studentName)) + '">' + Object.keys(MARK).map(function (m) { return '<button type="button" data-m="' + m + '"' + (can ? "" : " disabled") + ">" + MARK[m] + "</button>"; }).join("") + "</div></div>";
+          }).join("") + "</section>";
+        }).join("") + "</div>" + (can ? '<div class="savebar"><span id="rCount" role="status"></span><button type="button" class="btn btn-white" id="rRest">Mark the rest present</button><button type="button" class="btn btn-gold" id="rSave">Save roll-call</button></div>' : "") : emptyBox("No students here", "No student was in the " + BLOCK[roll.block].toLowerCase() + " on this day."));
+      $("rDate").onchange = function () { if (this.value && this.value <= today) changeRoll("date", this.value); else this.value = roll.date; };
+      press("rSession", roll.session, function (v) { changeRoll("session", v); }); press("rBlock", roll.block, function (v) { changeRoll("block", v); });
+      var paint = function () {
+        var n = { P: 0, A: 0, L: 0, S: 0 }, done = 0;
+        all.forEach(function (k) { var m = roll.marks[k.id]; if (m) { n[m]++; done++; } var row = $("view").querySelector('[data-kid="' + k.id + '"]'); row.querySelectorAll("[data-m]").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.m === m); }); });
+        if (!can || !all.length) return;
+        $("rCount").innerHTML = done < all.length ? "<b>" + done + "</b> of " + all.length + " marked" : "<b>" + n.P + "</b> present, <b>" + n.A + "</b> absent, <b>" + n.L + "</b> on pass, <b>" + n.S + "</b> sick";
+        $("rRest").hidden = done === all.length; $("rSave").disabled = done < all.length || (!roll.dirty && !!roll.saved);
+      };
+      $("view").onclick = function (e) {
+        var b = e.target.closest("[data-m]"), a = e.target.closest("[data-all]"); if (!can) return;
+        if (b) roll.marks[b.closest("[data-kid]").dataset.kid] = b.dataset.m;
+        else if (a) all.forEach(function (k) { if (k.roomId === a.dataset.all && !roll.marks[k.id]) roll.marks[k.id] = "P"; });
+        else if (e.target.id === "rRest") all.forEach(function (k) { if (!roll.marks[k.id]) roll.marks[k.id] = "P"; });
+        else return;
+        roll.dirty = true; paint();
+      };
+      if (can && all.length) $("rSave").onclick = function () {
+        var s = this, marks = {}; all.forEach(function (k) { marks[k.id] = roll.marks[k.id]; }); s.disabled = true; s.textContent = "Saving…";
+        api({ action: "saveRollCall", date: roll.date, session: roll.session, block: roll.block, marks: marks }).then(function () { roll.dirty = false; roll.key = " "; again("Roll-call saved"); }).catch(function (e) { s.disabled = false; s.textContent = "Save roll-call"; toast(e.message); });
+      };
+      paint();
+    }
+    window.addEventListener("beforeunload", function (e) { if (roll.dirty) e.preventDefault(); });
+
+    /* ---------- gate-pass ---------- */
+    function chip(p) { return '<span class="pill ' + (late(p) ? "bad" : p.status === "RETURNED" ? "ok" : p.status === "WAITING" || p.status === "OUT" ? "soon" : "") + '">' + (p.status === "OUT" && late(p) ? "Late" : p.status === "RETURNED" && late(p) ? "Came back late" : STATUS[p.status]) + "</span>"; }
+    function slip(p) {
+      var can = p.status === "WAITING" ? (D.me.canAllow ? [["OUT", "Allow", "btn-gold"], ["REFUSED", "Do not allow", "btn-white"]] : [["CANCELLED", "Cancel", "btn-white"]]) : D.me.canWork ? [["RETURNED", "Came back", "btn-gold"]] : [], k = D.kid[p.residentId];
+      return '<article class="panel slip' + (late(p) ? " late" : "") + '"><div class="top"><div><h3>' + esc(nice(p.studentName)) + "</h3><p>" + esc(placeOf(p)) + "</p></div><div>" + chip(p) + '</div></div><div class="times"><div><small>Going out</small>' + when(p.outAt) + '</div><span aria-hidden="true">→</span><div><small>Back by</small>' + when(p.dueAt) + "</div></div><p>" + TYPE[p.type] + ": " + esc(nice(p.reason)) + (p.withName ? ". With " + esc(nice(p.withName)) + (p.withRelation ? " (" + esc(nice(p.withRelation)) + ")" : "") : "") + '</p><div class="do">' +
+        can.map(function (c) { return '<button type="button" class="btn ' + c[2] + '" data-to="' + c[0] + '" data-id="' + p.id + '">' + c[1] + "</button>"; }).join("") + (p.status === "OUT" ? '<button type="button" class="btn btn-white" data-print="' + p.id + '">Print</button>' : "") + (k && isMobile(k.parentMobile) ? '<a class="btn btn-white" href="tel:+91' + k.parentMobile + '">Call parent</a>' : "") + "</div></article>";
+    }
+    function showPass() {
+      var wait = D.passes.filter(function (p) { return p.status === "WAITING"; }), out = D.passes.filter(function (p) { return p.status === "OUT"; }).sort(function (a, b) { return a.dueAt.localeCompare(b.dueAt); }), done = D.passes.filter(function (p) { return p.status !== "OUT" && p.status !== "WAITING"; }).sort(function (a, b) { return b.outAt.localeCompare(a.outAt); });
+      $("view").innerHTML = (wait.length ? '<div class="line-title"><h2>Waiting for OK</h2></div><div class="outs">' + wait.map(slip).join("") + "</div>" : "") + '<div class="line-title"><h2>' + (out.length ? "Out with a gate-pass" : "Nobody is out") + "</h2></div>" +
+        (out.length ? '<div class="outs">' + out.map(slip).join("") + "</div>" : '<p class="muted">Every gate-pass is closed.</p>') +
+        (done.length ? '<div class="line-title"><h2>This month and last month</h2></div><div class="panel tbl cards"><table><thead><tr><th>Student</th><th>Result</th><th>Why</th><th>Out</th><th>Came back</th></tr></thead><tbody>' + done.map(function (p) {
+          return "<tr><td><b>" + esc(nice(p.studentName)) + "</b><small>" + p.id + ", " + esc(placeOf(p)) + '</small></td><td class="right">' + chip(p) + "</td><td>" + TYPE[p.type] + "<small>" + esc(nice(p.reason)) + '</small></td><td class="num right">' + when(p.outAt) + '</td><td class="num wide">' + (p.inAt ? "<small>Back by " + when(p.dueAt) + "</small>" + when(p.inAt) : "") + "</td></tr>";
+        }).join("") + "</tbody></table></div>" : "") +
+        (D.me.canSetup ? '<label class="panel rule"><input type="checkbox" id="rule"' + (D.passNeedsOk ? " checked" : "") + ">A warden's gate-pass needs the OK of Admin or Principal first</label>" : D.passNeedsOk && D.me.role === "WARDEN" ? '<p class="muted">A new gate-pass waits for the OK of Admin or Principal.</p>' : "");
+      $("view").onclick = function (e) {
+        var b = e.target.closest("[data-to]"), pr = e.target.closest("[data-print]");
+        if (pr) return printPass(D.passes.filter(function (p) { return p.id === pr.dataset.print; })[0]);
+        if (!b) return; b.disabled = true;
+        send({ action: "moveGatePass", id: b.dataset.id, to: b.dataset.to }, { OUT: "Gate-pass allowed", REFUSED: "Gate-pass not allowed", RETURNED: "Marked as came back", CANCELLED: "Gate-pass cancelled" }[b.dataset.to]).catch(function (er) { b.disabled = false; toast(er.message); });
+      };
+      if ($("rule")) $("rule").onchange = function () { var c = this; send({ action: "setHostelRule", passNeedsOk: c.checked }, c.checked ? "New passes of wardens now wait for the OK" : "Wardens now give the pass themselves").catch(function (e) { c.checked = !c.checked; toast(e.message); }); };
+    }
+    function passForm(k) {
+      if (!k) {
+        var busyKid = {}; D.passes.forEach(function (p) { if (p.status === "OUT" || p.status === "WAITING") busyKid[p.residentId] = 1; });
+        return pickBox("Gate-pass for whom?", staying().filter(function (r) { return !busyKid[r.id]; }).map(function (r) { return Object.assign({ more: roomName(D.room[r.roomId]) }, r); }).sort(byName), function (p) { passForm(D.kid[p.id]); });
+      }
+      formBox({
+        title: "Gate-pass for " + nice(k.studentName), small: roomName(D.room[k.roomId]) + ", " + cls(k.className) + (k.parentMobile ? ", parent " + k.parentMobile : ""), values: { type: "HOME", outAt: D.now, dueAt: "", parentOk: "PHONE" }, saveText: "Give gate-pass",
+        fields: [{ k: "type", l: "Why", t: "select", o: Object.keys(TYPE).map(function (t) { return [t, TYPE[t]]; }), req: true }, { k: "reason", l: "Reason", req: true, h: "Like festival, fever, exam" }, { k: "outAt", l: "Going out", t: "datetime-local", req: true }, { k: "dueAt", l: "Must be back by", t: "datetime-local", req: true },
+          { k: "withName", l: "Going with", h: "Name of the person who takes the student" }, { k: "withRelation", l: "Relation", h: "Like father, uncle, warden" }, { k: "withMobile", l: "Their mobile", t: "tel" }, { k: "parentOk", l: "Parent said yes by", t: "select", o: [["PHONE", "Phone call"], ["IN PERSON", "Came in person"], ["LETTER", "Letter"]], req: true }],
+        save: function (x) { return api({ action: "saveGatePass", fields: Object.assign({ residentId: k.id }, x) }); },
+        done: function (d) { tab = "pass"; load().then(function () { var p = D.passes.filter(function (y) { return y.id === d.id; })[0]; if (d.status === "WAITING") return toast("Saved. It waits for the OK of Admin or Principal"); openBox("Gate-pass " + d.id + " is ready", nice(p.studentName), '<p style="padding-top:4px">Print it for the student and the gate.</p>', '<span class="gap"></span><button type="button" class="btn btn-white" onclick="closeBox()">Not now</button><button type="button" class="btn btn-gold" id="pNow">Print</button>'); $("pNow").onclick = function () { closeBox(); printPass(p); }; }); }
+      });
+    }
+    function printPass(p) {
+      var k = D.kid[p.residentId] || {}, r = D.room[k.roomId], f = [["Student", nice(p.studentName)], ["Class", cls(k.className)], ["Hostel and room", BLOCK[p.block] + (r ? ", " + r.roomNo : "")], ["Going out", when(p.outAt)], ["Must be back by", when(p.dueAt)], ["Why", TYPE[p.type] + ", " + nice(p.reason)], ["Going with", nice(p.withName) + (p.withRelation ? " (" + nice(p.withRelation) + ")" : "")], ["Their mobile", p.withMobile], ["Parent mobile", k.parentMobile]];
+      var one = function (copy) { return '<section class="gp">' + reportHead({ title: "Hostel gate-pass", sub: p.id }) + '<dl class="facts">' + f.map(function (x) { return "<div><dt>" + x[0] + "</dt><dd>" + (esc(x[1]) || "&nbsp;") + "</dd></div>"; }).join("") + '</dl><div class="pr-sign"><span>Warden</span><span>Person taking the student</span><span>Security, time out</span></div><div class="cut">' + copy + ". " + printed() + "</div></section>"; };
+      paper(one("Copy for the student") + one("Copy for the gate"), "Gate-pass " + p.id);
+    }
+
+    /* ---------- reports ---------- */
+    function showReports() {
+      $("view").onclick = null;
+      var blocks = function (s) { return D.me.blocks.filter(function (b) { return !s.block || s.block === b; }); }, one = function (s) { return blocks(s).length === 1 ? BLOCK[blocks(s)[0]] : "Boys and girls hostels"; };
+      var kidsOf = function (b, list) { return list.filter(function (k) { return k.block === b; }).sort(function (a, c) { return natural(D.room[a.roomId].roomNo, D.room[c.roomId].roomNo) || a.bedNo - c.bedNo; }); };
+      reportsTab($("view"), {
+        rooms: { name: "Room occupancy", about: "Beds filled and free in every room", need: ["block"], make: function (s) {
+          var beds = 0, full = 0, shut = 0;
+          var groups = blocks(s).map(function (b) { return { name: BLOCK[b], heads: ["Floor", "Room", "AC", { t: "Beds", c: "c-r" }, { t: "Filled", c: "c-r" }, { t: "Free", c: "c-r" }, "Students"], rows: D.rooms.filter(function (r) { return r.block === b; }).map(function (r) {
+            var k = inRoom(r.id), closed = r.status === "CLOSED", free = closed ? 0 : r.beds - k.length; if (closed) shut++; else beds += r.beds; full += k.length;
+            return [nice(r.floor), r.roomNo, r.ac === "AC" ? "AC" : "Non AC", r.beds, k.length, closed ? { t: "Closed", c: "c-soon" } : { t: free, c: free ? "c-ok" : "" }, k.map(function (x) { return nice(x.studentName); }).join(", ")];
+          }) }; });
+          return { title: "Room occupancy", sub: one(s) + ", " + day(today), facts: [["Beds", beds], ["Filled", full], ["Free", beds - full]].concat(shut ? [["Closed rooms", shut]] : []), groupHead: "Hostel", groups: groups };
+        } },
+        students: { name: "Hostel students", about: "Room-wise list with parent mobile", need: ["block"], make: function (s) {
+          var n = 0, groups = blocks(s).map(function (b) { return { name: BLOCK[b], heads: ["Room", { t: "Bed", c: "c-r" }, "Student name", "Class", "Parent name", "Mobile", "Joined"], rows: kidsOf(b, current()).map(function (k) { n++; return [D.room[k.roomId].roomNo, k.bedNo, nice(k.studentName), cls(k.className), nice(k.parentName), k.parentMobile, day(k.joinDate)]; }) }; });
+          return { title: "Hostel students", sub: one(s) + ", " + day(today), facts: [["Students", n]], groupHead: "Hostel", groups: groups, pages: true };
+        } },
+        dayroll: { name: "Roll-call of a day", about: "Absent, on pass and sick students", need: ["date", "block"], make: function (s) {
+          return monthOf(s.date.slice(0, 7)).then(function (d) {
+            var facts = [], groups = [];
+            ["MORNING", "NIGHT"].forEach(function (t) { blocks(s).forEach(function (b) {
+              var r = rollOf(d.rolls, s.date, t, b), n = { P: 0, A: 0, L: 0, S: 0 }, name = nice(t) + ", " + BLOCK[b].toLowerCase(); if (!r) { facts.push([name, "not taken"]); return; }
+              Object.keys(r.marks).forEach(function (k) { n[r.marks[k]]++; });
+              groups.push({ name: name, facts: [["Present", n.P], ["Absent", n.A], ["On pass", n.L], ["Sick", n.S], ["Taken by", r.by]], heads: ["Result", "Room", "Student name", "Class", "Parent name", "Mobile"], rows: Object.keys(r.marks).filter(function (k) { return r.marks[k] !== "P"; }).sort(function (a, c) { return "ASL".indexOf(r.marks[a]) - "ASL".indexOf(r.marks[c]); }).map(function (id) { var k = D.kid[id] || {}; return [{ t: MARK[r.marks[id]], c: r.marks[id] === "A" ? "c-bad" : "c-soon" }, (D.room[k.roomId] || {}).roomNo, nice(k.studentName), cls(k.className), nice(k.parentName), k.parentMobile]; }) });
+            }); });
+            groups.forEach(function (g) { if (!g.rows.length) g.rows.push([{ t: "Everybody was present", c: "c-ok" }, "", "", "", "", ""]); });
+            return { title: "Hostel roll-call", sub: day(s.date), facts: facts, groupHead: "Roll-call", groups: groups.length ? groups : [{ heads: ["Result"], rows: [] }], none: "No roll-call was taken on this day.", sign: ["Warden", "Principal"] };
+          });
+        } },
+        monthroll: { name: "Roll-call of a month", about: "Every student, every day", need: ["month", "session", "block"], make: function (s) {
+          return monthOf(s.month).then(function (d) {
+            var last = new Date(Date.UTC(+s.month.slice(0, 4), +s.month.slice(5), 0)).getUTCDate(), days = Array.from({ length: last }, function (_, i) { return i + 1; }), taken = {};
+            var groups = blocks(s).map(function (b) {
+              var by = {}, ids = {}; d.rolls.forEach(function (r) { if (r.session === s.session && r.block === b) { by[+r.date.slice(8)] = r.marks; taken[r.date] = 1; Object.keys(r.marks).forEach(function (k) { ids[k] = 1; }); } });
+              return { name: BLOCK[b], heads: ["Room", "Student name"].concat(days.map(function (n) { return { t: String(n), c: "c-mid" }; }), [{ t: "Present", c: "c-r" }, { t: "Absent", c: "c-r" }, { t: "Pass", c: "c-r" }]), rows: kidsOf(b, D.residents.filter(function (k) { return ids[k.id]; })).map(function (k) {
+                var n = { P: 0, A: 0, L: 0, S: 0 }, cells = days.map(function (x) { var m = by[x] && by[x][k.id]; if (!m) return ""; n[m]++; return { t: m, c: { A: "c-bad", L: "c-soon", S: "c-soon", P: "c-ok" }[m] }; });
+                return [D.room[k.roomId].roomNo, nice(k.studentName)].concat(cells, [n.P + n.S, n.A, n.L]);
+              }) };
+            });
+            return { title: "Hostel " + nice(s.session).toLowerCase() + " roll-call", sub: monthName(s.month), land: true, tight: true, pages: true, facts: [["Days taken", Object.keys(taken).length], ["P", "present"], ["A", "absent"], ["L", "on pass"], ["S", "sick, counted as present"]], groupHead: "Hostel", groups: groups, none: "No roll-call was taken in this month." };
+          });
+        } },
+        passes: { name: "Gate-pass register", about: "Who went out, with whom, who came late", need: ["month", "block"], make: function (s) {
+          return monthOf(s.month).then(function (d) {
+            var list = d.passes.filter(function (p) { return !s.block || p.block === s.block; }).sort(function (a, b) { return a.outAt.localeCompare(b.outAt); });
+            return { title: "Gate-pass register", sub: monthName(s.month), land: true, facts: [["Passes", list.length], ["Still out", list.filter(function (p) { return p.status === "OUT"; }).length], ["Came back late", list.filter(function (p) { return p.status === "RETURNED" && late(p); }).length]], sign: ["Warden", "Principal"], none: "No gate-pass in this month.",
+              groups: [{ heads: ["Pass no.", "Student name", "Room and class", "Why", "Out", "Back by", "Came back", "Went with", "Result"], rows: list.map(function (p) { return [p.id, nice(p.studentName), placeOf(p), TYPE[p.type] + ", " + nice(p.reason), when(p.outAt), when(p.dueAt), when(p.inAt), [nice(p.withName), p.withRelation && "(" + nice(p.withRelation) + ")", p.withMobile].filter(Boolean).join(" "), { t: p.status === "OUT" && late(p) ? "Not back, late" : p.status === "RETURNED" && late(p) ? "Came back late" : STATUS[p.status], c: late(p) ? "c-bad" : "" }]; }) }] };
+          });
+        } }
+      }, {
+        block: { l: "Hostel", o: D.me.blocks.length > 1 ? [["", "Both"], ["BOYS", "Boys hostel"], ["GIRLS", "Girls hostel"]] : [[D.me.blocks[0], BLOCK[D.me.blocks[0]]]] },
+        date: { l: "Day", t: "date", max: today }, month: { l: "Month", t: "month", max: today.slice(0, 7) }, session: { l: "Time", o: [["NIGHT", "Night"], ["MORNING", "Morning"]] }
+      }, rep);
+    }
+
+    load();
+  </script>
+</body>
+</html>

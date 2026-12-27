@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="globe_secure.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>School buses | Globe</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="globe_campus.css">
+  <style>
+    .front { display: grid; grid-template-columns: minmax(230px, 320px) minmax(0, 1fr); gap: 24px 48px; }
+    .side { display: flex; flex-direction: column; gap: 20px; }
+    .side dl { display: grid; gap: 9px; } .side dl div { display: flex; justify-content: space-between; gap: 12px; padding-top: 9px; border-top: 1px solid #ffffff26; } .side dt { color: #d5e1ea; } .side dd { font-weight: 600; color: #ffe0a0; }
+    .due h2 { font-size: 18px; font-weight: 600; margin-bottom: 8px; } .due ul { list-style: none; }
+    .due li { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 118px; gap: 16px; align-items: center; min-height: 42px; border-top: 1px solid #ffffff1f; font-size: 15px; } .due li b { font-weight: 600; } .due li span { color: #d5e1ea; }
+    .due em { font-style: normal; font-weight: 600; text-align: right; color: #ffe0a0; } .due .gone em { color: #ffb1a9; }
+    .due i { display: block; height: 7px; border-radius: 5px; background: #ffffff1f; overflow: hidden; } .due i::before { content: ""; display: block; height: 100%; width: var(--w); border-radius: 5px; background: #e3b45c; } .due .gone i::before { background: #f08a80; }
+    .due p { margin-top: 10px; font-size: 14.5px; color: #d5e1ea; }
+
+    .buses { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 370px), 1fr)); gap: 16px; }
+    .bus { display: flex; flex-direction: column; gap: 14px; padding: 18px 20px; }
+    .bus .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; } .bus h3 { font-size: 21px; font-weight: 600; line-height: 1.2; color: #12304a; } .bus .plate { display: inline-block; margin-top: 5px; padding: 2px 9px; border: 1.5px solid #12304a; border-radius: 6px; font-size: 13.5px; font-weight: 600; letter-spacing: .5px; color: #12304a; background: #ffe9b8; }
+    .crew { display: grid; gap: 4px; font-size: 14.5px; } .crew div { display: flex; justify-content: space-between; gap: 10px; }
+    .seats { display: grid; gap: 6px; font-size: 14.5px; } .seats i { display: block; height: 9px; border-radius: 6px; background: #dfe9f0; overflow: hidden; } .seats i::before { content: ""; display: block; width: var(--w); height: 100%; border-radius: 6px; background: linear-gradient(180deg, #5c93b8, #1f5f8b); } .seats.over i::before { background: #b3372f; }
+    .papers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; } .papers div { padding: 7px 10px; border-radius: 10px; font-size: 13.5px; font-weight: 500; line-height: 1.3; color: #1a5a3f; background: #e8f4ed; } .papers small { display: block; font-size: 12.5px; font-weight: 400; } .papers .soon { color: #7f5207; background: #fbf1dc; } .papers .bad { color: #a02b24; background: #fbeceb; } .papers .none { color: #526270; background: #edf1f5; }
+
+    /* a route as a line with its stops */
+    .route { padding: 18px 20px; display: grid; gap: 16px; } .route .line-title p { font-size: 14.5px; color: #526270; } .acts { display: flex; flex-wrap: wrap; gap: 8px; }
+    .way { list-style: none; display: flex; overflow-x: auto; padding: 4px 0 6px; } .way li { position: relative; flex: 1 0 118px; padding: 34px 10px 0 0; font-size: 14px; }
+    .way li::before { content: ""; position: absolute; top: 12px; left: 0; right: 0; height: 5px; background: #1f5f8b; } .way li:last-child::before { right: auto; width: 26px; } .way li:last-child { flex-grow: 0; }
+    .way i { position: absolute; top: 1px; left: 0; z-index: 1; display: grid; place-items: center; min-width: 27px; height: 27px; padding: 0 6px; border: 3px solid #1f5f8b; border-radius: 14px; font-style: normal; font-size: 13px; font-weight: 600; color: #12304a; background: #fff; } .way i.zero { color: #7a8894; }
+    .way b { display: block; font-weight: 600; line-height: 1.25; color: #12304a; } .way small { display: block; margin-top: 2px; font-size: 13px; color: #526270; }
+    .route details { border-top: 1px solid #e4eaef; padding-top: 12px; } .route summary { cursor: pointer; font-weight: 600; color: #1f5f8b; } .route .tbl { margin-top: 10px; }
+
+    .logs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 14px; }
+    .log { display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; } .log .top { display: flex; justify-content: space-between; gap: 10px; } .log h3 { font-size: 18px; font-weight: 600; color: #12304a; } .log .btn { align-self: stretch; margin-top: auto; }
+    .log dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .log dt { font-size: 13px; color: #526270; } .log dd { font-size: 17px; font-weight: 600; color: #12304a; font-variant-numeric: tabular-nums; }
+    .fix { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 18px; border-left: 5px solid #b3372f; border-radius: 12px; } .fix b { font-weight: 600; color: #12304a; } .fix small { display: block; color: #526270; font-size: 13.5px; }
+
+    .stops { display: grid; gap: 8px; margin-top: 4px; } .stop { display: grid; grid-template-columns: minmax(0, 1fr) 118px 118px 40px 40px; gap: 7px; align-items: center; } .stop .inp { width: 100%; padding: 8px 9px !important; } .stop button { height: 42px; border: 0; border-radius: 10px; background: #e3edf4; color: #12304a; font-weight: 600; } .stop button:disabled { opacity: .4; } .stop.hd { font-size: 13.5px; color: #526270; }
+
+    @media (max-width: 1000px) { .front { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 700px) {
+      .due li { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 8px 0; } .due i { display: none; }
+      .way { display: grid; overflow: visible; padding: 0; } .way li { padding: 2px 0 16px 42px; min-height: 48px; } .way li::before { top: 14px; bottom: -14px; left: 11px; right: auto; width: 5px; height: auto; } .way li:last-child::before { display: none; } .way i { top: 0; left: 0; }
+      .stop { grid-template-columns: 1fr 1fr 40px 40px; padding-bottom: 10px; border-bottom: 1px solid #e4eaef; } .stop .inp:first-child { grid-column: 1 / -1; } .stop.hd { display: none; } .papers { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+  <link rel="stylesheet" href="globe_navy.css">
+  <script src="globe_navy.js"></script>
+  <link rel="stylesheet" href="globe_gloss.css">
+  <script src="globe_gloss.js"></script>
+  <script src="globe_campus.js"></script>
+</head>
+<body>
+  <div class="topbar">
+    <div><h1>School buses</h1><span class="sub" id="sub">Buses, routes, daily log and renewal dates</span></div>
+    <div>
+      <button type="button" class="btn btn-white home-btn" onclick="goHome()">← Home</button>
+      <button type="button" class="btn btn-white" onclick="load()">Refresh</button>
+      <button type="button" class="btn btn-blue office" onclick="busForm()" hidden>Add bus</button>
+      <button type="button" class="btn btn-blue office" onclick="routeForm()" hidden>Add route</button>
+      <button type="button" class="btn btn-gold" id="addKid" onclick="addStudent()" hidden>Add student</button>
+    </div>
+  </div>
+  <main class="workspace">
+    <div class="tabs-bar" id="tabs" role="tablist" aria-label="School buses" hidden></div>
+    <div class="view" id="view"></div>
+  </main>
+  <dialog id="box" aria-labelledby="boxTitle"></dialog>
+  <div id="toast" role="status"></div>
+  <div id="loading"></div>
+  <div id="printStage"></div>
+
+  <script>
+    var D = null, tab = "", openTab = null, today = "", months = {}, logDay = "", office = false, admin = false, rep = {}, shown = {};
+    var PAPERS = [["insuranceExp", "Insurance"], ["fcExp", "FC"], ["permitExp", "Permit"], ["pollutionExp", "Pollution"], ["taxExp", "Road tax"], ["dlExpiry", "Driver licence"]];
+    var TRIP = { BOTH: "Morning and evening", MORNING: "Morning only", EVENING: "Evening only" }, WORK = { RUNNING: "Running", REPAIR: "In repair", SOLD: "Not in use" };
+
+    function load() {
+      busy(true, "Opening buses");
+      return api({ action: "getTransport" }).then(function (d) {
+        D = d; today = d.today; months = {}; office = d.me.level !== "DRIVER"; admin = d.me.level === "ADMIN"; logDay = logDay || today;
+        D.bus = {}; D.route = {}; D.buses.sort(function (a, b) { return byBus(a, b); }); D.routes.sort(function (a, b) { return natural(a.routeName, b.routeName); });
+        D.buses.forEach(function (b) { D.bus[b.id] = b; }); D.routes.forEach(function (r) { D.route[r.id] = r; });
+        if (!rep.month) { rep.month = today.slice(0, 7); rep.route = ""; }
+        document.querySelectorAll(".office").forEach(function (b) { b.hidden = !office; }); $("addKid").hidden = !admin || !D.routes.length;
+        if (!office && !D.buses.length) { $("tabs").hidden = true; $("view").innerHTML = emptyBox("No bus is given to you yet", "Ask the office to choose your name as the driver of your bus."); return; }
+        var list = [["buses", office ? "Buses" : "My bus"], ["routes", "Routes and students"], ["log", "Daily log"]]; if (office) list.push(["reports", "Reports"]);
+        tab = tab || (office ? "buses" : "log"); $("tabs").hidden = false;
+        openTab = tabs(list, function (id) { tab = id; $("view").onclick = null; VIEWS[id](); }); openTab(tab);
+      }).catch(function (e) { $("tabs").hidden = true; $("view").innerHTML = emptyBox("The buses page did not open", e.message, '<button type="button" class="btn btn-blue" onclick="load()">Try again</button>'); })
+        .finally(function () { busy(false); });
+    }
+    function again(words) { return load().then(function () { toast(words); }); }
+
+    /* ---------- small helpers ---------- */
+    function inUse() { return D.buses.filter(function (b) { return b.status !== "SOLD"; }); }
+    function ridersOf(routeId) { return D.riders.filter(function (r) { return r.routeId === routeId; }); }
+    function routesOf(busId) { return D.routes.filter(function (r) { return r.busId === busId && r.status !== "STOPPED"; }); }
+    // Seats needed: a bus may run two routes one after the other, so each route is counted alone and the fullest one matters.
+    function load_(b) { return Math.max.apply(null, [0].concat(routesOf(b.id).map(function (r) { var k = ridersOf(r.id); return Math.max(k.filter(function (x) { return x.trip !== "EVENING"; }).length, k.filter(function (x) { return x.trip !== "MORNING"; }).length); }))); }
+    function busName(b) { return /^\d+$/.test(b.busNo) ? "Bus " + b.busNo : cls(b.busNo); }
+    function left(v) { return v ? daysBetween(today, v) : null; }
+    function leftWords(n) { return n === null ? "Not entered" : n < 0 ? "Expired " + plural(-n, "day") + " ago" : n === 0 ? "Ends today" : plural(n, "day") + " left"; }
+    function tone(n) { return n === null ? "none" : n < 0 ? "bad" : n <= 30 ? "soon" : ""; }
+    function papers() { var out = []; inUse().forEach(function (b) { PAPERS.forEach(function (p) { if (p[0] === "dlExpiry" && !b.driverName) return; out.push({ bus: b, key: p[0], paper: p[1], date: b[p[0]], left: left(b[p[0]]) }); }); }); return out.sort(function (a, b) { return (a.left === null) - (b.left === null) || a.left - b.left; }); }
+    function km(l) { return l.endKm !== "" ? l.endKm - l.startKm : null; }
+    function monthOf(m) { months[m] = months[m] || api({ action: "getBusLogs", month: m }).catch(function (e) { delete months[m]; throw e; }); return months[m]; }
+    var VIEWS = { buses: showBuses, routes: showRoutes, log: showLog, reports: showReports };
+
+    /* ---------- buses ---------- */
+    function showBuses() {
+      if (!D.buses.length) { $("view").innerHTML = emptyBox("No buses yet", "Add each bus with its number, seats, driver, and the insurance and FC dates.", '<button type="button" class="btn btn-gold" onclick="busForm()">Add bus</button>'); return; }
+      var use = inUse(), run = use.filter(function (b) { return b.status === "RUNNING"; }), all = papers(), dated = all.filter(function (p) { return p.left !== null; }), near = dated.slice(0, 5), blank = all.length - dated.length;
+      var seats = use.reduce(function (n, b) { return n + Number(b.seats); }, 0);
+      $("view").innerHTML = (office ? '<section class="hero-n front" aria-label="Buses"><div class="side"><div class="big"><b>' + D.riders.length + "</b><span>students on " + plural(D.routes.length, "route") + "</span></div><dl><div><dt>Buses running</dt><dd>" + run.length + " of " + use.length + "</dd></div><div><dt>Seats in all buses</dt><dd>" + seats + "</dd></div><div><dt>Logs written today</dt><dd>" + D.logs.filter(function (l) { return l.date === today; }).length + " of " + run.length + '</dd></div></dl></div><div class="due"><h2>Next to renew</h2>' +
+        (near.length ? "<ul>" + near.map(function (p) { return "<li" + (p.left < 0 ? ' class="gone"' : "") + "><div><b>" + esc(busName(p.bus)) + " " + p.paper.replace(/^[A-Z](?=[a-z])/, function (c) { return c.toLowerCase(); }) + "</b> <span>" + day(p.date) + '</span></div><i style="--w:' + (p.left < 0 ? 100 : Math.max(4, 100 - Math.min(100, p.left / 1.2))) + '%"></i><em>' + leftWords(p.left).replace("Expired ", "").replace(" ago", " late") + "</em></li>"; }).join("") + "</ul>" : "<p>No date is entered yet.</p>") + (blank ? "<p>" + plural(blank, "date is", "dates are") + " not entered yet.</p>" : "") + "</div></section>" : "") +
+        '<div class="buses">' + D.buses.map(function (b) {
+          var n = load_(b), over = n > b.seats, rs = routesOf(b.id);
+          return '<article class="panel bus"><div class="top"><div><h3>' + esc(busName(b)) + "</h3>" + (b.regNo ? '<span class="plate">' + esc(b.regNo) + "</span>" : "") + '</div><span class="pill ' + (b.status === "RUNNING" ? "ok" : b.status === "REPAIR" ? "bad" : "") + '">' + WORK[b.status] + '</span></div><div class="crew">' +
+            [["Driver", b.driverName, b.driverMobile], ["Helper", b.helperName, b.helperMobile]].map(function (c) { return c[1] || c[0] === "Driver" ? "<div><span>" + (c[1] ? esc(nice(c[1])) + ' <span class="muted">' + c[0].toLowerCase() + "</span>" : '<span class="muted">No driver chosen</span>') + "</span>" + (c[2] ? tel(c[2]) : "") + "</div>" : ""; }).join("") +
+            '</div><div class="seats' + (over ? " over" : "") + '"><i style="--w:' + Math.min(100, n / b.seats * 100) + '%"></i><span>' + n + " of " + b.seats + " seats" + (over ? ', <b class="c-bad">' + (n - b.seats) + " too many</b>" : "") + (rs.length ? '<span class="muted">, ' + rs.map(function (r) { return esc(nice(r.routeName)); }).join(" and ") + "</span>" : "") + '</span></div><div class="papers">' +
+            PAPERS.map(function (p) { var d = left(b[p[0]]); return '<div class="' + tone(d) + '">' + p[1] + "<small>" + (d === null ? "Not entered" : d < 0 ? "Expired " + shortDay(b[p[0]]) : day(b[p[0]])) + "</small></div>"; }).join("") + "</div>" + (b.note ? '<p class="muted">' + esc(b.note) + "</p>" : "") + (office ? '<button type="button" class="btn btn-white" data-bus="' + b.id + '" style="margin-top:auto">Change details and dates</button>' : "") + "</article>";
+        }).join("") + "</div>";
+      $("view").onclick = function (e) { var b = e.target.closest("[data-bus]"); if (b) busForm(D.bus[b.dataset.bus]); };
+    }
+    function busForm(b) {
+      var crew = function (re) { return [["", "Choose from staff, or type below"]].concat(D.crew.filter(function (c) { return re.test(c.work); }).map(function (c) { return [c.id, nice(c.name) + ", " + c.id]; })); };
+      formBox({
+        title: b ? "Change " + busName(b) : "Add a bus", values: b || { status: "RUNNING" },
+        fields: [{ k: "busNo", l: "Bus number or name", req: true, h: "Like 1, 2 or Mini bus" }, { k: "regNo", l: "Registration number", h: "Like AP 31 AB 1234" }, { k: "seats", l: "Seats for students", t: "number", req: true }, { k: "status", l: "Now", t: "select", o: Object.keys(WORK).map(function (k) { return [k, WORK[k]]; }) },
+          { t: "head", l: "Renewal dates" }, { k: "insuranceExp", l: "Insurance valid till", t: "date" }, { k: "fcExp", l: "FC valid till", t: "date" }, { k: "permitExp", l: "Permit valid till", t: "date" }, { k: "pollutionExp", l: "Pollution certificate till", t: "date" }, { k: "taxExp", l: "Road tax paid till", t: "date" }, { k: "insuranceBy", l: "Insurance company" }, { k: "insuranceNo", l: "Policy number" },
+          { t: "head", l: "Driver" }, { k: "driverId", l: "Driver in the staff list", t: "select", o: crew(/DRIVER/), w: true, h: "The driver chosen here can open this bus with their own login and write its daily log." }, { k: "driverName", l: "Driver name" }, { k: "driverMobile", l: "Driver mobile", t: "tel" }, { k: "dlNumber", l: "Licence number" }, { k: "dlExpiry", l: "Licence valid till", t: "date" },
+          { t: "head", l: "Cleaner or attender" }, { k: "helperId", l: "In the staff list", t: "select", o: crew(/CLEANER|ATTENDER|CONDUCTOR/), w: true }, { k: "helperName", l: "Name" }, { k: "helperMobile", l: "Mobile", t: "tel" }, { k: "note", l: "Note", w: true }],
+        ready: function () {
+          [["driver", true], ["helper"]].forEach(function (x) { $("f_" + x[0] + "Id").onchange = function () {
+            var id = this.value, c = D.crew.filter(function (y) { return y.id === id; })[0] || {};
+            $("f_" + x[0] + "Name").value = c.name || ""; $("f_" + x[0] + "Mobile").value = c.mobile || ""; if (x[1]) { $("f_dlNumber").value = c.dlNumber || ""; $("f_dlExpiry").value = c.dlExpiry || ""; }
+          }; });
+        },
+        save: function (x) { return api({ action: "saveBus", id: b ? b.id : "", fields: x }); }, done: function () { tab = "buses"; again(b ? "Bus saved" : "Bus added"); }
+      });
+    }
+
+    /* ---------- routes and students ---------- */
+    function showRoutes() {
+      if (!D.routes.length) { $("view").innerHTML = emptyBox("No routes yet", office ? "Add a route with its bus and stops. Then add the students who get on at each stop." : "The office has not added your route yet.", office ? '<button type="button" class="btn btn-gold" onclick="routeForm()">Add route</button>' : ""); return; }
+      $("view").innerHTML = D.routes.map(function (r) {
+        var kids = ridersOf(r.id), b = D.bus[r.busId], order = {}; r.stops.forEach(function (s, i) { order[s.name] = i; });
+        kids.sort(function (a, c) { return order[a.stop] - order[c.stop] || byName(a, c); });
+        return '<section class="panel route"><div class="line-title"><div><h2>' + esc(nice(r.routeName)) + "</h2><p>" + (r.status === "STOPPED" ? "Not running, " : "") + (b ? esc(busName(b)) + (b.driverName ? ", " + esc(nice(b.driverName)) : "") : "No bus chosen") + ", " + plural(kids.length, "student") + '</p></div><div class="acts"><button type="button" class="btn btn-white" data-sheet="' + r.id + '">Print route sheet</button>' + (office ? '<button type="button" class="btn btn-white" data-route="' + r.id + '">Change route</button>' : "") + (admin ? '<button type="button" class="btn btn-blue" data-add="' + r.id + '">Add student</button>' : "") + '</div></div><ol class="way">' +
+          r.stops.map(function (s) { var n = kids.filter(function (k) { return k.stop === s.name; }).length; return "<li><i" + (n ? "" : ' class="zero"') + ' title="Students">' + n + "</i><b>" + esc(nice(s.name)) + "</b><small>" + ([s.am && clock(s.am), s.pm && clock(s.pm)].filter(Boolean).join(", ") || "No time") + "</small></li>"; }).join("") + "</ol>" +
+          (kids.length ? "<details" + (shown[r.id] || !office ? " open" : "") + ' data-d="' + r.id + '"><summary>' + plural(kids.length, "student") + ' on this route</summary><div class="tbl cards"><table><thead><tr><th>Student</th><th>Stop</th><th>Class</th><th>Parent</th><th>Trip</th></tr></thead><tbody>' + kids.map(function (k) {
+            return "<tr" + (office ? ' data-id="' + k.id + '"' : "") + "><td>" + (office ? '<button type="button" class="link"><b>' + esc(nice(k.studentName)) + "</b></button>" : "<b>" + esc(nice(k.studentName)) + "</b>") + '</td><td class="right"><span class="pill">' + esc(nice(k.stop)) + "</span></td><td>" + esc(cls(k.className)) + "</td><td>" + esc(nice(k.parentName)) + "<small>" + tel(k.parentMobile) + '</small></td><td class="right">' + TRIP[k.trip] + "</td></tr>";
+          }).join("") + "</tbody></table></div></details>" : "") + "</section>";
+      }).join("");
+      $("view").querySelectorAll("details").forEach(function (d) { d.ontoggle = function () { shown[d.dataset.d] = d.open; }; });
+      $("view").onclick = function (e) {
+        var x = e.target.closest("[data-sheet],[data-route],[data-add],tr[data-id]"); if (!x || e.target.closest("a")) return;
+        if (x.dataset.sheet) reportPrint(routeSheet(x.dataset.sheet)); else if (x.dataset.route) routeForm(D.route[x.dataset.route]); else if (x.dataset.add) addStudent(x.dataset.add);
+        else riderForm(D.riders.filter(function (k) { return k.id === x.dataset.id; })[0]);
+      };
+    }
+    function routeForm(r) {
+      var stops = r ? r.stops.map(function (s) { return { name: s.name, am: s.am, pm: s.pm, was: s.name }; }) : [{ name: "", am: "", pm: "" }, { name: "", am: "", pm: "" }], box;
+      var keep = function () { box.querySelectorAll(".stop[data-i]").forEach(function (e) { var i = e.querySelectorAll("input"), s = stops[e.dataset.i]; s.name = i[0].value.trim(); s.am = i[1].value; s.pm = i[2].value; }); };
+      var draw = function () {
+        box.innerHTML = '<div class="stop hd"><div>Stop name</div><div>Morning</div><div>Evening</div></div>' + stops.map(function (s, i) { return '<div class="stop" data-i="' + i + '"><input class="inp" aria-label="Name of stop ' + (i + 1) + '" placeholder="Stop ' + (i + 1) + '" value="' + esc(s.name) + '"><input type="time" class="inp" aria-label="Morning time" value="' + esc(s.am) + '"><input type="time" class="inp" aria-label="Evening time" value="' + esc(s.pm) + '"><button type="button" data-up="' + i + '" aria-label="Move stop ' + (i + 1) + ' up"' + (i ? "" : " disabled") + '>↑</button><button type="button" data-no="' + i + '" aria-label="Remove stop ' + (i + 1) + '">✖</button></div>'; }).join("") + '<button type="button" class="btn btn-white" data-more="1">Add a stop</button>';
+      };
+      formBox({
+        title: r ? "Change route" : "Add a route", values: r || { status: "RUNNING" },
+        fields: [{ k: "routeName", l: "Route name", req: true, h: "Like Madhurawada or Route 1" }, { k: "busId", l: "Bus", t: "select", o: [["", "Choose later"]].concat(inUse().map(function (b) { return [b.id, busName(b)]; })) }].concat(r ? [{ k: "status", l: "Now", t: "select", o: [["RUNNING", "Running"], ["STOPPED", "Not running"]] }] : []),
+        html: '<span>Stops, in the order of the morning trip</span><div class="stops" id="stops"></div>',
+        ready: function () {
+          box = $("stops"); draw();
+          box.onclick = function (e) {
+            var b = e.target.closest("button"), i; if (!b) return; keep();
+            if (b.dataset.more) stops.push({ name: "", am: "", pm: "" }); else if (b.dataset.up) { i = +b.dataset.up; stops.splice(i - 1, 0, stops.splice(i, 1)[0]); } else stops.splice(+b.dataset.no, 1);
+            draw(); if (b.dataset.more) box.querySelectorAll(".stop[data-i]")[stops.length - 1].querySelector("input").focus();
+          };
+        },
+        save: function (x) { keep(); return api({ action: "saveBusRoute", id: r ? r.id : "", fields: x, stops: stops.filter(function (s) { return s.name || s.am || s.pm || s.was; }) }); }, done: function () { tab = "routes"; again(r ? "Route saved" : "Route added"); }
+      });
+    }
+    function addStudent(routeId) {
+      busy(true, "Opening the students list");
+      api({ action: "getHostelBusPeople", place: "BUS" }).then(function (d) {
+        d.people.sort(byName);
+        pickBox("Who joins the bus?", d.people, function (p) { riderForm(null, Object.assign({}, p || {}, { routeId: routeId || (D.routes.length === 1 ? D.routes[0].id : ""), trip: "BOTH", fromDate: today })); }, true);
+      }).catch(function (e) { toast(e.message); }).finally(function () { busy(false); });
+    }
+    function riderForm(old, v) {
+      v = v || old; var listed = !!v.studentId;
+      var who = [{ k: "studentName", l: "Student name", req: true, w: true }, { k: "className", l: "Class", req: true, h: "Like X Ruby or Junior Inter MEC" }, { k: "parentName", l: "Parent name" }, { k: "parentMobile", l: "Parent mobile", t: "tel", req: true }];
+      if (listed) who = isMobile(v.parentMobile) ? [] : [who[3]];
+      var stopsOf = function (id) { return [["", "Choose a stop"]].concat(((D.route[id] || {}).stops || []).map(function (s) { return [s.name, nice(s.name) + (s.am ? ", " + clock(s.am) : "")]; })); };
+      formBox({
+        title: old || listed ? nice(v.studentName) : "New bus student", small: listed ? cls(v.className) + ", " + v.studentId : "", values: v,
+        fields: who.concat([{ k: "routeId", l: "Route", t: "select", req: true, o: [["", "Choose a route"]].concat(D.routes.filter(function (r) { return r.status !== "STOPPED" || r.id === v.routeId; }).map(function (r) { return [r.id, nice(r.routeName) + (D.bus[r.busId] ? ", " + busName(D.bus[r.busId]) : "")]; })) }, { k: "stop", l: "Stop", t: "select", req: true, o: stopsOf(v.routeId) }, { k: "trip", l: "Trip", t: "select", o: Object.keys(TRIP).map(function (t) { return [t, TRIP[t]]; }) }, { k: "fromDate", l: "First day", t: "date", req: true }])
+          .concat(old ? [{ k: "toDate", l: "Stopped from", t: "date", h: "Fill this only when the student stops using the bus" }] : []).concat([{ k: "note", l: "Note", w: true }]),
+        ready: function () { $("f_routeId").onchange = function () { $("f_stop").innerHTML = options(stopsOf(this.value), ""); }; },
+        save: function (x) { return api({ action: "saveBusStudent", id: old ? old.id : "", fields: Object.assign(listed && !old ? { studentId: v.studentId } : {}, x) }); }, done: function () { shown[v.routeId] = true; tab = "routes"; again(old ? "Saved" : "Student added to the bus"); }
+      });
+    }
+
+    /* ---------- daily log ---------- */
+    function showLog() {
+      var get = logDay.slice(0, 7) >= addDays(today.slice(0, 7) + "-01", -1).slice(0, 7) ? Promise.resolve(D) : monthOf(logDay.slice(0, 7)), me = logDay;
+      if (get.then) get.then(function (d) {
+        if (tab !== "log" || me !== logDay) return;
+        var list = inUse().filter(function (b) { return b.status === "RUNNING" || d.logs.some(function (l) { return l.busId === b.id && l.date === logDay; }); }), fix = D.logs.filter(function (l) { return l.problem && l.fixed !== "YES"; }).sort(function (a, b) { return b.date.localeCompare(a.date); }), can = office || logDay >= addDays(today, -1);
+        $("view").innerHTML = '<div class="panel tools"><label>Day<input type="date" class="inp" id="lDay" value="' + logDay + '" max="' + today + '"></label><span style="flex:1"></span><span class="muted" style="align-self:center">' + d.logs.filter(function (l) { return l.date === logDay && D.bus[l.busId]; }).length + " of " + plural(list.length, "bus", "buses") + " written</span></div>" +
+          (fix.length ? '<div class="line-title"><h2>Problems not fixed yet</h2></div>' + fix.map(function (l) { return '<div class="panel fix"><div><b>' + esc(busName(D.bus[l.busId])) + ": " + esc(nice(l.problem)) + "</b><small>" + day(l.date) + ", " + esc(nice(l.driverName)) + '</small></div><button type="button" class="btn btn-white" data-fix="' + l.id + '">Fixed</button></div>'; }).join("") : "") +
+          (list.length ? '<div class="logs">' + list.map(function (b) {
+            var l = d.logs.filter(function (x) { return x.busId === b.id && x.date === logDay; })[0], k = l && km(l);
+            return '<article class="panel log"><div class="top"><div><h3>' + esc(busName(b)) + '</h3><p class="muted">' + esc(nice(l ? l.driverName : b.driverName) || "No driver chosen") + '</p></div><div><span class="pill ' + (!l ? "" : k === null ? "soon" : "ok") + '">' + (!l ? "Not written" : k === null ? "Evening left" : "Complete") + "</span></div></div>" +
+              (l ? "<dl><div><dt>Morning km</dt><dd>" + l.startKm + "</dd></div><div><dt>Evening km</dt><dd>" + (l.endKm === "" ? "" : l.endKm) + "</dd></div><div><dt>Ran</dt><dd>" + (k === null ? "" : k + " km") + "</dd></div>" + (l.diesel ? "<div><dt>Diesel</dt><dd>" + l.diesel + " L</dd></div>" : "") + "</dl>" + (l.problem ? '<p class="' + (l.fixed === "YES" ? "muted" : "c-bad") + '">' + esc(nice(l.problem)) + (l.fixed === "YES" ? ", fixed" : "") + "</p>" : "") : "") +
+              (can ? '<button type="button" class="btn ' + (l && k !== null ? "btn-white" : "btn-blue") + '" data-log="' + b.id + '">' + (!l ? "Write log" : k === null ? "Finish log" : "Change log") + "</button>" : "") + "</article>";
+          }).join("") + "</div>" : emptyBox("No bus is running", "Add a bus first, or set one to Running."));
+        $("lDay").onchange = function () { if (this.value && this.value <= today) { logDay = this.value; showLog(); } else this.value = logDay; };
+        $("view").onclick = function (e) {
+          var b = e.target.closest("[data-log]"), f = e.target.closest("[data-fix]");
+          if (b) logForm(D.bus[b.dataset.log], d.logs.filter(function (x) { return x.busId === b.dataset.log && x.date === logDay; })[0], d.logs);
+          if (f) { var l = D.logs.filter(function (x) { return x.id === f.dataset.fix; })[0]; f.disabled = true; api({ action: "saveBusLog", fields: { date: l.date, busId: l.busId, fixed: "YES" } }).then(function () { again("Marked as fixed"); }).catch(function (er) { f.disabled = false; toast(er.message); }); }
+        };
+      }).catch(function (e) { $("view").innerHTML = emptyBox("The log did not open", e.message, '<button type="button" class="btn btn-blue" onclick="showLog()">Try again</button>'); });
+    }
+    function logForm(b, l, logs) {
+      var last = logs.concat(D.logs).filter(function (x) { return x.busId === b.id && x.date < logDay; }).sort(function (a, c) { return c.date.localeCompare(a.date); })[0], from = last ? last.endKm || last.startKm : "";
+      formBox({
+        title: busName(b) + ", " + day(logDay), small: from ? "Last reading: " + from + " km on " + shortDay(last.date) : "", values: l || { startKm: from, driverName: nice(b.driverName) },
+        fields: [{ t: "head", l: "Morning" }, { k: "startKm", l: "Km reading at the start", t: "number", req: true }, { k: "driverName", l: "Driver" }, { k: "amOut", l: "Left the school", t: "time" }, { k: "amIn", l: "Reached the school", t: "time" },
+          { t: "head", l: "Evening" }, { k: "endKm", l: "Km reading at the end", t: "number", h: "Leave empty in the morning and fill it later" }, { k: "diesel", l: "Diesel filled, litres", t: "number" }, { k: "pmOut", l: "Left the school", t: "time" }, { k: "pmIn", l: "Came back", t: "time" },
+          { k: "problem", l: "Any problem with the bus?", w: true, h: "Like brake sound, puncture. Leave empty if all is well." }].concat(l && l.problem ? [{ k: "fixed", l: "The problem is fixed", t: "tick" }] : []),
+        save: function (x) { return api({ action: "saveBusLog", fields: Object.assign({ date: logDay, busId: b.id }, x) }); }, done: function () { again("Log saved"); }
+      });
+    }
+
+    /* ---------- reports ---------- */
+    function routeSheet(id) {
+      var list = D.routes.filter(function (r) { return !id || r.id === id; });
+      return { title: "Bus route sheet", sub: id ? nice(D.route[id].routeName) : "All routes", pages: true, groupHead: "Route", none: "Add routes and students first.", groups: (list.length ? list : [{ stops: [], routeName: "" }]).map(function (r) {
+        var b = D.bus[r.busId], kids = ridersOf(r.id), rows = [];
+        r.stops.forEach(function (s) {
+          var k = kids.filter(function (x) { return x.stop === s.name; }).sort(byName), a = [nice(s.name), clock(s.am), clock(s.pm)];
+          if (!k.length) rows.push(a.concat(["", "", "", "", ""])); k.forEach(function (x, i) { rows.push((i ? ["", "", ""] : a).concat([nice(x.studentName), cls(x.className), nice(x.parentName), x.parentMobile, { BOTH: "Both", MORNING: "Morning", EVENING: "Evening" }[x.trip]])); });
+        });
+        return { name: nice(r.routeName), facts: [["Bus", b ? busName(b) + (b.regNo ? " (" + b.regNo + ")" : "") : "not chosen"], ["Driver", b && b.driverName ? nice(b.driverName) + " " + b.driverMobile : "not chosen"], ["Students", kids.length], ["Stops", r.stops.length]], heads: ["Stop", "Morning", "Evening", "Student name", "Class", "Parent name", "Mobile", "Trip"], rows: rows };
+      }) };
+    }
+    function showReports() {
+      var word = { bad: "Expired", soon: "Renew now", "": "Valid", none: "Not entered" };
+      reportsTab($("view"), {
+        papers: { name: "Insurance and FC dates", about: "Every bus paper, the nearest date first", make: function () {
+          var p = papers(), n = function (t) { return p.filter(function (x) { return tone(x.left) === t; }).length; };
+          return { title: "Bus papers and dates", sub: day(today), facts: [["Expired", n("bad")], ["Within 30 days", n("soon")], ["Valid", n("")], ["Not entered", n("none")]], sign: ["Transport incharge", "Principal"], none: "Add the buses first.",
+            groups: [{ heads: ["Bus", "Registration number", "Paper", "Valid till", "Days left", "Now", "Details"], rows: p.map(function (x) { var c = { bad: "c-bad", soon: "c-soon", "": "c-ok", none: "" }[tone(x.left)]; return [busName(x.bus), x.bus.regNo, x.paper, day(x.date), leftWords(x.left), { t: word[tone(x.left)], c: c }, x.key === "insuranceExp" ? [nice(x.bus.insuranceBy), x.bus.insuranceNo].filter(Boolean).join(", ") : x.key === "dlExpiry" ? [nice(x.bus.driverName), x.bus.dlNumber].filter(Boolean).join(", ") : ""]; }) }] };
+        } },
+        sheet: { name: "Route sheet", about: "Stops, times and students for the driver", need: ["route"], make: function (s) { return routeSheet(D.route[s.route] ? s.route : ""); } },
+        buses: { name: "Buses and drivers", about: "Numbers, seats, staff and students", make: function () {
+          return { title: "Buses and drivers", sub: day(today), land: true, facts: [["Buses", inUse().length], ["Students", D.riders.length]], none: "Add the buses first.", groups: [{ heads: ["Bus", "Registration number", "Now", "Driver name", "Mobile", "Helper name", "Mobile", "Routes", { t: "Seats", c: "c-r" }, { t: "Students", c: "c-r" }], rows: inUse().map(function (b) { var n = load_(b); return [busName(b), b.regNo, WORK[b.status], nice(b.driverName), b.driverMobile, nice(b.helperName), b.helperMobile, routesOf(b.id).map(function (r) { return nice(r.routeName); }).join(", "), b.seats, { t: n, c: n > b.seats ? "c-bad" : "" }]; }) }] };
+        } },
+        month: { name: "Month summary", about: "Days, km and diesel of each bus", need: ["month"], make: function (s) {
+          return monthOf(s.month).then(function (d) {
+            var all = { km: 0, l: 0 }, rows = D.buses.map(function (b) {
+              var g = d.logs.filter(function (l) { return l.busId === b.id; }), k = g.reduce(function (n, l) { return n + (km(l) || 0); }, 0), f = g.reduce(function (n, l) { return n + Number(l.diesel || 0); }, 0), full = g.filter(function (l) { return km(l) !== null; }).length; all.km += k; all.l += f;
+              return g.length ? [busName(b), b.regNo, nice(b.driverName), g.length, k, full ? Math.round(k / full) : "", Math.round(f * 100) / 100, f ? (k / f).toFixed(1) : "", { t: g.filter(function (l) { return l.problem; }).length, c: g.some(function (l) { return l.problem && l.fixed !== "YES"; }) ? "c-bad" : "" }] : null;
+            }).filter(Boolean);
+            return { title: "Buses, month summary", sub: monthName(s.month), facts: [["Total km", all.km], ["Diesel", Math.round(all.l * 100) / 100 + " litres"], ["Km per litre", all.l ? (all.km / all.l).toFixed(1) : "no diesel entered"]], none: "No daily log in this month.", sign: ["Transport incharge", "Principal"], groups: [{ heads: ["Bus", "Registration number", "Driver name", { t: "Days", c: "c-r" }, { t: "Km", c: "c-r" }, { t: "Km a day", c: "c-r" }, { t: "Diesel, litres", c: "c-r" }, { t: "Km per litre", c: "c-r" }, { t: "Problems", c: "c-r" }], rows: rows }] };
+          });
+        } },
+        logs: { name: "Daily log register", about: "Every day of every bus", need: ["month"], make: function (s) {
+          return monthOf(s.month).then(function (d) {
+            var groups = D.buses.map(function (b) { var g = d.logs.filter(function (l) { return l.busId === b.id; }).sort(function (a, c) { return a.date.localeCompare(c.date); }); return { name: busName(b) + (b.regNo ? ", " + b.regNo : ""), facts: [["Days", g.length], ["Km", g.reduce(function (n, l) { return n + (km(l) || 0); }, 0)]], heads: ["Date", "Driver name", "Morning, left", "Reached", "Evening, left", "Came back", { t: "Start km", c: "c-r" }, { t: "End km", c: "c-r" }, { t: "Ran", c: "c-r" }, { t: "Diesel", c: "c-r" }, "Problem"], rows: g.map(function (l) { return [day(l.date), { t: nice(l.driverName), c: "nw" }, clock(l.amOut), clock(l.amIn), clock(l.pmOut), clock(l.pmIn), l.startKm, l.endKm, km(l) === null ? { t: "Not finished", c: "c-soon" } : km(l), l.diesel, { t: nice(l.problem) + (l.problem && l.fixed === "YES" ? " (fixed)" : ""), c: l.problem && l.fixed !== "YES" ? "c-bad" : "" }]; }) }; }).filter(function (g) { return g.rows.length; });
+            return { title: "Bus daily log", sub: monthName(s.month), pages: true, groupHead: "Bus", groups: groups.length ? groups : [{ heads: ["Date"], rows: [] }], none: "No daily log in this month.", sign: ["Driver", "Transport incharge"] };
+          });
+        } }
+      }, { month: { l: "Month", t: "month", max: today.slice(0, 7) }, route: { l: "Route", o: [["", "All routes"]].concat(D.routes.map(function (r) { return [r.id, nice(r.routeName)]; })) } }, rep);
+    }
+
+    load();
+  </script>
+</body>
+</html>

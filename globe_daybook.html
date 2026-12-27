@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="globe_secure.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day book | Globe</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="globe_navy.css">
+  <script src="globe_navy.js"></script>
+  <link rel="stylesheet" href="globe_gloss.css">
+  <script src="globe_gloss.js"></script>
+  <link rel="stylesheet" href="globe_money.css">
+  <script src="globe_money.js"></script>
+</head>
+<body>
+  <div class="topbar">
+    <div><h1>Day book</h1><span class="sub">School, college, bus and hostel expenses</span></div>
+    <div>
+      <button type="button" class="btn btn-white home-btn" onclick="Money.goHome()">← Home</button>
+      <button type="button" class="btn btn-white" id="setBtn" onclick="openSettings()" hidden>Settings</button>
+      <button type="button" class="btn btn-blue need" onclick="printTab()" disabled>Print</button>
+      <button type="button" class="btn btn-gold need" onclick="excelTab()" disabled>Excel</button>
+    </div>
+  </div>
+
+  <main class="workspace">
+    <div class="tabs-bar" id="tabs" role="tablist">
+      <button type="button" class="tab-btn active" role="tab" data-tab="day">Day book</button>
+      <button type="button" class="tab-btn" role="tab" data-tab="report">Expense report</button>
+    </div>
+    <div class="datebar" id="dayBar">
+      <h2 id="dayName"></h2>
+      <button type="button" class="btn btn-white" id="prev" aria-label="Previous day">‹</button>
+      <input type="date" class="inp" id="dDay" aria-label="Date">
+      <button type="button" class="btn btn-white" id="next" aria-label="Next day">›</button>
+      <button type="button" class="btn btn-white" id="todayBtn">Today</button>
+    </div>
+    <div class="tools" id="dates" hidden>
+      <label>From <input type="date" class="inp" id="dFrom"></label><label>To <input type="date" class="inp" id="dTo"></label>
+      <button type="button" class="btn btn-white" data-range="0">This month</button><button type="button" class="btn btn-white" data-range="1">Last month</button><button type="button" class="btn btn-white" data-range="year">This year</button>
+    </div>
+    <div id="out" style="display:grid;gap:16px"></div>
+  </main>
+
+  <dialog class="pop" id="form" aria-label="New entry"></dialog>
+  <dialog class="pop" id="recBox" aria-label="Voucher"></dialog>
+  <dialog class="pop" id="ask" aria-label="Cancel"></dialog>
+  <div id="toast" role="status"></div>
+  <div id="loading"></div>
+  <div id="printStage"></div>
+
+  <script>
+    var M = Money, esc = M.esc, rs = M.rs, D = null, tab = "day", at = "", runs = 0, first = true;
+    var WING = { SCHOOL: "School", COLLEGE: "College", BUS: "Bus", HOSTEL: "Hostel" };
+    function live(r) { return r.status !== "CANCELLED"; }
+
+    function load() {
+      var run = ++runs, body = { action: "getDayBook" };
+      if (tab === "day") { body.from = body.to = at || localDay(); } else { if ($("dFrom").value > $("dTo").value) $("dTo").value = $("dFrom").value; body.from = $("dFrom").value; body.to = $("dTo").value; }
+      if (first) M.busy(true, "Opening day book");
+      return M.api(body).then(function (d) {
+        if (run !== runs) return; D = d; first = false; $("setBtn").hidden = !d.can.settings;
+        document.querySelectorAll(".need").forEach(function (b) { b.disabled = false; });
+        if (tab === "day") { at = d.from; drawDay(); } else drawReport();
+      }).catch(function (e) { if (run === runs) $("out").innerHTML = '<div class="list">' + M.empty("The day book did not open", e.message, '<button type="button" class="btn btn-blue" onclick="load()">Try again</button>') + "</div>"; })
+        .finally(function () { M.busy(false); });
+    }
+    function localDay() { return new Date(Date.now() + 198e5).toISOString().slice(0, 10); }
+
+    /* ---------- lines: fee receipts and vouchers on the two sides ---------- */
+    function feeFor(r) { return [["tuition", "Tuition"], ["bus", "Bus"], ["hostel", "Hostel"], ["old", "Last year"], ["other", r.otherName]].filter(function (h) { return r[h[0]]; }).map(function (h) { return h[1]; }).join(", "); }
+    function lines(d) {
+      var into = d.receipts.map(function (r) { return { r: r, fee: true, no: r.no, date: r.date, title: r.studentName, text: "Fee: " + feeFor(r) + ", " + r.className, mode: r.mode, amount: r.total, ok: live(r) }; }), out = [];
+      d.vouchers.forEach(function (v) {
+        var l = { r: v, no: v.no, date: v.date, title: v.head, text: [WING[v.wing], v.party, v.details].filter(Boolean).join(", "), mode: v.mode, amount: v.amount, ok: live(v) };
+        if (v.kind === "INCOME") into.push(l); else if (v.kind === "EXPENSE") out.push(l);
+        else { l.move = true; l.text = ["not an expense", v.details].filter(Boolean).join(", "); out.push(l); }
+      });
+      return { into: into, out: out };
+    }
+    function cash(l) { return l.ok && !l.move && l.mode === "CASH"; }
+    function bank(l) { return l.ok && !l.move && l.mode !== "CASH"; }
+    // Cash and bank: opening, received, paid, moved between the two, closing.
+    function sums(d) {
+      var L = lines(d), net = M.sum(L.out.filter(function (l) { return l.move && l.ok; }), function (l) { return l.r.kind === "DEPOSIT" ? l.amount : -l.amount; });
+      var c = { open: d.opening.cash, into: M.sum(L.into.filter(cash), "amount") + Math.max(0, -net), out: M.sum(L.out.filter(cash), "amount") + Math.max(0, net) }, b = { open: d.opening.bank, into: M.sum(L.into.filter(bank), "amount") + Math.max(0, net), out: M.sum(L.out.filter(bank), "amount") + Math.max(0, -net) };
+      c.end = c.open + c.into - c.out; b.end = b.open + b.into - b.out; return { cash: c, bank: b, L: L, moved: net };
+    }
+
+    function drawDay() {
+      var S = sums(D), closed = D.closed[0], late = D.from < M.addDays(D.today, -7) && !D.can.anyDate, may = !closed && !late;
+      $("dDay").value = at; $("dDay").max = D.today; $("next").disabled = $("todayBtn").disabled = at >= D.today;
+      $("dayName").textContent = new Date(at + "T12:00:00").toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+      var cell = function (v, s, c) { return '<div class="v ' + (c || "") + '" data-s="' + s + '">' + rs(v) + "</div>"; };
+      var wide = '<div class="sum-row"><div class="h"></div><div class="h">Opening</div><div class="h">Received</div><div class="h">Paid</div><div class="h end">Closing</div>' + [["Cash", S.cash], ["Bank", S.bank]].map(function (x, i) { return '<div class="w">' + x[0] + "</div>" + cell(x[1].open, "") + cell(x[1].into, "+") + cell(x[1].out, "−") + cell(x[1].end, "=", "end" + (i ? " last" : "")); }).join("") + "</div>";
+      var tall = '<div class="sum-row"><div class="h"></div><div class="w r">Cash</div><div class="w r">Bank</div>' + [["Opening", "open"], ["Received", "into"], ["Paid", "out"], ["Closing", "end"]].map(function (k) { return '<div class="h">' + k[0] + "</div>" + cell(S.cash[k[1]], "", k[1] === "end" ? "end" : "") + cell(S.bank[k[1]], "", k[1] === "end" ? "end" : ""); }).join("") + "</div>";
+      var side = function (list, title, cls, none) {
+        var t = M.sum(list.filter(function (l) { return l.ok && !l.move; }), "amount");
+        return '<section class="list book ' + cls + '"><h3>' + title + "<span>" + rs(t) + "</span></h3>" + (list.map(function (l, i) { return '<button type="button" class="ln' + (l.ok ? "" : " off") + '" data-l="' + cls + i + '"><b>' + esc(l.title) + '</b><span class="n">' + rs(l.amount) + "</span><small>" + esc(l.no) + (l.text ? ", " + esc(l.text) : "") + "</small><small>" + (l.ok ? (l.move ? "" : M.mode(l.mode)) : "Cancelled") + "</small></button>"; }).join("") || '<p class="none">' + none + "</p>") + "</section>";
+      };
+      $("out").innerHTML = (D.settings.startDate || !D.can.settings ? "" : '<div class="note"><span>Enter the opening cash and bank balance once, so the closing balance is right.</span><button type="button" class="btn btn-gold" onclick="openSettings()">Enter opening balance</button></div>') +
+        (D.beforeStart ? '<div class="note">The day book starts on ' + M.day(D.settings.startDate) + ".</div>" : "") +
+        '<section class="panel" aria-label="Balance of the day">' + (innerWidth > 760 ? wide : tall) + "</section>" +
+        (closed ? '<div class="note" style="background:#e0f1e8;color:#174a35"><span>Day closed by ' + esc(closed.by) + ". Counted cash " + rs(closed.countedCash) + (closed.difference ? ", " + rs(Math.abs(closed.difference)) + (closed.difference < 0 ? " short: " : " extra: ") + esc(closed.note) : ", same as the book") + ".</span>" + (D.can.reopen ? '<button type="button" class="btn btn-white" id="reopen">Open the day again</button>' : "") + "</div>"
+          : may ? '<div class="datebar"><button type="button" class="btn btn-gold" data-new="EXPENSE">+ Expense</button><button type="button" class="btn btn-blue" data-new="INCOME">+ Other income</button><button type="button" class="btn btn-white" data-new="DEPOSIT">Cash and bank</button><span class="grow"></span><button type="button" class="btn btn-white" id="closeBtn">Close the day</button></div>' : "") +
+        '<div class="two">' + side(S.L.into, "Received", "in", "Nothing received on this day.") + side(S.L.out, "Paid", "out", "No expense on this day.") + "</div>";
+      $("out").querySelectorAll("[data-new]").forEach(function (b) { b.onclick = function () { entry(b.dataset.new); }; });
+      $("out").querySelectorAll("[data-l]").forEach(function (b) { b.onclick = function () { var m = /^(in|out)(\d+)$/.exec(b.dataset.l); show(S.L[m[1] === "in" ? "into" : "out"][m[2]]); }; });
+      if ($("closeBtn")) $("closeBtn").onclick = function () { closeForm(S.cash.end); };
+      if ($("reopen")) $("reopen").onclick = function () { var b = this; b.disabled = true; M.api({ action: "closeDay", date: at, open: true }).then(function () { M.toast("The day is open again"); return load(); }).catch(function (e) { b.disabled = false; M.toast(e.message); }); };
+    }
+
+    /* ---------- one line, and cancelling it ---------- */
+    function voucherCard(l) {
+      var r = l.r, wing = r.wing === "COLLEGE" ? "COLLEGE" : r.wing === "SCHOOL" ? "GLOBE SCHOOL" : "", f = [["Date", M.day(r.date)], ["For", WING[r.wing]], ["Mode", r.mode ? M.mode(r.mode) + (r.refNo ? ", " + r.refNo : "") : ""], [r.kind === "INCOME" ? "Received from" : "Paid to", r.party], ["Bill number", r.billNo]].filter(function (x) { return x[1]; });
+      return '<div class="rc' + (l.ok ? "" : " void") + '">' + M.head("Voucher " + r.no, r.kind === "INCOME" ? "Other income" : r.kind === "EXPENSE" ? "Expense" : "Cash and bank", wing) + '<div class="rc-in"><dl class="rc-f">' + f.map(function (x) { return "<div><dt>" + x[0] + "</dt><dd>" + esc(x[1]) + "</dd></div>"; }).join("") + "</dl><table><tr><td>" + esc(r.head) + (r.details ? ": " + esc(r.details) : "") + '</td><td>' + rs(r.amount) + '</td></tr></table><p class="words">' + M.words(r.amount) + '</p><div class="rc-end"><span>Entered by ' + esc(r.by) + (l.ok ? "" : ". Cancelled: " + esc(r.cancelReason)) + "</span><span>" + (r.kind === "EXPENSE" ? "Received by" : "Accounts") + "</span></div></div></div>";
+    }
+    function show(l) {
+      if (l.fee) { M.open("recBox", M.popTop("Fee receipt " + l.no) + '<p>' + esc(l.title) + ", " + esc(l.r.className) + ". " + esc(feeFor(l.r)) + ": <b>" + rs(l.amount) + "</b>, " + M.mode(l.mode) + (l.ok ? "" : ". Cancelled: " + esc(l.r.cancelReason)) + '.</p><p class="hint" style="margin-top:8px">Print or cancel it on the Fees page.</p>'); return; }
+      var d = M.open("recBox", M.popTop("Voucher " + l.no) + voucherCard(l) + '<div class="pop-foot">' + (l.ok && D.can.cancel && !D.closed.length ? '<button type="button" class="btn btn-white" id="vCancel">Cancel voucher</button>' : "") + '<button type="button" class="btn btn-gold" id="vPrint">Print voucher</button></div>');
+      $("vPrint").onclick = function () { M.paper(voucherCard(l), "Voucher " + l.no); };
+      if ($("vCancel")) $("vCancel").onclick = function () { M.askReason("Cancel voucher", l.no + ", " + l.title + ", " + rs(l.amount) + ". It stays in the book as cancelled.", function (why) { return M.api({ action: "cancelVoucher", voucherNo: l.no, reason: why }).then(function () { d.close(); M.toast("Voucher " + l.no + " cancelled"); return load(); }); }); };
+    }
+
+    /* ---------- new entry ---------- */
+    function entry(kind) {
+      var key = M.key(), move = kind === "DEPOSIT", exp = kind === "EXPENSE";
+      var d = M.open("form", M.popTop(move ? "Cash and bank" : exp ? "New expense" : "Other income") + (move ? M.seg("kind", [["DEPOSIT", "Cash put in bank"], ["WITHDRAW", "Cash taken from bank"]], "DEPOSIT") : '<p class="fl" style="margin-bottom:6px">For</p>' + M.seg("wing", D.wings.map(function (w) { return [w, WING[w]]; }), "")) +
+        '<div class="f" style="margin-top:16px"><label>Amount<input class="inp" id="vAmt" inputmode="numeric" autocomplete="off" placeholder="0"></label><label>Date<input type="date" class="inp" id="vDate" value="' + at + '" max="' + D.today + '"></label>' +
+        (move ? "" : (exp ? '<label>Expense<select class="sel" id="vHead"><option value="">Choose</option>' + D.settings.heads.map(function (h) { return "<option>" + esc(h) + "</option>"; }).join("") + "</select></label>" : '<label>Income from<input class="inp" id="vHead" maxlength="60" placeholder="Donation, interest, sale"></label>') + "<label>" + (exp ? "Paid to" : "Received from") + '<input class="inp" id="vParty" maxlength="100"></label>') +
+        '<label class="full">Details<input class="inp" id="vText" maxlength="200"></label>' + (move ? "" : '<label class="full">Mode</label>') + "</div>" + (move ? "" : '<div style="margin-top:6px">' + M.seg("mode", D.modes.map(function (m) { return [m, M.mode(m)]; }), "CASH") + "</div>") +
+        (move ? "" : '<div class="f" style="margin-top:14px"><label>Bill number<input class="inp" id="vBill" maxlength="40"></label><label id="vRefL" hidden>Reference or cheque number<input class="inp" id="vRef" maxlength="60"></label></div>') +
+        '<p class="bad-txt" id="vSay" role="alert" style="margin-top:12px"></p><div class="pop-foot"><button type="button" class="btn btn-white" data-close>Go back</button><button type="button" class="btn btn-gold" id="vSave">Save</button></div>');
+      d.querySelectorAll("input[name=mode]").forEach(function (e) { e.onchange = function () { $("vRefL").hidden = M.picked(d, "mode") === "CASH"; }; });
+      var v = function (id) { return $(id) ? $(id).value : ""; };
+      $("vSave").onclick = function () {
+        M.save(this, $("vSay"), function () { return M.api({ action: "saveVoucher", requestKey: key, kind: move ? M.picked(d, "kind") : kind, wing: M.picked(d, "wing"), amount: M.val(v("vAmt")), date: v("vDate"), head: v("vHead"), party: v("vParty"), details: v("vText"), billNo: v("vBill"), refNo: v("vRef"), mode: M.picked(d, "mode") }); })
+          .then(function (r) { d.close(); at = r.voucher.date; M.toast("Saved as " + r.voucher.no); load(); }, function () {});
+      };
+    }
+    function closeForm(book) {
+      var d = M.open("form", M.popTop("Close the day") + "<p>" + M.day(at) + ". Cash in the book: <b>" + rs(book) + "</b></p>" + '<div class="f" style="margin-top:14px"><label>Cash you counted<input class="inp" id="cAmt" inputmode="numeric" autocomplete="off"></label><label>Reason, if it is different<input class="inp" id="cNote" maxlength="200"></label></div><p id="cDiff" style="margin-top:10px;font-weight:500"></p><p class="hint">After closing, nothing can be added or cancelled on this date. Only Admin can open it again.</p><p class="bad-txt" id="cSay" role="alert"></p><div class="pop-foot"><button type="button" class="btn btn-white" data-close>Go back</button><button type="button" class="btn btn-gold" id="cSave">Close the day</button></div>');
+      $("cAmt").oninput = function () { var x = Number(M.val(this.value)) - book; $("cDiff").textContent = this.value === "" ? "" : !x ? "Same as the book" : rs(Math.abs(x)) + (x < 0 ? " short" : " extra"); };
+      $("cSave").onclick = function () { M.save(this, $("cSay"), function () { return M.api({ action: "closeDay", date: at, countedCash: M.val($("cAmt").value), note: $("cNote").value }); }).then(function () { d.close(); M.toast("Day closed"); load(); }, function () {}); };
+    }
+
+    /* ---------- report ---------- */
+    // Bus and hostel fees count as income of bus and hostel. The rest of a receipt belongs to the student's school or college.
+    function report(d) {
+      var ex = d.vouchers.filter(function (v) { return live(v) && v.kind === "EXPENSE"; }), inc = { SCHOOL: 0, COLLEGE: 0, BUS: 0, HOSTEL: 0 }, heads = {}, days = {};
+      d.receipts.filter(live).forEach(function (r) { inc.BUS += Number(r.bus) || 0; inc.HOSTEL += Number(r.hostel) || 0; inc[r.wing] += r.total - (Number(r.bus) || 0) - (Number(r.hostel) || 0); (days[r.date] = days[r.date] || [0, 0])[0] += r.total; });
+      d.vouchers.filter(function (v) { return live(v) && v.kind === "INCOME"; }).forEach(function (v) { inc[v.wing] += v.amount; (days[v.date] = days[v.date] || [0, 0])[0] += v.amount; });
+      ex.forEach(function (v) { var h = heads[v.head] = heads[v.head] || { SCHOOL: 0, COLLEGE: 0, BUS: 0, HOSTEL: 0, t: 0 }; h[v.wing] += v.amount; h.t += v.amount; (days[v.date] = days[v.date] || [0, 0])[1] += v.amount; });
+      var out = {}; d.wings.forEach(function (w) { out[w] = M.sum(ex.filter(function (v) { return v.wing === w; }), "amount"); });
+      return { ex: ex, inc: inc, out: out, heads: heads, names: Object.keys(heads).sort(function (a, b) { return heads[b].t - heads[a].t; }), days: days, dates: Object.keys(days).sort(), tin: M.sum(d.wings, function (w) { return inc[w]; }), tout: M.sum(ex, "amount") };
+    }
+    function rangeName() { return M.day(D.from) + " to " + M.day(D.to); }
+    function drawReport() {
+      var R = report(D), top = Math.max.apply(null, D.wings.map(function (w) { return Math.max(R.inc[w], R.out[w]); }).concat(1));
+      $("dFrom").value = D.from; $("dTo").value = D.to;
+      if (!R.tin && !R.tout) { $("out").innerHTML = '<div class="list">' + M.empty("Nothing in these dates", "Choose other dates, or enter the expenses in the day book.") + "</div>"; return; }
+      $("out").innerHTML = '<div class="figs"><div class="fig main"><span>Expenses</span><b>' + rs(R.tout) + '</b></div><div class="fig"><span>Income</span><b>' + rs(R.tin) + '</b></div><div class="fig"><span>Income less expenses</span><b>' + rs(R.tin - R.tout) + "</b></div></div>" +
+        '<div class="wbars">' + D.wings.map(function (w) { return '<div class="wb"><h4>' + WING[w] + "</h4><div>Income<b>" + rs(R.inc[w]) + '</b></div><i style="width:' + Math.max(1, R.inc[w] / top * 100) + '%"></i><div>Expenses<b>' + rs(R.out[w]) + '</b></div><i class="x2" style="width:' + Math.max(1, R.out[w] / top * 100) + '%"></i></div>'; }).join("") + "</div>" +
+        '<div class="list wide"><table><thead><tr><th>Expense</th>' + D.wings.map(function (w) { return '<th class="r">' + WING[w] + "</th>"; }).join("") + '<th class="r">Total</th></tr></thead><tbody>' + R.names.map(function (h) { return '<tr><td><b class="t1">' + esc(h) + "</b></td>" + D.wings.map(function (w) { return '<td class="r n">' + (R.heads[h][w] ? M.num(R.heads[h][w]) : "") + "</td>"; }).join("") + '<td class="r n"><b>' + M.num(R.heads[h].t) + "</b></td></tr>"; }).join("") + "</tbody><tfoot><tr><td>Total</td>" + D.wings.map(function (w) { return '<td class="r n">' + M.num(R.out[w]) + "</td>"; }).join("") + '<td class="r n">' + M.num(R.tout) + "</td></tr></tfoot></table></div>" +
+        '<div class="list wide"><table><thead><tr><th>Date</th><th class="r">Income</th><th class="r">Expenses</th></tr></thead><tbody>' + R.dates.map(function (x) { return '<tr data-id="' + x + '"><td>' + M.day(x) + '</td><td class="r n">' + M.num(R.days[x][0]) + '</td><td class="r n">' + M.num(R.days[x][1]) + "</td></tr>"; }).join("") + "</tbody></table></div>";
+      $("out").querySelectorAll("tr[data-id]").forEach(function (r) { r.onclick = function () { at = r.dataset.id; go("day"); }; });
+    }
+
+    /* ---------- print and Excel ---------- */
+    function printTab() {
+      var sign = '<div class="pr-sign"><span>Accounts</span><span>Principal</span></div></section>';
+      if (tab === "day") {
+        var S = sums(D), cols = [["No."], ["Details"], ["Mode"], ["Amount", 1]], c = D.closed[0], block = function (list, t) { return '<div class="pr-h">' + t + "</div>" + M.table(cols, list.map(function (l) { return [l.no, l.title + (l.text ? ", " + l.text : ""), l.ok ? (l.move ? "" : M.mode(l.mode)) : "Cancelled", M.num(l.amount)]; }), ["", "Total" + (list.some(function (l) { return l.move && l.ok; }) ? " without cash and bank transfers" : ""), "", M.num(M.sum(list.filter(function (l) { return l.ok && !l.move; }), "amount"))], function (i) { return !list[i].ok; }); };
+        return M.paper('<section class="sheet">' + M.head("Day book", M.day(D.from)) + M.counts(c ? [["Counted cash", rs(c.countedCash)], ["Difference", rs(c.difference)]].concat(c.note ? [["Reason", c.note]] : []) : [["Status", "Day not closed"]]) + M.table([[""], ["Opening", 1], ["Received", 1], ["Paid", 1], ["Closing", 1]], [["Cash", S.cash], ["Bank", S.bank]].map(function (x) { return [x[0], M.num(x[1].open), M.num(x[1].into), M.num(x[1].out), M.num(x[1].end)]; })) + block(S.L.into, "Received") + block(S.L.out, "Paid") + sign, "Day book " + D.from);
+      }
+      var R = report(D), w4 = D.wings.map(function (w) { return [WING[w], 1]; });
+      M.paper('<section class="sheet">' + M.head("Expense report", rangeName()) + M.counts([["Expenses", rs(R.tout)], ["Income", rs(R.tin)], ["Income less expenses", rs(R.tin - R.tout)]]) + M.table([["Income and expenses"]].concat(w4, [["Total", 1]]), [["Income"].concat(D.wings.map(function (w) { return M.num(R.inc[w]); }), M.num(R.tin)), ["Expenses"].concat(D.wings.map(function (w) { return M.num(R.out[w]); }), M.num(R.tout))], ["Income less expenses"].concat(D.wings.map(function (w) { return M.num(R.inc[w] - R.out[w]); }), M.num(R.tin - R.tout))) +
+        '<div class="pr-h">Expenses</div>' + M.table([["Expense"]].concat(w4, [["Total", 1]]), R.names.map(function (h) { return [h].concat(D.wings.map(function (w) { return M.num(R.heads[h][w]); }), M.num(R.heads[h].t)); }), ["Total"].concat(D.wings.map(function (w) { return M.num(R.out[w]); }), M.num(R.tout))) +
+        '<div class="pr-h">Vouchers</div>' + M.table([["No."], ["Date"], ["For"], ["Expense"], ["Paid to"], ["Mode"], ["Amount", 1]], R.ex.map(function (v) { return [v.no, M.day(v.date), WING[v.wing], v.head + (v.details ? ": " + v.details : ""), v.party, M.mode(v.mode), M.num(v.amount)]; }), ["Total", "", "", "", "", "", M.num(R.tout)]) + sign, "Expense report " + rangeName());
+    }
+    function excelTab() {
+      if (tab === "day") { var L = sums(D).L, row = function (s) { return function (l) { return { "Side": s, "No.": l.no, "Date": M.day(l.date), "Details": l.title + (l.text ? ", " + l.text : ""), "Mode": l.move ? "" : M.mode(l.mode), "Amount": l.ok ? l.amount : 0, "Status": l.ok ? "" : "Cancelled" }; }; }; return M.excel({ "Day book": L.into.map(row("Received")).concat(L.out.map(row("Paid"))) }, "Globe_Day_Book_" + D.from); }
+      var R = report(D);
+      M.excel({ "Expenses": R.names.map(function (h) { var o = { "Expense": h }; D.wings.forEach(function (w) { o[WING[w]] = R.heads[h][w]; }); o.Total = R.heads[h].t; return o; }), "Vouchers": R.ex.map(function (v) { return { "No.": v.no, "Date": M.day(v.date), "For": WING[v.wing], "Expense": v.head, "Details": v.details, "Paid to": v.party, "Bill number": v.billNo, "Mode": M.mode(v.mode), "Reference": v.refNo, "Amount": v.amount, "Entered by": v.by }; }), "Daily totals": R.dates.map(function (x) { return { "Date": M.day(x), "Income": R.days[x][0], "Expenses": R.days[x][1] }; }) }, "Globe_Expenses_" + D.from + "_" + D.to);
+    }
+
+    /* ---------- settings (Admin) ---------- */
+    function openSettings() {
+      var s = D.settings, d = M.open("form", M.popTop("Day book settings") + '<div class="f"><label>Day book starts on<input type="date" class="inp" id="sStart" value="' + s.startDate + '" max="' + D.today + '"></label><span></span><label>Cash in hand that morning<input class="inp" id="sCash" inputmode="numeric" value="' + (s.openCash || "") + '" placeholder="0"></label><label>Bank balance that morning<input class="inp" id="sBank" inputmode="numeric" value="' + (s.openBank || "") + '" placeholder="0"></label><label class="full">Kinds of expense, one on each line<textarea class="inp" id="sHeads" rows="9" style="display:block;width:100%;margin-top:5px">' + esc(s.heads.join("\n")) + '</textarea></label></div><p class="bad-txt" id="sSay" role="alert"></p><div class="pop-foot"><button type="button" class="btn btn-white" data-close>Go back</button><button type="button" class="btn btn-gold" id="sSave">Save settings</button></div>');
+      $("sSave").onclick = function () { M.save(this, $("sSay"), function () { return M.api({ action: "saveDaySettings", settings: { startDate: $("sStart").value, openCash: M.val($("sCash").value), openBank: M.val($("sBank").value), heads: $("sHeads").value.split("\n") } }); }).then(function () { d.close(); M.toast("Settings saved"); load(); }, function () {}); };
+    }
+
+    /* ---------- presses ---------- */
+    function go(t) {
+      tab = t; document.querySelectorAll(".tab-btn").forEach(function (b) { var on = b.dataset.tab === t; b.classList.toggle("active", on); b.setAttribute("aria-selected", on); });
+      $("dayBar").hidden = t !== "day"; $("dates").hidden = t === "day"; if (t === "report" && !$("dFrom").value) range("0"); else load();
+    }
+    function range(k) { var t = D ? D.today : localDay(), m = k === "year" ? [(+t.slice(0, 4) - (t.slice(5) < "04-01" ? 1 : 0)) + "-04-01", t] : M.month(t, +k); $("dFrom").value = m[0]; $("dTo").value = m[1] > t ? t : m[1]; load(); }
+    $("tabs").onclick = function (e) { var b = e.target.closest("[data-tab]"); if (b) go(b.dataset.tab); };
+    $("dates").onclick = function (e) { var b = e.target.closest("[data-range]"); if (b) range(b.dataset.range); };
+    $("dFrom").onchange = $("dTo").onchange = load;
+    $("dDay").onchange = function () { if (this.value) { at = this.value; load(); } };
+    $("prev").onclick = function () { at = M.addDays(at, -1); load(); }; $("next").onclick = function () { at = M.addDays(at, 1); load(); }; $("todayBtn").onclick = function () { at = ""; load(); };
+    var small = innerWidth <= 760; window.addEventListener("resize", function () { if ((innerWidth <= 760) !== small) { small = !small; if (D && tab === "day") drawDay(); } });
+    load();
+  </script>
+</body>
+</html>

@@ -376,11 +376,11 @@
       { id: "self_att", short: "Punch in", name: "Self GPS & Face Attendance", desc: "Mark your daily Punch-In & Punch-Out with campus GPS and live selfie.", file: "globe_staff_self_attendance.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT", "WARDEN", "TRANSPORT", "TEACHER", "STAFF"], live: true },
       { id: "stu_list", short: "Students", name: "Students", desc: "Nursery to class X: search, class and section lists, profiles.", file: "globe_students.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT", "TEACHER"], live: true },
       { id: "stu_adm", short: "Admissions", name: "Student Admission", desc: "School and junior college application forms: enter, save and print.", file: "globe_inter_students.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT"], live: true },
-      { id: "stu_fee", short: "Fees", name: "Fee Collection & Defaulters", desc: "Tuition, Bus & Hostel receipts & dues.", roles: ["ADMIN", "MANAGEMENT", "ACCOUNTS", "ACCOUNTANT"], live: false },
-      { id: "stu_att", short: "Stu Att", name: "Student Daily Attendance", desc: "Class-wise attendance & parent alerts.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "TEACHER"], live: false },
-      { id: "exp_book", short: "Expenses", name: "Daily Expenditure & Day Book", desc: "School, College, Bus & Hostel expenses.", roles: ["ADMIN", "MANAGEMENT", "ACCOUNTS", "ACCOUNTANT"], live: false },
-      { id: "hostel_mod", short: "Hostel", name: "Boys & Girls Hostel Manager", desc: "Room occupancy, roll-call & gate-pass.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "WARDEN"], live: false },
-      { id: "bus_mod", short: "Buses", name: "School Buses & Transport", desc: "Routes, driver logs, Insurance & FC.", roles: ["ADMIN", "MANAGEMENT", "TRANSPORT"], live: false }
+      { id: "stu_fee", short: "Fees", name: "Fee Collection & Defaulters", desc: "Tuition, Bus & Hostel receipts & dues.", file: "globe_fees.html", roles: ["ADMIN", "MANAGEMENT", "ACCOUNTS", "ACCOUNTANT"], live: true },
+      { id: "stu_att", short: "Roll call", name: "Student Daily Attendance", desc: "Class-wise attendance, parent alerts and reports.", file: "globe_student_attendance.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "TEACHER"], live: true },
+      { id: "exp_book", short: "Expenses", name: "Daily Expenditure & Day Book", desc: "School, College, Bus & Hostel expenses.", file: "globe_daybook.html", roles: ["ADMIN", "MANAGEMENT", "ACCOUNTS", "ACCOUNTANT"], live: true },
+      { id: "hostel_mod", short: "Hostel", name: "Boys & Girls Hostel Manager", desc: "Room occupancy, roll-call & gate-pass.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "WARDEN"], file: "globe_hostel.html", live: true },
+      { id: "bus_mod", short: "Buses", name: "School Buses & Transport", desc: "Routes, driver logs, Insurance & FC.", roles: ["ADMIN", "MANAGEMENT", "TRANSPORT"], file: "globe_transport.html", live: true }
     ];
 
     function normalizeRole(raw) {
@@ -579,7 +579,7 @@
     }
 
     /* ---------- icons and menu ---------- */
-    var MOBILE_TABS = ["self_att", "staff_attendance", "emp_leave", "staff_payroll"];
+    var MOBILE_TABS = ["self_att", "stu_att", "staff_attendance", "emp_leave", "staff_payroll"];
     var ICONS = {
       HOME: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
       self_att: '<path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M9 10h.01M15 10h.01M9 14.500c1.800 1.600 4.200 1.600 6 0"/>',
