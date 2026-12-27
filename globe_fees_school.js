@@ -5,7 +5,7 @@
 var SchoolFees = (function () {
   var REASON = "As in the school's fee list", M = Money, esc = M.esc, rs = M.rs;
   var ROMAN = " I II III IV V VI VII VIII IX X".split(" "), SECTION = { O: "Orchid", T: "Tulip", P: "Pearls", R: "Ruby" };
-  var rows, notes, sheets, tuition, box, run = 0;
+  var rows, notes, sheets, tuition, box, run = 0, told = false;      // told: Save was pressed once while names were still open
 
   function up(v) { return String(v == null ? "" : v).trim().replace(/\s+/g, " ").toUpperCase(); }
   function letters(n) { return up(n).replace(/[^A-Z]/g, ""); }
@@ -141,8 +141,9 @@ var SchoolFees = (function () {
       var g = r.guess && free.some(function (s) { return s.id === r.guess; }) ? student(r.guess) : null, i = rows.indexOf(r), pool = free.concat(r.id ? [student(r.id)] : []).filter(function (s) { return inClass(r, s) || s.id === r.guess; });
       var opts = '<option value="">Leave out</option>' + pool.map(function (s) { return '<option value="' + s.id + '"' + (s.id === r.id ? " selected" : "") + ">" + esc(s.name + ", " + place(s)) + "</option>"; }).join("");
       return [line(r.name, where(r) + ". " + (r.many ? "This name is there more than once. " : "") + (r.left ? "Marked LEFT. " : "") + fees(r),
-        !pool.length ? "<small>Not in the portal</small>" : (!r.id && g ? '<button type="button" class="btn btn-white btn-sm" data-same="' + i + '">Same as ' + esc(g.name + ", " + place(g)) + "</button>" : "") + '<select class="sel" data-pick="' + i + '" aria-label="Student for ' + esc(r.name) + '">' + opts + "</select>"), r];
+        !pool.length ? "<small>Not in the portal</small>" : (!r.id && g ? '<button type="button" class="btn btn-white btn-sm" data-same="' + i + '">Same as ' + esc(g.name + ", " + place(g)) + "</button>" : "") + '<select class="sel" data-pick="' + i + '" aria-label="Student for ' + esc(r.name) + '">' + opts + "</select>"), r, "", !r.id && !!g];
     });
+    out.ask.sort(function (a, b) { return !!b[1].guess - !!a[1].guess; });      // the ones with an answer first
     out.bad = rows.filter(function (r) { return r.bad.length; }).map(function (r) { return [line(r.name, where(r) + ". " + r.bad.join(". ")), r, r.bad.join(". ")]; });
     var found = rows.filter(function (r) { return r.id; });
     out.receipts = found.filter(function (r) { return student(r.id).last; }).map(function (r) { return [line(r.name, where(r) + ". Last receipt " + M.day(student(r.id).last)), r, "Has a receipt in the portal"]; });
@@ -158,12 +159,14 @@ var SchoolFees = (function () {
     box.querySelectorAll("details[data-g]").forEach(function (d) { opened[d.dataset.g] = d.open; });
     var isOpen = function (k, first) { return opened[k] === undefined ? first : opened[k]; };
     var a = amounts(go), b = amounts(rest).pop(), all4 = a[a.length - 1], kit = M.sum(rows, "books") + M.sum(rows, "uniform") + M.sum(rows, "kit"), tr = function (x, c) { return "<tr" + (c ? ' class="t"' : "") + ">" + x.map(function (v, i) { return "<td>" + (i ? rs(v) : esc(v)) + "</td>"; }).join("") + "</tr>"; };
+    var open = L.ask.filter(function (x) { return x[3]; }).length;
     box.innerHTML = '<p class="sf-head">' + go.length + " of " + rows.length + " students are ready to save</p>" +
+      (open ? '<div class="sf-stop"><b>' + open + (open === 1 ? " name needs" : " names need") + ' your answer.</b> The spelling or the class is not the same in the portal. Press "Same as" if it is the same student.</div>' : "") +
+      group("ask", "names are not the same in the portal", L.ask, "Choose the student, or leave it out. A name left out is not saved.", isOpen("ask", true)) +
       '<div class="sf-wrap"><table class="sf-t"><thead><tr><th></th><th>Fee</th><th>Concession</th><th>Paid</th><th>Balance</th></tr></thead><tbody>' + a.map(function (x, i) { return tr(x, i === a.length - 1); }).join("") +
       (rest.length ? tr(["Left out, " + rest.length + " names"].concat(b.slice(1))) + tr(["Whole file"].concat([1, 2, 3, 4].map(function (i) { return all4[i] + b[i]; })), 1) : "") + "</tbody></table></div>" +
       '<p class="hint" style="margin-top:8px">' + (kit ? "Books and uniform already paid, whole file: " + rs(kit) + ". Kept only to know, no balance. " : "") + "Sheets read: " + esc(sheets.join(", ")) + ".</p>" +
       (Object.keys(tuition).length ? '<p class="hint">Class fees that will be entered: ' + esc(Object.keys(tuition).map(function (c) { return clsName(c).replace("PEARLS", "Pearls") + " " + rs(tuition[c]); }).join(", ")) + ".</p>" : "") +
-      group("ask", "names are not the same in the portal", L.ask, "Choose the student, or leave it out. A name left out is not saved.", isOpen("ask", true)) +
       group("bad", "rows with amounts that do not agree", L.bad, "These are not saved. Correct them in the file and choose it again.", isOpen("bad", true)) +
       group("receipts", "students already have a receipt here", L.receipts, "They are not changed, because the paid amount could be counted twice. Change them in the student's fee account.", isOpen("receipts")) +
       group("section", "students are in another class or section in the portal", L.section, "The fee is saved. The class is not changed; correct it in Students if the file is right.", isOpen("section")) +
@@ -187,12 +190,16 @@ var SchoolFees = (function () {
       b1.textContent = d.changed || d.classFees ? "Save " + go.length + " students" : "Everything is already saved"; b1.disabled = !d.changed && !d.classFees;
     }).catch(function (e) { if (mine === run) { b1.textContent = "Not checked"; say.textContent = e.message; } });
     b1.onclick = function () {
+      if (open && !told) {
+        told = true; say.textContent = open + (open === 1 ? " name needs" : " names need") + " your answer at the top. Press Save again to save without " + (open === 1 ? "it." : "them.");
+        box.querySelector(".sf-stop").scrollIntoView({ block: "start", behavior: "smooth" }); M.toast(say.textContent); return;
+      }
       M.save(b1, say, function () { return M.api(body(false)); }).then(function (d) { $("setBox").close(); M.toast(go.length + " students saved"); load(true); }, function (e) { if (e.data && e.data.errors) say.textContent = e.message + " " + faults(e.data); });
     };
   }
   function choose(files, out) {
     box = out; if (!files.length) return; if (!window.XLSX) { M.toast("Excel needs the internet. Try again."); return; }
-    rows = []; notes = []; sheets = []; run++; box.innerHTML = '<p class="sf-head">Checking…</p>';
+    rows = []; notes = []; sheets = []; told = false; run++; box.innerHTML = '<p class="sf-head">Checking…</p>';
     Promise.all(Array.from(files).map(function (f) { return f.arrayBuffer().then(function (b) { return [f.name, XLSX.read(b, { type: "array" })]; }, function () { throw new Error(f.name + " could not be opened."); }); })).then(function (list) {
       list.forEach(function (x) { x[1].SheetNames.forEach(function (n) { if (x[1].Sheets[n]["!ref"]) readSheet(x[0], n, XLSX.utils.sheet_to_json(x[1].Sheets[n], { header: 1, defval: "", blankrows: true, range: 0 })); }); });
       if (!rows.length) throw new Error("No fee sheet was found. " + notes.join(" "));
