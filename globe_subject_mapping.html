@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>The Globe School & Junior College - Subject & Class Mapping</title>
   
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -69,6 +70,11 @@
   <script src="globe_navy.js"></script>
   <link rel="stylesheet" href="globe_gloss.css">
   <script src="globe_gloss.js"></script>
+  <script src="globe_mapping_report.js"></script>
+  <style>
+    #repBar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    #repPages { display: grid; gap: 14px; justify-items: center; } #repPages canvas { width: 100%; max-width: 860px; height: auto; border-radius: 12px; box-shadow: 0 4px 18px #12304a2e; }
+  </style>
 
 </head>
 <body>
@@ -185,13 +191,23 @@
           <button class="tab-btn active" id="tabClass" onclick="setView('CLASS')">Class-wise View</button>
           <button class="tab-btn" id="tabTeacher" onclick="setView('TEACHER')">Teacher-wise View</button>
           <button class="tab-btn" id="tabAll" onclick="setView('ALL')">Full Mapping List</button>
+          <button class="tab-btn" id="tabReport" style="display:none;" onclick="setView('REPORT')">Report</button>
         </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <div id="listTools" style="display:flex;gap:6px;flex-wrap:wrap;">
           <input type="text" id="searchBox" class="inp" style="width:220px;" placeholder="Search class / teacher / subject" oninput="renderCurrentView()">
           <button class="btn btn-white btn-sm" onclick="exportCsv()">CSV</button>
         </div>
       </div>
-      <div class="table-wrap" style="border:none;">
+      <div id="repView" style="display:none;">
+        <div id="repBar">
+          <button class="btn btn-gold" id="repShare" style="display:none;" onclick="shareReport()">Share PDF</button>
+          <button class="btn btn-white" id="repPdf" onclick="downloadReport()">Download PDF</button>
+          <button class="btn btn-white" id="repXls" onclick="excelReport()">Excel</button>
+          <span id="repSay" role="status"></span>
+        </div>
+        <div id="repPages" style="margin-top:12px;"></div>
+      </div>
+      <div class="table-wrap" id="listWrap" style="border:none;">
         <table>
           <thead id="viewThead"></thead>
           <tbody id="viewTbody"></tbody>
@@ -271,6 +287,7 @@
       isAdmin = (role === "ADMIN" || role === "MANAGEMENT" || role === "PRINCIPAL");
       if (isAdmin) {
         document.getElementById("adminFormCard").style.display = "flex";
+        document.getElementById("tabReport").style.display = "";
         document.getElementById("kFourthLabel").innerText = "Unmapped Staff";
         document.getElementById("kFourthCard").style.borderTopColor = "#b3372f";
         document.getElementById("kUnmapped").style.color = "var(--danger)";
@@ -288,10 +305,49 @@
       document.getElementById("tabClass").classList.toggle("active", v === "CLASS");
       document.getElementById("tabTeacher").classList.toggle("active", v === "TEACHER");
       document.getElementById("tabAll").classList.toggle("active", v === "ALL");
+      document.getElementById("tabReport").classList.toggle("active", v === "REPORT");
+      document.getElementById("repView").style.display = v === "REPORT" ? "" : "none";
+      document.getElementById("listWrap").style.display = v === "REPORT" ? "none" : "";
+      document.getElementById("listTools").style.display = v === "REPORT" ? "none" : "flex";
       renderCurrentView();
     }
 
+    /* ---------- report for the school ---------- */
+    var loaded = { staff: false, maps: false }, report = null, reportFile = null, reportRun = 0;
+    function repName_(ext) { var d = new Date(); return "Globe_Subject_Mapping_Report_" + [d.getFullYear(), ("0" + (d.getMonth() + 1)).slice(-2), ("0" + d.getDate()).slice(-2)].join("-") + "." + ext; }
+    function showReport_() {
+      if (!isAdmin) return;
+      var say = document.getElementById("repSay"), box = document.getElementById("repPages"), run = ++reportRun;
+      report = reportFile = null; box.textContent = ""; ["repShare", "repPdf", "repXls"].forEach(function (i) { document.getElementById(i).disabled = true; });
+      // Without the staff list every teacher would look unmapped, so nothing is made until both lists are here.
+      if (!loaded.staff || !loaded.maps) { say.textContent = loaded.bad ? "The lists did not load. Press Refresh." : "Loading the staff list and the mappings"; return; }
+      say.textContent = "Making the report";
+      var R = MappingReport.build(staffList, mappings, "2026-27");
+      MappingReport.pages(R).then(function (pages) {
+        if (run !== reportRun) return;
+        report = R; reportFile = new File([MappingReport.pdf(pages)], repName_("pdf"), { type: "application/pdf" });
+        pages.forEach(function (p, i) { p.cv.setAttribute("role", "img"); p.cv.setAttribute("aria-label", "Report page " + (i + 1) + " of " + pages.length); box.appendChild(p.cv); });
+        ["repShare", "repPdf", "repXls"].forEach(function (i) { document.getElementById(i).disabled = false; });
+        var can = false; try { can = !!(navigator.canShare && navigator.canShare({ files: [reportFile] })); } catch (e) {}
+        document.getElementById("repShare").style.display = can ? "" : "none";
+        say.textContent = pages.length + (pages.length === 1 ? " page" : " pages");
+      }).catch(function (e) { if (run === reportRun) say.textContent = "The report could not be made: " + e.message; });
+    }
+    function downloadReport() {
+      if (!reportFile) return; var a = document.createElement("a"), u = URL.createObjectURL(reportFile);
+      a.href = u; a.download = reportFile.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
+    }
+    function shareReport() { // opens the phone's own share list, WhatsApp included; nothing is sent by itself
+      if (!reportFile) return;
+      navigator.share({ files: [reportFile], title: "Subject mapping report" }).catch(function (e) { if (e.name !== "AbortError") { showToast("Sharing did not open. The PDF is downloaded instead."); downloadReport(); } });
+    }
+    function excelReport() {
+      if (!report) return; if (!window.XLSX) return showToast("Excel did not load. Check the internet and press Refresh on the browser.");
+      XLSX.writeFile(MappingReport.excel(report), repName_("xlsx"));
+    }
+
     function loadAllData() {
+      loaded = { staff: false, maps: false, bad: false };
       var rawId = (sessionUser && (sessionUser.id || sessionUser.empId || sessionUser.userId)) || "";
       var empParam = isAdmin ? "ALL" : String(rawId).trim().toUpperCase();
 
@@ -302,6 +358,8 @@
             var st = up(s.Status || "ACTIVE");
             return st !== "RESIGNED" && st !== "TERMINATED" && st !== "PENDING";
           }) : [];
+          if (res && res.ok) loaded.staff = true; else loaded.bad = true;
+          if (currentView === "REPORT") showReport_();
           var sel = document.getElementById("mEmpId");
           if (sel) {
             sel.innerHTML = staffList.map(function (s) {
@@ -310,22 +368,22 @@
           }
           updateKpis();
         })
-        .catch(function (e) { showToast("Staff load: " + e.message); });
+        .catch(function (e) { loaded.bad = true; if (currentView === "REPORT") showReport_(); showToast("Staff load: " + e.message); });
 
       fetch(SCRIPT_URL + "?action=getSubjectMappings" + AMP + "empId=" + encodeURIComponent(empParam) + AMP + "t=" + Date.now(), { redirect: "follow" })
         .then(function (r) { return r.json(); })
         .then(function (res) {
           if (!res || !res.ok) {
             showToast("" + ((res && res.error) || "Subject_Mapping not ready yet"));
-            mappings = [];
+            mappings = []; loaded.bad = true;
           } else {
-            mappings = res.mappings || [];
+            mappings = res.mappings || []; loaded.maps = true;
           }
           updateKpis();
           renderCurrentView();
         })
         .catch(function (e) {
-          mappings = [];
+          mappings = []; loaded.bad = true;
           updateKpis();
           renderCurrentView();
           showToast("Mapping API: " + e.message);
@@ -492,6 +550,7 @@
     }
 
     function renderCurrentView() {
+      if (currentView === "REPORT") { showReport_(); return; }
       var q = up(document.getElementById("searchBox").value);
       var filtered = mappings.filter(function (m) {
         if (!q) return true;

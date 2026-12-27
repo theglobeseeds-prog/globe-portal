@@ -375,5 +375,5 @@
     if (XLSX.writeFile !== write) window.XLSX = Object.assign({}, XLSX, { writeFile: write });
   });
 
-  window.GlobeGloss = { Loader: Loader, monthCard: monthCard, yearCard: yearCard, timetable: timetable, dress: dress, readRows: readRows, school: school, address: ADDRESS, put: put, letterhead: letterhead };
+  window.GlobeGloss = { Paper: Paper, ready: ready, Loader: Loader, monthCard: monthCard, yearCard: yearCard, timetable: timetable, dress: dress, readRows: readRows, school: school, address: ADDRESS, put: put, letterhead: letterhead };
 })();
