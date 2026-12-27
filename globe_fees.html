@@ -66,8 +66,8 @@
   <script>
     var M = Money, esc = M.esc, rs = M.rs, D = null, all = [], view = [], receipts = [], tab = "students", cls = "", openId = "", runs = 0;
     var HEADS = [["tuition", "Tuition"], ["bus", "Bus"], ["hostel", "Hostel"], ["old", "Last year's balance"]];
-    function clsName(c) { return c === "NURSERY" ? "Nursery" : c === "LKG" || c === "UKG" ? c : /INTER/.test(c) ? M.cap(c.split(" ")[0]) + " Inter" : "Class " + c; }
-    function place(s) { return clsName(s.className) + (s.section ? " " + (s.wing === "COLLEGE" ? s.section : M.cap(s.section)) : ""); }
+    function clsName(c) { return c === "NURSERY" ? "Nursery" : c === "LKG" || c === "UKG" ? c : c === "JUNIOR INTER" ? "Inter 1st year" : c === "SENIOR INTER" ? "Inter 2nd year" : "Class " + c; }
+    function place(s) { return clsName(s.className) + (s.section ? " " + (s.wing === "COLLEGE" ? s.section.replace("BIPC", "BiPC") : M.cap(s.section)) : ""); }
     function left(s, k) { var h = s.heads[k]; return Math.max(0, h[0] - h[1] - h[2]); }
     function late(s) { return s.since ? Math.max(1, Math.round((Date.parse(D.today) - Date.parse(s.since)) / 864e5)) : 0; }
     function yearName() { return D.year + "-" + String(D.year + 1).slice(2); }
@@ -77,7 +77,7 @@
     function load(quiet) {
       if (!quiet) M.busy(true, "Opening fees");
       return M.api({ action: "getFees" }).then(function (d) {
-        D = d; var order = Object.keys(d.classes).concat("JUNIOR INTER", "SENIOR INTER");
+        D = d; var order = Object.keys(d.classes);
         all = d.students.sort(function (a, b) { return order.indexOf(a.className) - order.indexOf(b.className) || a.section.localeCompare(b.section) || a.name.localeCompare(b.name); });
         all.forEach(function (s) { s.find = [s.name, s.father, s.admissionNo, s.mobile, s.id].join(" ").toLowerCase(); });
         d.order = order.filter(function (c) { return all.some(function (s) { return s.className === c; }); });
@@ -94,7 +94,7 @@
     function draw() {
       var none = !all.length; $("hero").hidden = $("tabs").hidden = none;
       if (none) { $("tools").hidden = $("dates").hidden = true; $("out").innerHTML = '<div class="list">' + M.empty("No students yet", "Fees start after the students list is in the portal. Open Students and import the Excel list first.") + "</div>"; return; }
-      var unset = D.order.filter(function (c) { return !/INTER/.test(c) && !D.settings.tuition[c]; });
+      var unset = D.order.filter(function (c) { return !D.settings.tuition[c] && (!/INTER/.test(c) || all.some(function (s) { return s.className === c && !s.heads.tuition[0]; })); });
       $("setNote").hidden = !unset.length;
       $("setNote").innerHTML = "<span>" + (unset.length === D.order.length || !D.settings.saved ? "The class fees are not entered yet." : "No fee is entered for " + unset.map(clsName).join(", ") + ".") + (D.can.settings ? "" : " Ask Admin to enter them.") + "</span>" + (D.can.settings ? '<button type="button" class="btn btn-gold" onclick="openSettings()">Enter the fees</button>' : "");
       var paid = M.sum(all, "paid"), bal = M.sum(all, "balance"), due = M.sum(all, "due"), n = all.filter(function (s) { return s.due; }).length;
@@ -104,7 +104,7 @@
       var by = D.order.map(function (c) { return M.sum(all.filter(function (s) { return s.className === c; }), "due"); }), top = Math.max.apply(null, by.concat(1));
       $("bars").className = "bars" + (cls ? " picked" : ""); $("bars").style.gridTemplateColumns = "repeat(" + D.order.length + ",minmax(0,1fr))";
       $("bars").innerHTML = D.order.map(function (c, i) {
-        return '<button type="button" class="bar" data-c="' + c + '" aria-pressed="' + (cls === c) + '" aria-label="' + clsName(c) + ", " + rs(by[i]) + ' due"><em>' + M.short(by[i]) + '</em><i style="height:' + Math.max(2, by[i] / top * 60) + '%"></i><span>' + ({ NURSERY: "Nur", "JUNIOR INTER": "Jr", "SENIOR INTER": "Sr" }[c] || c) + "</span></button>";
+        return '<button type="button" class="bar" data-c="' + c + '" aria-pressed="' + (cls === c) + '" aria-label="' + clsName(c) + ", " + rs(by[i]) + ' due"><em>' + M.short(by[i]) + '</em><i style="height:' + Math.max(2, by[i] / top * 60) + '%"></i><span>' + ({ NURSERY: "Nur", "JUNIOR INTER": "1st", "SENIOR INTER": "2nd" }[c] || c) + "</span></button>";
       }).join("");
       document.querySelectorAll(".tab-btn").forEach(function (b) { var on = b.dataset.tab === tab; b.classList.toggle("active", on); b.setAttribute("aria-selected", on); });
       document.querySelectorAll(".need").forEach(function (b) { b.disabled = false; });
@@ -221,7 +221,7 @@
       var a = s.acc, no = D.can.concession ? "" : " disabled", opt = function (list, on) { return '<option value="">Not using</option>' + list.map(function (x) { return "<option" + (x.name === on ? " selected" : "") + ' value="' + esc(x.name) + '">' + esc(x.name) + ", " + rs(x.amount) + "</option>"; }).join(""); };
       var m = function (k, t) { return "<label>" + t + '<input class="inp" data-k="' + k + '" inputmode="numeric" value="' + esc(a[k] === 0 && k !== "ownFee" ? "" : a[k]) + '"' + no + "></label>"; };
       var d = M.open("setBox", M.popTop(s.name) + '<div class="f"><label>Bus stage<select class="sel" data-k="busStage">' + opt(D.settings.busStages, a.busStage) + '</select></label><label>Hostel<select class="sel" data-k="hostelType">' + opt(D.settings.hostelTypes, a.hostelType) + "</select></label></div><h3>Concession for the year</h3>" + '<div class="f">' + m("tuitionConc", "Tuition") + m("busConc", "Bus") + m("hostelConc", "Hostel") + '<label>Reason<input class="inp" data-k="concReason" maxlength="200" value="' + esc(a.concReason) + '"' + no + "></label></div>" +
-        '<h3>Already paid before the portal</h3><div class="f">' + m("tuitionBefore", "Tuition") + m("busBefore", "Bus") + m("hostelBefore", "Hostel") + m("oldDue", "Last year's balance to pay") + '</div><h3>Different yearly fee</h3><div class="f">' + m("ownFee", "Tuition for this student only") + '<p class="hint" style="align-self:end">Leave it empty to use the ' + (s.wing === "COLLEGE" ? "net fee of the application form." : "class fee.") + "</p></div>" + (no ? '<p class="hint" style="margin-top:14px">Only Admin can change the amounts.</p>' : "") +
+        '<h3>Already paid before the portal</h3><div class="f">' + m("tuitionBefore", "Tuition") + m("busBefore", "Bus") + m("hostelBefore", "Hostel") + m("oldDue", "Last year's balance to pay") + '</div><h3>Different yearly fee</h3><div class="f">' + m("ownFee", "Tuition for this student only") + '<p class="hint" style="align-self:end">Leave it empty to use the ' + (s.wing === "COLLEGE" ? "net fee of the application form, or the class fee if there is no form." : "class fee.") + "</p></div>" + (no ? '<p class="hint" style="margin-top:14px">Only Admin can change the amounts.</p>' : "") +
         '<p class="bad-txt" id="accSay" role="alert" style="margin-top:12px"></p><div class="pop-foot"><button type="button" class="btn btn-white" data-close>Go back</button><button type="button" class="btn btn-gold" id="accSave">Save</button></div>');
       $("accSave").onclick = function () {
         var acc = {}; d.querySelectorAll("[data-k]").forEach(function (e) { if (!e.disabled) acc[e.dataset.k] = e.inputMode === "numeric" ? M.val(e.value) : e.value; });
@@ -233,7 +233,7 @@
     function openSettings() {
       var s = D.settings, price = function (x) { return '<div class="rw"><input class="inp" aria-label="Name" value="' + esc(x.name) + '" placeholder="Name"><input class="inp r" aria-label="Amount for the year" inputmode="numeric" value="' + (x.amount || "") + '" placeholder="Per year"><button type="button" class="del" aria-label="Remove">✖</button></div>'; };
       var term = function (t) { return '<div class="rw term"><input class="inp" aria-label="Instalment" value="' + esc(t.name) + '" placeholder="Name"><input type="date" class="inp" aria-label="Last date" value="' + t.due + '"><input class="inp r" aria-label="Percent" inputmode="decimal" value="' + t.percent + '" placeholder="%"><button type="button" class="del" aria-label="Remove">✖</button></div>'; };
-      var d = M.open("setBox", M.popTop("Fee settings " + yearName()) + "<h3>Tuition fee for the year</h3>" + '<div class="cls">' + Object.keys(D.classes).map(function (c) { return '<label class="fl">' + clsName(c) + '<input class="inp" data-cls="' + c + '" inputmode="numeric" value="' + (s.tuition[c] || "") + '" placeholder="0"></label>'; }).join("") + '</div><p class="hint" style="margin-top:8px">Junior college fees come from the net fee of each application form.</p>' +
+      var d = M.open("setBox", M.popTop("Fee settings " + yearName()) + "<h3>Tuition fee for the year</h3>" + '<div class="cls">' + Object.keys(D.classes).map(function (c) { return '<label class="fl">' + clsName(c) + '<input class="inp" data-cls="' + c + '" inputmode="numeric" value="' + (s.tuition[c] || "") + '" placeholder="0"></label>'; }).join("") + '</div><p class="hint" style="margin-top:8px">An Inter student with an application form pays its net fee. The others pay the fee entered here.</p>' +
         '<h3>Instalments</h3><p class="hint" style="margin-bottom:8px">Name, last date and percent. A fee is late from the day after the last date. The percents must add up to 100.</p><div class="rows" id="terms">' + s.terms.map(term).join("") + '</div><button type="button" class="btn btn-white btn-sm" data-add="terms" style="margin-top:8px">Add instalment</button>' +
         '<h3>Bus stages, fee for the year</h3><div class="rows" id="busStages">' + s.busStages.map(price).join("") + '</div><button type="button" class="btn btn-white btn-sm" data-add="busStages" style="margin-top:8px">Add stage</button><h3>Hostel, fee for the year</h3><div class="rows" id="hostelTypes">' + s.hostelTypes.map(price).join("") + '</div><button type="button" class="btn btn-white btn-sm" data-add="hostelTypes" style="margin-top:8px">Add hostel type</button>' +
         '<h3>Receipts</h3><div class="f"><label>Letters before the number<input class="inp" id="sPrefix" maxlength="10" value="' + esc(s.prefix) + '"></label><label>Next receipt number<input class="inp" id="sNext" inputmode="numeric" value="' + s.nextNo + '"></label><label class="full">Other amounts, separated by commas<input class="inp" id="sOther" value="' + esc(s.otherHeads.join(", ")) + '"></label></div>' +

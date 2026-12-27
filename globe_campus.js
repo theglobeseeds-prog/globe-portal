@@ -32,7 +32,7 @@ function monthName(v) { return MONTHS[v.slice(5) - 1] + " " + v.slice(0, 4); }
 function daysBetween(a, b) { return Math.round((Date.parse(b.slice(0, 10) + "T00:00:00Z") - Date.parse(a.slice(0, 10) + "T00:00:00Z")) / 86400000); }
 function addDays(d, n) { return new Date(Date.parse(d + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10); }
 function nice(v) { return String(v || "").toLowerCase().replace(/(^|[\s\/.(-])([a-z])/g, function (m, a, b) { return a + b.toUpperCase(); }); }
-function cls(v) { return nice(v).replace(/\b(Lkg|Ukg|Co|Mec|Cec|Iit-Jee|Iit|Jee|Neet\/Aiims|Viii|Vii|Vi|Iv|Ix|Iii|Ii|I|V|X)\b/g, function (m) { return m.toUpperCase(); }); }
+function cls(v) { return nice(v).replace(/\b(Lkg|Ukg|Co|Mpc|Mec|Cec|Iit-Jee|Iit|Jee|Neet\/Aiims|Viii|Vii|Vi|Iv|Ix|Iii|Ii|I|V|X)\b/g, function (m) { return m.toUpperCase(); }).replace(/\bBipc\b/g, "BiPC").replace(/\bJunior Inter\b/g, "Inter 1st year").replace(/\bSenior Inter\b/g, "Inter 2nd year"); }
 function plural(n, one, many) { return n + " " + (n === 1 ? one : many || one + "s"); }
 function isMobile(v) { return /^[6-9]\d{9}$/.test(v); }
 function tel(v) { return isMobile(v) ? '<a class="num" href="tel:+91' + v + '">' + v + "</a>" : '<span class="muted">No mobile</span>'; }

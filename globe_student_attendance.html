@@ -169,7 +169,7 @@
 </head>
 <body>
   <div class="topbar">
-    <div><h1>Student attendance</h1><span class="sub" id="subText">Nursery to class X</span></div>
+    <div><h1>Student attendance</h1><span class="sub" id="subText">Nursery to Inter</span></div>
     <div>
       <button type="button" class="btn btn-white home-btn" onclick="goHome()">← Home</button>
       <button type="button" class="btn btn-white" onclick="refresh()">Refresh</button>
@@ -247,8 +247,8 @@
     function monthName(m) { return new Date(m + "-01T00:00:00Z").toLocaleDateString("en-IN", { month: "long", year: "numeric", timeZone: "UTC" }); }
     function lastDay(m) { var p = m.split("-"); return new Date(Date.UTC(+p[0], +p[1], 0)).getUTCDate(); }
     function clock(at) { var m = / (\d\d):(\d\d)/.exec(at || ""); return m ? (m[1] % 12 || 12) + ":" + m[2] + (m[1] < 12 ? " am" : " pm") : ""; }
-    function clsName(c) { return c === "NURSERY" ? "Nursery" : c === "LKG" || c === "UKG" ? c : "Class " + c; }
-    function secName(c, s) { return (D.classes[c] || []).indexOf(s) === -1 || s === "CO" ? s : s.charAt(0) + s.slice(1).toLowerCase(); }
+    function clsName(c) { return c === "NURSERY" ? "Nursery" : c === "LKG" || c === "UKG" ? c : c === "JUNIOR INTER" ? "Inter 1st year" : c === "SENIOR INTER" ? "Inter 2nd year" : "Class " + c; }
+    function secName(c, s) { return /INTER/.test(c) ? s.replace("BIPC", "BiPC") : (D.classes[c] || []).indexOf(s) === -1 || s === "CO" ? s : s.charAt(0) + s.slice(1).toLowerCase(); }
     function place(s) { return clsName(s.className) + (s.section ? " " + secName(s.className, s.section) : ""); }
     function keyOf(s) { return s.className + "|" + s.section; }
     function yearName() { return D.year + "-" + String(D.year + 1).slice(2); }
@@ -293,7 +293,7 @@
     var filled = false;
     function fillChoices() {
       $("dDate").value = D.date; $("dDate").max = D.today; $("dDate").min = D.year + "-04-01";
-      $("subText").textContent = D.mine ? "Your classes, " + yearName() : "Nursery to class X, " + yearName();
+      $("subText").textContent = D.mine ? "Your classes, " + yearName() : "Nursery to Inter, " + yearName();
       $("dSession").hidden = D.sessions.length < 2;
       $("dSession").innerHTML = D.sessions.map(function (s) { return '<button type="button" class="wing-btn' + (s === session ? " active" : "") + '" data-s="' + s + '" aria-pressed="' + (s === session) + '">' + sesName(s) + "</button>"; }).join("");
       if (filled) return; filled = true;
@@ -333,8 +333,8 @@
     /* ---------- parents: the teacher presses, the phone's own app sends ---------- */
     function letter(s, telugu) {
       var when = day(D.date) + (sesName(session) ? " (" + sesName(session).toLowerCase() + ")" : ""), late = D.date !== D.today;
-      var en = "Dear parent, " + s.name + " (" + place(s) + ") " + (late ? "was" : "is") + " absent on " + when + ". Please tell the class teacher the reason. - The Globe School";
-      return telugu ? "నమస్కారం. " + s.name + " (" + place(s) + ") " + (late ? "" : "ఈ రోజు ") + when + " పాఠశాలకు రాలేదు. దయచేసి కారణం తరగతి ఉపాధ్యాయులకు తెలియజేయండి.\n\n" + en : en;
+      var en = "Dear parent, " + s.name + " (" + place(s) + ") " + (late ? "was" : "is") + " absent on " + when + ". Please tell the class teacher the reason. - The Globe " + (/INTER/.test(s.className) ? "Junior College" : "School");
+      return telugu ? "నమస్కారం. " + s.name + " (" + place(s) + ") " + (late ? "" : "ఈ రోజు ") + when + (/INTER/.test(s.className) ? " కళాశాలకు" : " పాఠశాలకు") + " రాలేదు. దయచేసి కారణం తరగతి ఉపాధ్యాయులకు తెలియజేయండి.\n\n" + en : en;
     }
     function tellHtml(list) {
       var kids = absentees(list); if (!kids.length) return "";

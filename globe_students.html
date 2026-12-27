@@ -98,6 +98,16 @@
     .warn { background: #fbf1dc; box-shadow: none; color: #5d3c04; }
     .warn h3 { color: #7f5207; margin-bottom: 6px; }
     .warn ul, .doubts { padding-left: 19px; }
+    .warn.fix { background: #fff; box-shadow: 0 0 0 2px #e2c98f, 0 3px 12px #12304a14; color: #142636; }
+    .form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; }
+    .form .f > label { display: block; margin-bottom: 5px; font-size: 14.5px; font-weight: 500; }
+    .form .inp, .form .sel { width: 100%; }
+    .form .why { margin-top: 5px; font-size: 13.5px; color: #7f5207; }
+    .form .err { margin-top: 5px; font-size: 13.5px; font-weight: 500; color: #b3372f; }
+    .form .bad .inp, .form .bad .sel { border-color: #b3372f !important; }
+    .form .yes { display: flex; align-items: center; gap: 8px; min-height: 34px; margin-top: 4px; font-size: 14.5px; cursor: pointer; }
+    .more > summary { cursor: pointer; font-size: 16px; font-weight: 600; color: #1f5f8b; }
+    .more h4 { margin: 18px 0 10px; font-size: 14.5px; font-weight: 600; color: #526270; }
     .p-foot { display: flex; gap: 8px; padding: 12px 20px; background: #fff; border-top: 1px solid #d5dde4; }
     .p-foot .grow { flex: 1; }
 
@@ -142,6 +152,9 @@
       .list tbody td.c-mother { grid-column: 1 / -1; padding: 9px 0 0 52px; border-top: 1px solid #e4eaef; }
       .p-top { padding: 16px; gap: 13px; } .p-top .face { width: 56px; height: 56px; font-size: 20px; } .p-top h2 { font-size: 19px; }
       .p-body { padding: 12px 12px 20px; } .box { padding: 14px; } .facts { gap: 11px 14px; }
+      .bar span { font-size: 11px !important; letter-spacing: -.2px; padding-left: 0 !important; padding-right: 0 !important; }
+      #fStay { font-size: 15px; }
+      .form { grid-template-columns: 1fr; }
       .p-foot { padding: 10px 12px; } .p-foot .btn { padding: 8px 11px !important; }
     }
     @media (prefers-reduced-motion: reduce) { #profile[open] { animation: none; } }
@@ -178,7 +191,7 @@
 </head>
 <body>
   <div class="topbar">
-    <div><h1>Students</h1><span class="sub" id="yearText">Nursery to class X</span></div>
+    <div><h1>Students</h1><span class="sub" id="yearText">Nursery to Inter</span></div>
     <div>
       <button type="button" class="btn btn-white home-btn" onclick="goHome()">← Home</button>
       <button type="button" class="btn btn-white" id="importBtn" onclick="openImport()" hidden>Import Excel</button>
@@ -203,6 +216,7 @@
       </div>
       <select class="sel" id="fGender" aria-label="Boys or girls"><option value="">Boys and girls</option><option value="MALE">Boys</option><option value="FEMALE">Girls</option></select>
       <select class="sel" id="fNew" aria-label="Old or new students"><option value="">Old and new</option><option value="NEW">New this year</option><option value="OLD">Joined earlier</option></select>
+      <select class="sel" id="fStay" aria-label="Hostel or day scholars" hidden><option value="">Hostel and day</option><option value="RESIDENTIAL">Hostel</option><option value="DAY SCHOLAR">Day scholars</option></select>
       <button type="button" class="flag" id="fCheck" aria-pressed="false" hidden></button>
       <button type="button" class="btn btn-white" id="clearBtn" onclick="clearAll()" hidden>Clear</button>
       <div class="shown" id="shown" role="status"></div>
@@ -234,8 +248,9 @@
     function goHome() { try { if (window.parent !== window && window.parent.closeModule) return window.parent.closeModule(); } catch (e) {} location.href = "index.html"; }
 
     /* ---------- names ---------- */
-    function clsName(c) { return c === "NURSERY" ? "Nursery" : c === "LKG" || c === "UKG" ? c : "Class " + c; }
-    function secName(c, s) { return (CLASSES[c] || []).indexOf(s) === -1 ? s : s.charAt(0) + s.slice(1).toLowerCase(); }
+    function clsName(c) { return c === "NURSERY" ? "Nursery" : c === "LKG" || c === "UKG" ? c : c === "JUNIOR INTER" ? "Inter 1st year" : c === "SENIOR INTER" ? "Inter 2nd year" : "Class " + c; }
+    function isInter(c) { return /INTER/.test(c); }
+    function secName(c, s) { return isInter(c) ? s.replace("BIPC", "BiPC") : (CLASSES[c] || []).indexOf(s) === -1 ? s : s.charAt(0) + s.slice(1).toLowerCase(); }
     function place(s) { return clsName(s.className) + (s.section ? " " + secName(s.className, s.section) : ""); }
     function yearName() { return YEAR + "-" + String(YEAR + 1).slice(2); }
     function day(v) { var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(v || ""); return m ? m[3] + " " + "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[m[2] - 1] + " " + m[1] : v || ""; }
@@ -257,18 +272,19 @@
       busy(true, "Opening students");
       return api({ action: "getStudents" }).then(function (d) {
         CLASSES = d.classes; YEAR = d.year; canImport = d.canImport; mine = d.mine;
-        var order = Object.keys(CLASSES);
-        all = d.students.filter(function (s) { return s.status === "ACTIVE"; }).sort(function (a, b) {
-          return order.indexOf(a.className) - order.indexOf(b.className) || a.section.localeCompare(b.section) || a.studentName.localeCompare(b.studentName);
-        });
-        all.forEach(function (s) { s.find = [s.studentName, s.fatherName, s.motherName, s.admissionNo, s.motherMobile, s.id].join(" ").toLowerCase(); });
-        $("yearText").textContent = "Nursery to class X, " + yearName();
+        all = d.students.filter(function (s) { return s.status === "ACTIVE"; }); arrange();
+        $("yearText").textContent = "Nursery to Inter, " + yearName();
         $("importBtn").hidden = !canImport; $("excelBtn").hidden = mine;
         draw();
       }).catch(function (e) {
         $("data").hidden = $("tools").hidden = $("secs").hidden = true;
         message("The list did not open", e.message, '<button type="button" class="btn btn-blue" onclick="load()">Try again</button>');
       }).finally(function () { busy(false); });
+    }
+    function arrange() {
+      var order = Object.keys(CLASSES);
+      all.sort(function (a, b) { return order.indexOf(a.className) - order.indexOf(b.className) || a.section.localeCompare(b.section) || a.studentName.localeCompare(b.studentName); });
+      all.forEach(function (s) { s.find = [s.studentName, s.fatherName, s.motherName, s.admissionNo, s.motherMobile, s.id].join(" ").toLowerCase(); });
     }
     function message(title, text, btn) { $("list").innerHTML = '<div class="empty"><img src="logo_full.webp" alt=""><h2>' + esc(title) + "</h2><p>" + esc(text) + "</p>" + (btn || "") + "</div>"; }
 
@@ -290,10 +306,11 @@
       $("bars").className = "bars" + (pick.cls ? " picked" : "");
       $("bars").style.gridTemplateColumns = "repeat(" + order.length + ", minmax(0, " + (mine ? "90px" : "1fr") + "))";
       $("bars").innerHTML = order.map(function (c, i) {
-        return '<button type="button" class="bar" data-cls="' + c + '" aria-pressed="' + (pick.cls === c) + '" aria-label="' + clsName(c) + ", " + sizes[i] + ' students"><em>' + sizes[i] + '</em><i style="height:' + Math.max(3, sizes[i] / top * 58) + '%"></i><span>' + (c === "NURSERY" ? "Nur" : c) + "</span></button>";
+        return '<button type="button" class="bar" data-cls="' + c + '" aria-pressed="' + (pick.cls === c) + '" aria-label="' + clsName(c) + ", " + sizes[i] + ' students"><em>' + sizes[i] + '</em><i style="height:' + Math.max(3, sizes[i] / top * 58) + '%"></i><span>' + ({ NURSERY: "Nur", "JUNIOR INTER": "1st", "SENIOR INTER": "2nd" }[c] || c) + "</span></button>";
       }).join("");
       var checks = all.filter(function (s) { return s.checks; }).length;
       $("fCheck").hidden = !checks; $("fCheck").textContent = checks + " to check";
+      $("fStay").hidden = !all.some(function (s) { return s.studentType; });
       drawSections(); drawList();
     }
     function drawSections() {
@@ -306,75 +323,156 @@
       }).join("");
     }
     function drawList() {
-      var words = $("q").value.toLowerCase().split(/\s+/).filter(Boolean), g = $("fGender").value, n = $("fNew").value;
+      var words = $("q").value.toLowerCase().split(/\s+/).filter(Boolean), g = $("fGender").value, n = $("fNew").value, t = $("fStay").value;
       view = all.filter(function (s) {
         return (!pick.cls || s.className === pick.cls) && (pick.sec === null || s.section === pick.sec) && (!g || s.gender === g) && (!n || s.isNew === (n === "NEW")) &&
-          (!pick.check || s.checks) && words.every(function (w) { return s.find.indexOf(w) !== -1; });
+          (!t || s.studentType === t) && (!pick.check || s.checks) && words.every(function (w) { return s.find.indexOf(w) !== -1; });
       });
       $("fCheck").setAttribute("aria-pressed", pick.check);
-      $("clearBtn").hidden = !(pick.cls || pick.check || words.length || g || n);
+      if (pick.check && !all.some(function (s) { return s.checks; })) { pick.check = false; return draw(); }
+      $("clearBtn").hidden = !(pick.cls || pick.check || words.length || g || n || t);
       $("shown").innerHTML = view.length === all.length ? "<b>All " + all.length + "</b> students" : "<b>" + view.length + "</b> of " + all.length + " students";
       document.querySelectorAll(".need").forEach(function (b) { b.disabled = !view.length; });
       if (!view.length) return message("No student matches", "Try fewer letters of the name, or clear the filters.", '<button type="button" class="btn btn-white" onclick="clearAll()">Clear filters</button>');
       $("list").innerHTML = '<table><thead><tr><th>Student</th><th>Class</th><th class="c-adm">Adm. no.</th><th class="c-gender">Gender</th><th class="c-dob">Date of birth</th><th class="c-father">Father</th><th>Mother and mobile</th></tr></thead><tbody>' + view.map(function (s) {
         return '<tr data-id="' + s.id + '"><td class="c-who"><button type="button" class="who">' + face(s) + "<span><b>" + esc(s.studentName) + (s.checks ? '<i class="dot" title="Details to check"></i>' : "") + "</b><small>" + s.id + (s.isNew ? ", new this year" : "") + "</small></span></button></td>" +
-          '<td class="c-class"><span class="pill">' + esc(place(s)) + '</span></td><td class="c-adm num">' + esc(s.admissionNo) + '</td><td class="c-gender">' + (s.gender === "MALE" ? "Boy" : "Girl") + '</td><td class="c-dob num">' + day(s.dob) + '</td><td class="c-father">' + esc(s.fatherName) +
+          '<td class="c-class"><span class="pill">' + esc(place(s)) + "</span>" + (s.studentType ? '<span class="sub2">' + stay(s.studentType) + "</span>" : "") + '</td><td class="c-adm num">' + esc(s.admissionNo) + '</td><td class="c-gender">' + (s.gender === "MALE" ? "Boy" : "Girl") + '</td><td class="c-dob num">' + day(s.dob) + '</td><td class="c-father">' + esc(s.fatherName) +
           '</td><td class="c-mother">' + esc(s.motherName) + '<span class="sub2 num">' + esc(s.motherMobile || "No mobile number") + "</span></td></tr>";
       }).join("") + "</tbody></table>";
     }
+    function stay(t) { return t === "RESIDENTIAL" ? "Hostel" : "Day scholar"; }
     function clearAll() { clearFilters(); draw(); }
 
     $("bars").addEventListener("click", function (e) { var b = e.target.closest(".bar"); if (!b) return; pick.cls = pick.cls === b.dataset.cls ? "" : b.dataset.cls; pick.sec = null; draw(); $("bars").querySelector('[data-cls="' + b.dataset.cls + '"]').focus({ preventScroll: true }); });
     $("secs").addEventListener("click", function (e) { var b = e.target.closest(".sec"); if (!b) return; pick.sec = pick.sec === b.dataset.sec ? null : b.dataset.sec; drawSections(); drawList(); });
     $("fCheck").addEventListener("click", function () { pick.check = !pick.check; drawList(); });
-    ["q", "fGender", "fNew"].forEach(function (id) { $(id).addEventListener("input", drawList); });
+    ["q", "fGender", "fNew", "fStay"].forEach(function (id) { $(id).addEventListener("input", drawList); });
     $("list").addEventListener("click", function (e) { var r = e.target.closest("tr[data-id]"); if (r) openProfile(r.dataset.id); });
 
     /* ---------- profile ---------- */
     var SECTIONS = [
-      ["Student", [["dob", "Date of birth"], ["gender", "Gender"], ["admissionNo", "Admission number"], ["joinYear", "Year of joining"]]],
-      ["Parents", [["fatherName", "Father"], ["motherName", "Mother"], ["motherMobile", "Mother mobile"]]],
-      ["Government numbers", [["studentAadhaar", "Student Aadhaar"], ["penNo", "PEN"], ["apaarId", "APAAR ID"], ["childId", "Child ID"], ["stateCode", "State student code"], ["sdmsYear", "Entered in SDMS"],
+      ["Student", [["dob", "Date of birth"], ["gender", "Gender"], ["admissionNo", "Admission number"], ["joinYear", "Year of joining"], ["studentType", "Hostel or day scholar"], ["rollNo", "Inter roll number"], ["joinDate", "Joining date"], ["reference", "Referred by"]]],
+      ["Parents", [["fatherName", "Father"], ["motherName", "Mother"], ["motherMobile", "Mother mobile"], ["address", "Address"]]],
+      ["Government numbers", [["studentAadhaar", "Student Aadhaar"], ["penNo", "PEN"], ["apaarId", "APAAR ID"], ["hallTicketNo", "10th hall ticket"], ["childId", "Child ID"], ["stateCode", "State student code"], ["sdmsYear", "Entered in SDMS"],
         ["motherAadhaar", "Mother Aadhaar"], ["motherAadhaarName", "Mother name on Aadhaar"], ["fatherAadhaar", "Father Aadhaar"], ["fatherAadhaarName", "Father name on Aadhaar"]]],
-      ["Social details", [["caste", "Social category"], ["minority", "Minority group"], ["bpl", "BPL family"], ["cwsn", "Special needs (CWSN)"], ["impairment", "Type of impairment"], ["repeater", "Repeating the class"], ["suspectedDuplicate", "Suspected duplicate in SDMS"]]],
+      ["Social details", [["caste", "Social category"], ["subCaste", "Sub caste"], ["minority", "Minority group"], ["bpl", "BPL family"], ["cwsn", "Special needs (CWSN)"], ["impairment", "Type of impairment"], ["repeater", "Repeating the class"], ["suspectedDuplicate", "Suspected duplicate in SDMS"]]],
       ["Bank account (mother or guardian)", [["accountNo", "Account number"], ["bankName", "Bank"], ["bankBranch", "Branch"], ["ifsc", "IFSC code"]]]
     ];
-    function shownValue(k, v) { return k === "dob" ? day(v) : k === "gender" ? (v === "MALE" ? "Boy" : "Girl") : v; }
+    var ONLY_INTER = ["studentType", "rollNo", "joinDate", "reference", "address", "hallTicketNo", "subCaste"], ONLY_SCHOOL = ["childId", "stateCode", "sdmsYear", "motherAadhaarName", "fatherAadhaarName", "minority", "bpl", "cwsn", "impairment", "repeater", "suspectedDuplicate"];
+    // The details a student of this class has. A value that is already saved is always shown.
+    function sectionsFor(c, fields) {
+      var no = isInter(c) ? ONLY_SCHOOL : ONLY_INTER;
+      return SECTIONS.map(function (g) { return [g[0], g[1].filter(function (x) { return x[0] in fields && (no.indexOf(x[0]) === -1 || fields[x[0]]); }).map(function (x) { return x[0] === "motherMobile" && isInter(c) ? [x[0], "Mobile"] : x; })]; }).filter(function (g) { return g[1].length; });
+    }
+    function shownValue(k, v) { return k === "joinDate" ? day(v) : k === "studentType" && v ? stay(v) : k === "dob" ? day(v) : k === "gender" ? (v === "MALE" ? "Boy" : "Girl") : v; }
     function facts(fields, keys) {
       return '<dl class="facts">' + keys.filter(function (x) { return x[0] in fields; }).map(function (x) {
         var v = shownValue(x[0], fields[x[0]]); return "<div><dt>" + x[1] + "</dt><dd" + (v ? ">" + esc(v) : ' class="none">Not given') + "</dd></div>";
       }).join("") + "</dl>";
     }
-    function profileParts(d) { return SECTIONS.filter(function (g) { return g[1].some(function (x) { return x[0] in d.fields; }); }); }
+    function profileParts(d) { return sectionsFor(d.fields.className, d.fields); }
     var current = null;
     function openProfile(id, showNumbers) {
       var s = all.find(function (x) { return x.id === id; }), at = view.indexOf(s), run = ++profileRun, box = $("profile"); openId = id;
       if (!showNumbers) {
         current = null;
         box.innerHTML = '<div class="p-top">' + face(s) + '<div><h2 id="pName">' + esc(s.studentName) + "</h2><p>" + esc(place(s)) + ", " + s.id + '</p></div><button type="button" class="x" onclick="closeProfile()" aria-label="Close">✖</button></div>' +
-          '<div class="p-body" id="pBody"><div class="box">Opening the details…</div></div><div class="p-foot"><button type="button" class="btn btn-white" id="pPrev" aria-label="Previous student">‹ Previous</button><button type="button" class="btn btn-white" id="pNext" aria-label="Next student">Next ›</button><span class="grow"></span>' +
+          '<div class="p-body" id="pBody"><div class="box">Opening the details…</div></div><div class="p-foot"><button type="button" class="btn btn-white" id="pPrev" aria-label="Previous student">‹ Previous</button><button type="button" class="btn btn-white" id="pNext" aria-label="Next student">Next ›</button><span class="grow"></span>' + (canImport ? '<button type="button" class="btn btn-blue" id="pEdit" disabled>Edit</button>' : "") +
           (/^[6-9]\d{9}$/.test(s.motherMobile) ? '<a class="btn btn-white" style="display:inline-flex;align-items:center;text-decoration:none" href="tel:+91' + s.motherMobile + '">Call</a>' : "") + '<button type="button" class="btn btn-gold" id="pPrint" disabled>Print</button></div>';
         [["pPrev", -1], ["pNext", 1]].forEach(function (x) { var to = view[at + x[1]]; $(x[0]).disabled = !to; $(x[0]).onclick = function () { openProfile(to.id); }; });
         $("pPrint").onclick = printProfile;
+        if ($("pEdit")) $("pEdit").onclick = function () { openEdit(s.id); };
         if (!box.open) box.showModal();
       }
       api({ action: "getStudent", studentId: id, showNumbers: !!showNumbers }).then(function (d) {
         if (run !== profileRun || !box.open) return;
-        current = { s: s, d: d }; $("pPrint").disabled = false;
-        $("pBody").innerHTML = (s.checks ? '<div class="box warn"><h3>To check</h3><ul>' + s.checks.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul></div>" : "") + profileParts(d).map(function (g) {
+        current = { s: s, d: d }; $("pPrint").disabled = false; if ($("pEdit")) $("pEdit").disabled = false;
+        $("pBody").innerHTML = (s.checks ? '<div class="box warn"><h3>To check</h3><ul>' + s.checks.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + '</ul><button type="button" class="btn btn-blue btn-sm" style="margin-top:12px" id="pFix">Correct these</button></div>' : "") + profileParts(d).map(function (g) {
           var btn = g[0] === "Government numbers" && d.canShow ? '<button type="button" class="btn btn-white btn-sm" id="pShow">Show full numbers</button>' : "";
           return '<section class="box"><h3>' + g[0] + btn + "</h3>" + facts(d.fields, g[1]) + "</section>";
         }).join("");
+        if ($("pFix")) $("pFix").onclick = function () { openEdit(id); };
         if ($("pShow")) $("pShow").onclick = function () { this.disabled = true; this.textContent = "Opening…"; openProfile(id, true); };
       }).catch(function (e) { if (run === profileRun && box.open) $("pBody").innerHTML = '<div class="box">' + esc(e.message) + "</div>"; });
     }
-    function closeProfile() { $("profile").close(); }
-    $("profile").addEventListener("close", function () { current = null; profileRun++; this.innerHTML = ""; var r = document.querySelector('tr[data-id="' + openId + '"] .who'); if (r) r.focus({ preventScroll: true }); });
+    function mayLeave() { return !editing || !dirty() || confirm("The changes are not saved. Leave without saving?"); }
+    function closeProfile() { if (mayLeave()) $("profile").close(); }
+    $("profile").addEventListener("cancel", function (e) { if (!mayLeave()) e.preventDefault(); });
+
+    /* ---------- correcting details (Admin) ---------- */
+    var editing = null;      // { s, d }: the student in the form
+    var LABELS = { studentName: "Student name", className: "Class", section: "Section" }, NUMERIC = /Aadhaar$|penNo|apaarId|childId|accountNo|motherMobile|admissionNo|joinYear|rollNo/;
+    SECTIONS.forEach(function (g) { g[1].forEach(function (x) { LABELS[x[0]] = x[1]; }); });
+    function options(list, v) { return list.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === v ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join(""); }
+    function sectionOptions(c, v) { var names = CLASSES[c] || []; return options([["", names.length ? "Choose" : "No sections"]].concat(names.indexOf(v) === -1 && v ? [[v, v]] : [], names.map(function (n) { return [n, secName(c, n)]; })), v); }
+    function label(k) { return k === "motherMobile" && isInter(editing.s.className) ? "Mobile" : LABELS[k]; }
+    function field(k) {
+      var v = editing.d.fields[k], id = "e_" + k, s = editing.s, box;
+      if (k === "className") box = '<select class="sel" id="' + id + '">' + options(Object.keys(CLASSES).map(function (c) { return [c, clsName(c)]; }), v) + "</select>";
+      else if (k === "section") box = '<select class="sel" id="' + id + '">' + sectionOptions(editing.d.fields.className, v) + "</select>";
+      else if (k === "gender") box = '<select class="sel" id="' + id + '">' + options([["MALE", "Boy"], ["FEMALE", "Girl"]], v) + "</select>";
+      else if (k === "studentType") box = '<select class="sel" id="' + id + '">' + options([["", "Choose"], ["RESIDENTIAL", "Hostel"], ["DAY SCHOLAR", "Day scholar"]], v) + "</select>";
+      else box = '<input class="inp" id="' + id + '" value="' + esc(v) + '" autocomplete="off"' + (k === "dob" || k === "joinDate" ? ' type="date"' : NUMERIC.test(k) && !/[A-Z]/i.test(v) ? ' inputmode="numeric"' : ' style="text-transform:uppercase"') + ">";
+      var why = (s.checkFields || []).map(function (f, i) { return f === k ? s.checks[i] : ""; }).filter(Boolean);
+      return '<div class="f" data-k="' + k + '"><label for="' + id + '">' + label(k) + "</label>" + box + why.map(function (t) {
+        var can = / is missing$| is unusual for this class$/.test(t) && !/^(Section|Date of birth) /.test(t);
+        return '<div class="why">' + esc(t) + "</div>" + (can ? '<label class="yes"><input type="checkbox" class="acc" value="' + esc(t) + '"> ' + (/missing$/.test(t) ? "Not available" : "This is correct") + "</label>" : "");
+      }).join("") + '<div class="err" role="alert" hidden></div></div>';
+    }
+    function openEdit(id) {
+      var s = all.find(function (x) { return x.id === id; }), box = $("profile"), run;
+      if (openId !== id || !box.open) openProfile(id);
+      run = ++profileRun; $("pBody").innerHTML = '<div class="box">Opening the details…</div>';
+      api({ action: "getStudent", studentId: id, showNumbers: true }).then(function (d) {
+        if (run !== profileRun || !box.open) return;
+        editing = { s: s, d: d };
+        var bad = (s.checkFields || []).filter(function (k, i, a) { return a.indexOf(k) === i; }), groups = [["Class", [["studentName"], ["className"], ["section"]]]].concat(sectionsFor(d.fields.className, d.fields));
+        $("pBody").innerHTML = (bad.length ? '<section class="box warn fix"><h3>To check</h3><div class="form">' + bad.map(field).join("") + "</div></section>" : "") +
+          '<details class="box more"' + (bad.length ? "" : " open") + "><summary>" + (bad.length ? "Other details" : "All details") + "</summary>" + groups.map(function (g) {
+            var ks = g[1].map(function (x) { return x[0]; }).filter(function (k) { return bad.indexOf(k) === -1; });
+            return ks.length ? "<h4>" + g[0] + '</h4><div class="form">' + ks.map(field).join("") + "</div>" : "";
+          }).join("") + "</details>";
+        var next = view.slice(view.indexOf(s) + 1).concat(view.slice(0, Math.max(0, view.indexOf(s)))).find(function (x) { return x !== s && x.checks; });
+        box.querySelector(".p-foot").innerHTML = '<button type="button" class="btn btn-white" id="eCancel">Cancel</button><span class="grow"></span>' +
+          (s.checks && next ? '<button type="button" class="btn btn-white" id="eNext">Save and next</button>' : "") + '<button type="button" class="btn btn-gold" id="eSave">Save</button>';
+        $("eCancel").onclick = function () { if (mayLeave()) { editing = null; openProfile(id); } };
+        $("eSave").onclick = function () { save(null); };
+        if ($("eNext")) $("eNext").onclick = function () { save(next.id); };
+        $("e_className").addEventListener("change", function () { $("e_section").innerHTML = sectionOptions(this.value, ""); });
+        var first = $("pBody").querySelector(".fix .inp, .fix .sel"); if (first) first.focus();
+      }).catch(function (e) { if (run === profileRun && box.open) $("pBody").innerHTML = '<div class="box">' + esc(e.message) + "</div>"; });
+    }
+    function changes() {
+      var out = {};
+      $("pBody").querySelectorAll(".f").forEach(function (f) { var k = f.dataset.k, v = $("e_" + k).value.trim().toUpperCase(); if (v !== String(editing.d.fields[k]).toUpperCase()) out[k] = v; });
+      return out;
+    }
+    function accepted() { return Array.from($("pBody").querySelectorAll(".acc:checked")).map(function (c) { return c.value; }); }
+    function dirty() { return !!$("pBody").querySelector(".f") && (Object.keys(changes()).length > 0 || accepted().length > 0); }
+    function save(nextId) {
+      var c = changes(), ok = accepted(), id = editing.s.id, btns = $("profile").querySelectorAll(".p-foot .btn");
+      $("pBody").querySelectorAll(".bad").forEach(function (f) { f.classList.remove("bad"); f.querySelector(".err").hidden = true; });
+      if (!Object.keys(c).length && !ok.length) { if (nextId) { editing = null; return openEdit(nextId); } return toast("Nothing was changed"); }
+      btns.forEach(function (b) { b.disabled = true; }); $("profile").inert = true;
+      api({ action: "updateStudent", studentId: id, fields: c, accept: ok, stamp: editing.d.stamp }).then(function (r) {
+        var at = all.findIndex(function (x) { return x.id === id; }); all[at] = r.student;
+        all.forEach(function (x) { var n = r.checks[x.id]; if (n) { x.checks = n.t; x.checkFields = n.f; } else { delete x.checks; delete x.checkFields; } });
+        editing = null; arrange(); draw(); toast(r.student.studentName + " saved");
+        if (nextId) openEdit(nextId); else openProfile(id);
+      }).catch(function (e) {
+        var f = e.data && e.data.field && $("pBody").querySelector('[data-k="' + e.data.field + '"]');
+        btns.forEach(function (b) { b.disabled = false; });
+        if (!f) return toast(e.message);
+        if (f.closest("details")) f.closest("details").open = true;
+        f.classList.add("bad"); var x = f.querySelector(".err"); x.textContent = label(e.data.field) + " " + e.message; x.hidden = false; setTimeout(function () { $("e_" + e.data.field).focus(); }, 0);
+      }).finally(function () { $("profile").inert = false; });
+    }
+    $("profile").addEventListener("close", function () { current = null; editing = null; profileRun++; this.innerHTML = ""; var r = document.querySelector('tr[data-id="' + openId + '"] .who'); if (r) r.focus({ preventScroll: true }); });
     $("profile").addEventListener("click", function (e) { if (e.target === this) closeProfile(); });
 
     /* ---------- print and Excel ---------- */
-    function head(title, small) {
-      return '<div class="pr-head"><img src="logo_full.webp" alt=""><div><h1>' + esc(GlobeGloss.school("GLOBE SCHOOL")) + "</h1><small>" + esc(GlobeGloss.address) + "</small></div><div>" + esc(title) + "<span>" + esc(small) + "</span></div></div>";
+    function head(title, small, c) {
+      return '<div class="pr-head"><img src="logo_full.webp" alt=""><div><h1>' + esc(GlobeGloss.school(isInter(c) ? "COLLEGE" : "GLOBE SCHOOL")) + "</h1><small>" + esc(GlobeGloss.address) + "</small></div><div>" + esc(title) + "<span>" + esc(small) + "</span></div></div>";
     }
     function paper(html, name) {
       var old = document.title, stage = $("printStage"); stage.innerHTML = html; document.title = name;
@@ -389,7 +487,7 @@
       view.forEach(function (s) { var k = place(s); (groups[k] = groups[k] || []).push(s); });
       paper(Object.keys(groups).map(function (k) {
         var g = groups[k], b = count(g, "gender", "MALE");
-        return '<section class="sheet">' + head(k, "Students list, " + yearName()) + '<div class="pr-count"><span>Students: <b>' + g.length + "</b></span><span>Boys: <b>" + b + "</b></span><span>Girls: <b>" + (g.length - b) + "</b></span><span class=\"pr-by\">" + printed() + "</span></div>" +
+        return '<section class="sheet">' + head(k, "Students list, " + yearName(), g[0].className) + '<div class="pr-count"><span>Students: <b>' + g.length + "</b></span><span>Boys: <b>" + b + "</b></span><span>Girls: <b>" + (g.length - b) + "</b></span><span class=\"pr-by\">" + printed() + "</span></div>" +
           '<table class="pr-tbl"><thead><tr><th>S.No</th><th>Adm. no.</th><th>Student name</th><th>Gender</th><th>Date of birth</th><th>Father</th><th>Mother</th><th>Mobile</th></tr></thead><tbody>' + g.map(function (s, i) {
             return "<tr><td>" + (i + 1) + "</td><td>" + esc(s.admissionNo) + "</td><td>" + esc(s.studentName) + "</td><td>" + (s.gender === "MALE" ? "Boy" : "Girl") + '</td><td class="num">' + day(s.dob) + "</td><td>" + esc(s.fatherName) + "</td><td>" + esc(s.motherName) + "</td><td>" + esc(s.motherMobile) + "</td></tr>";
           }).join("") + "</tbody></table></section>";
@@ -397,7 +495,7 @@
     }
     function printProfile() {
       var s = current.s, d = current.d;
-      paper('<section class="sheet">' + head("Student profile", yearName()) + '<div class="pr-name"><div><b>' + esc(s.studentName) + "</b><br><span>" + s.id + "</span></div><b>" + esc(place(s)) + "</b></div>" +
+      paper('<section class="sheet">' + head("Student profile", yearName(), s.className) + '<div class="pr-name"><div><b>' + esc(s.studentName) + "</b><br><span>" + s.id + "</span></div><b>" + esc(place(s)) + "</b></div>" +
         profileParts(d).map(function (g) { return '<div class="pr-box"><h2>' + g[0] + "</h2>" + facts(d.fields, g[1]) + "</div>"; }).join("") +
         '<div class="pr-sign"><span>Class teacher</span><span>Principal</span></div><div class="pr-foot">' + printed() + "</div></section>", s.id + " " + s.studentName);
     }
@@ -405,7 +503,7 @@
       if (!window.XLSX) return toast("Excel needs the internet. Try again.");
       var ws = XLSX.utils.json_to_sheet(view.map(function (s, i) {
         return { "S.No": i + 1, "Student ID": s.id, "Class": clsName(s.className), "Section": secName(s.className, s.section), "Student name": s.studentName, "Adm. no.": s.admissionNo, "Year of joining": s.joinYear,
-          "Date of birth": day(s.dob), "Gender": s.gender === "MALE" ? "Boy" : "Girl", "Father name": s.fatherName, "Mother name": s.motherName, "Mother mobile": s.motherMobile };
+          "Date of birth": day(s.dob), "Gender": s.gender === "MALE" ? "Boy" : "Girl", "Father name": s.fatherName, "Mother name": s.motherName, "Mobile": s.motherMobile, "Hostel or day": s.studentType ? stay(s.studentType) : "" };
       })), wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Students " + yearName());
       XLSX.writeFile(wb, "Globe_Students_" + (pick.cls ? pick.cls + "_" : "") + yearName() + ".xlsx");
@@ -418,38 +516,53 @@
       initialisedatsdms: "sdmsYear", studentaadhar: "studentAadhaar", studentaadhaar: "studentAadhaar", childid: "childId", studentpen: "penNo", apaarid: "apaarId", studentstatecode: "stateCode", fathername: "fatherName", mothername: "motherName",
       socialcategory: "caste", minoritygroup: "minority", bplbeneficiary: "bpl", cwsn: "cwsn", typeofimpairments: "impairment", isrepeater: "repeater", suspectedduplicate: "suspectedDuplicate",
       mothernameasperaadharcard: "motherAadhaarName", motheraadharnumber: "motherAadhaar", mothermobilenumber: "motherMobile", fathernameasperaadharcard: "fatherAadhaarName", fatheraadharnumber: "fatherAadhaar",
-      mothergaurdenaccountnumber: "accountNo", motherguardianaccountnumber: "accountNo", bankname: "bankName", branchname: "bankBranch", ifsccode: "ifsc"
+      mothergaurdenaccountnumber: "accountNo", motherguardianaccountnumber: "accountNo", bankname: "bankName", branchname: "bankBranch", ifsccode: "ifsc",
+      nameofthestudent: "studentName", admissionnumber: "admissionNo", rollno: "rollNo", g: "gender", sex: "gender", mobilenumber: "motherMobile", group: "section", coursename: "section", hosteler: "studentType", hd: "studentType", reference: "reference", date: "joinDate",
+      studentaadhaarnumber: "studentAadhaar", motheraadhar: "motherAadhaar", fatheraadhar: "fatherAadhaar", caste: "caste", subcaste: "subCaste", pennumber: "penNo", hallticket: "hallTicketNo", pregno: "hallTicketNo", address: "address", bankaccount: "accountNo"
     };
-    var CODES = { O: "ORCHID", T: "TULIP", P: "PEARLS", R: "RUBY", R1: "RUBY 1", R2: "RUBY 2" }, file = null;
+    var CODES = { O: "ORCHID", T: "TULIP", P: "PEARLS", R: "RUBY", R1: "RUBY 1", R2: "RUBY 2", BPC: "BIPC" }, STAY = { H: "RESIDENTIAL", HOSTEL: "RESIDENTIAL", HOSTELER: "RESIDENTIAL", HOSTELLER: "RESIDENTIAL", D: "DAY SCHOLAR", DAY: "DAY SCHOLAR", "DAYS SCHOLAR": "DAY SCHOLAR" }, file = null;
     function excelDate(v) {
       var two = function (n) { return ("0" + n).slice(-2); }, m;
       if (typeof v === "number") { var d = XLSX.SSF.parse_date_code(v); return d ? d.y + "-" + two(d.m) + "-" + two(d.d) : String(v); }
       v = String(v).trim();
       return (m = /^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})$/.exec(v)) ? m[3] + "-" + two(m[2]) + "-" + two(m[1]) : v;
     }
-    function readFile(buf) {
+    // The school list has a Class column. An Inter list has a Group and no class: the year is read from the title or the file name, and shown for the user to confirm.
+    function readFile(buf, name) {
       var wb = XLSX.read(buf, { type: "array" }), found = null;
-      wb.SheetNames.some(function (n) {
-        var ws = wb.Sheets[n]; if (!ws["!ref"]) return false;
+      wb.SheetNames.forEach(function (n) {
+        var ws = wb.Sheets[n]; if (!ws["!ref"]) return;
         var first = XLSX.utils.decode_range(ws["!ref"]).s.r, rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "", raw: true, blankrows: true });
-        return rows.slice(0, 15).some(function (r, i) {
+        rows.slice(0, 15).some(function (r, i) {
           var cols = r.map(function (h) { return HEADS[String(h).toLowerCase().replace(/[^a-z]/g, "")] || ""; });
-          if (cols.indexOf("className") === -1 || cols.indexOf("studentName") === -1) return false;
-          found = { rows: rows.slice(i + 1), cols: cols, line: first + i + 2, unknown: r.filter(function (h, c) { return String(h).trim() && !cols[c]; }) }; return true;
+          // a column without a heading is taken only when every value in it is a gender, or hostel / day scholar
+          r.forEach(function (h, c) {
+            var v = String(h).trim() ? [] : rows.slice(i + 1).map(function (x) { return String(x[c]).trim().toUpperCase(); }).filter(Boolean);
+            if (!v.length) return;
+            if (cols.indexOf("gender") === -1 && v.every(function (x) { return /^[BGMF]$/.test(x); })) cols[c] = "gender";
+            else if (cols.indexOf("studentType") === -1 && v.every(function (x) { return STAY[x]; })) cols[c] = "studentType";
+          });
+          var at = cols.indexOf("studentName"), inter = cols.indexOf("className") === -1;
+          if (at === -1 || (inter && cols.indexOf("section") === -1)) return false;
+          var size = rows.slice(i + 1).filter(function (x) { return String(x[at]).trim(); }).length;
+          if (found && found.size >= size) return true;
+          found = { size: size, inter: inter, title: rows.slice(0, i).map(function (x) { return x.join(" "); }).join(" ") + " " + name, rows: rows.slice(i + 1), cols: cols, line: first + i + 2, unknown: r.filter(function (h, c) { return String(h).trim() && !cols[c]; }) }; return true;
         });
       });
-      if (!found) throw new Error("This file has no row of headings with Class and Name.");
-      var list = [], long = [];
+      if (!found) throw new Error("This file has no row of headings with Name and Class (or Group for Inter).");
+      var list = [], long = [], left = [], year = !found.inter ? "" : /(2\s*nd|second|senior)/i.test(found.title) ? "SENIOR INTER" : /(1\s*st|first|junior\s+inter)/i.test(found.title) ? "JUNIOR INTER" : "";
       found.rows.forEach(function (r, i) {
         var o = { row: found.line + i }, any = false;
         found.cols.forEach(function (k, c) {
           var v = r[c]; if (!k || v === "" || v == null) return; any = true;
           if (k === "accountNo" && typeof v === "number" && v >= 1e15) long.push(o.row);
-          o[k] = k === "dob" ? excelDate(v) : String(v).replace(/\s+/g, " ").trim();
+          o[k] = k === "dob" || k === "joinDate" ? excelDate(v) : String(v).replace(/\s+/g, " ").trim();
         });
+        if (found.inter && o.studentName && !o.gender && !o.admissionNo) { left.push(o.row); return; }      // names without details below the list: not guessed
+        if (o.studentType) o.studentType = STAY[o.studentType.toUpperCase()] || o.studentType;
         if (any && o.studentName) { o.className = String(o.className || "").toUpperCase(); o.section = String(o.section || "").toUpperCase(); list.push(o); }
       });
-      return { list: list, unknown: found.unknown, long: long };
+      return { list: list, unknown: found.unknown, long: long, left: left, inter: found.inter, year: year };
     }
     // Sections: known letters become the school's names. The rest are asked, never guessed.
     function sectionOf(c, code) {
@@ -466,14 +579,15 @@
         var f = this.files[0]; if (!f) return;
         $("imOut").innerHTML = "<h3>Reading " + esc(f.name) + "…</h3>";
         f.arrayBuffer().then(function (b) {
-          file = readFile(b); file.ask = {};
-          file.list.forEach(function (s) { if (sectionOf(s.className, s.section) === null) { var k = s.className + "|" + s.section; file.ask[k] = file.ask[k] || { n: 0, to: "" }; file.ask[k].n++; } });
+          file = readFile(b, f.name); file.ask = {};
+          if (!file.inter) file.list.forEach(function (s) { if (sectionOf(s.className, s.section) === null) { var k = s.className + "|" + s.section; file.ask[k] = file.ask[k] || { n: 0, to: "" }; file.ask[k].n++; } });
           return tryImport();
         }).catch(function (e) { $("imOut").innerHTML = '<h3 class="bad-txt">' + esc(e.message) + "</h3>"; });
       };
       $("importer").showModal();
     }
     function importRows() {
+      if (file.inter) return file.list.map(function (s) { return Object.assign({}, s, { className: file.year, section: CODES[s.section] || s.section }); });
       return file.list.map(function (s) {
         var to = sectionOf(s.className, s.section), a = file.ask[s.className + "|" + s.section];
         return Object.assign({}, s, { section: to === null ? a.to || s.section : to });
@@ -483,11 +597,15 @@
     function tryImport() {
       var run = ++importRun;
       if ($("imSave")) $("imSave").disabled = true;
+      if (file.inter && !file.year) { $("imOut").innerHTML = yearPick(); $("imYear").onchange = setYear; return Promise.resolve(); }
       return api({ action: "importStudents", dryRun: true, rows: importRows() }).then(function (d) { if (run === importRun) showImport(d); });
     }
+    function yearPick() { return '<h3>Which year are these ' + file.list.length + ' Inter students in?</h3><select class="sel" id="imYear" aria-label="Inter year">' + options([["", "Choose"], ["JUNIOR INTER", "Inter 1st year"], ["SENIOR INTER", "Inter 2nd year"]], file.year) + "</select>"; }
+    function setYear() { file.year = this.value; tryImport().catch(function (e) { toast(e.message); }); }
     function showImport(d) {
       var asks = Object.keys(file.ask), lines = Object.keys(d.checks).sort(function (a, b) { return d.checks[b] - d.checks[a]; });
-      $("imOut").innerHTML = '<div class="nums"><div><b>' + d.added + "</b><span>new students</span></div><div><b>" + d.updated + "</b><span>changed</span></div><div><b>" + d.same + "</b><span>already the same</span></div></div>" +
+      $("imOut").innerHTML = (file.inter ? yearPick() : "") + '<div class="nums"><div><b>' + d.added + "</b><span>new students</span></div><div><b>" + d.updated + "</b><span>changed</span></div><div><b>" + d.same + "</b><span>already the same</span></div></div>" +
+        (d.kept ? "<p>" + d.kept + " details were corrected on this page before. They stay, the file does not change them.</p>" : "") +
         (d.notInFile ? "<p>" + d.notInFile + " students in the portal are not in this file. They stay as they are.</p>" : "") +
         (asks.length ? "<h3>Which section is this?</h3><div class=\"maps\">" + asks.map(function (k, i) {
           var p = k.split("|");
@@ -496,16 +614,18 @@
         (d.errorCount ? '<h3 class="bad-txt">' + d.errorCount + ' rows must be corrected in the Excel file first</h3><ul class="doubts">' + d.errors.map(function (e) { return "<li>Row " + e.row + ": " + esc(e.error) + "</li>"; }).join("") + "</ul>" : "") +
         (lines.length ? "<h3>" + d.checkCount + ' students have something to check</h3><p>They are saved as typed. The “to check” button on the page finds them later.</p><ul class="doubts">' + lines.map(function (t) { return "<li>" + esc(t) + ": " + d.checks[t] + "</li>"; }).join("") + "</ul>" : "") +
         (file.long.length ? '<h3>Account numbers with 16 digits</h3><p>Excel keeps only 15 digits of a number, so the last digit of these may be wrong. Check rows ' + file.long.join(", ") + ".</p>" : "") +
+        (file.left.length ? "<h3>" + file.left.length + " names are not taken</h3><p>They have no admission number and no gender. If they are studying now, fill these in the Excel file and choose it again. Rows " + file.left.join(", ") + ".</p>" : "") +
         (file.unknown.length ? "<h3>Columns that are not taken</h3><p>" + esc(file.unknown.join(", ")) + "</p>" : "") +
         '<div class="im-foot"><button type="button" class="btn btn-white" onclick="document.getElementById(\'importer\').close()">Cancel</button><button type="button" class="btn btn-gold" id="imSave"' + (d.errorCount || !(d.added + d.updated) ? " disabled" : "") + ">Save " + (d.added + d.updated) + " students</button></div>";
-      $("imOut").querySelectorAll("select").forEach(function (s) { s.onchange = function () { var id = s.id; file.ask[s.dataset.k].to = s.value; tryImport().then(function () { if ($(id)) $(id).focus(); }).catch(function (e) { toast(e.message); }); }; });
+      if ($("imYear")) $("imYear").onchange = setYear;
+      $("imOut").querySelectorAll("select[data-k]").forEach(function (s) { s.onchange = function () { var id = s.id; file.ask[s.dataset.k].to = s.value; tryImport().then(function () { if ($(id)) $(id).focus(); }).catch(function (e) { toast(e.message); }); }; });
       $("imSave").onclick = function () {
         var b = this; b.disabled = true; b.textContent = "Saving…";
         api({ action: "importStudents", rows: importRows() }).then(function (r) { $("importer").close(); clearFilters(); return load().then(function () { toast(r.added + " students added, " + r.updated + " changed"); }); })
           .catch(function (e) { b.disabled = false; b.textContent = "Save"; toast(e.message); });
       };
     }
-    function clearFilters() { pick = { cls: "", sec: null, check: false }; $("q").value = ""; $("fGender").value = ""; $("fNew").value = ""; }
+    function clearFilters() { pick = { cls: "", sec: null, check: false }; $("q").value = ""; $("fGender").value = ""; $("fNew").value = ""; $("fStay").value = ""; }
 
     load();
   </script>
