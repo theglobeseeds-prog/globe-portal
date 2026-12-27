@@ -568,6 +568,7 @@
     function sectionOf(c, code) {
       var names = CLASSES[c]; if (!names) return code;
       if (!names.length) return code === "S" ? "" : code;
+      if (c === "VI" && /^R(UBY )?[12]$/.test(code)) return "RUBY " + code.slice(-1);      // two groups in the file, shown as one section Ruby
       return names.indexOf(code) !== -1 || !code ? code : names.indexOf(CODES[code]) !== -1 ? CODES[code] : null;
     }
     function openImport() {

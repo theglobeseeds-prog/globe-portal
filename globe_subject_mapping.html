@@ -161,8 +161,6 @@
             <label><input type="checkbox" class="chk-sec" value="CO"> Co</label>
             <label><input type="checkbox" class="chk-sec" value="PEARLS"> Pearls</label>
             <label><input type="checkbox" class="chk-sec" value="RUBY"> Ruby</label>
-            <label><input type="checkbox" class="chk-sec" value="RUBY 1"> Ruby 1</label>
-            <label><input type="checkbox" class="chk-sec" value="RUBY 2"> Ruby 2</label>
             <label><input type="checkbox" class="chk-sec" value="MPC"> MPC</label>
             <label><input type="checkbox" class="chk-sec" value="BiPC"> BiPC</label>
             <label><input type="checkbox" class="chk-sec" value="CEC"> CEC</label>
@@ -247,6 +245,14 @@
     function sectionsOf_(cls, picked) { return NO_SECTION[up(cls)] ? ["-"] : picked; }
     function classLabel_(m) { return up(m.ClassName) + (NO_SECTION[up(m.ClassName)] ? "" : "-" + up(m.Section || "A")); }
     // The section boxes are switched off while only classes without sections are selected.
+    // Older rows may have Ruby 1 or Ruby 2 in class VI: the school wants them as one Ruby (stuSec_ in Students.gs).
+    function oneRuby_(m) { return up(m.ClassName) === "VI" && /^RUBY [12]$/.test(up(m.Section)) ? Object.assign({}, m, { Section: "RUBY", wasPart: true }) : m; }
+    // Class and teacher views: a teacher who had both Ruby 1 and Ruby 2 comes once. The full list keeps every saved row.
+    function once_(list) {
+      var seen = {}, key = function (m) { return [m.EmpID, m.Wing, m.ClassName, m.Section, m.Subject, m.AcademicYear].map(up).join("|"); };
+      list.forEach(function (m) { if (!m.wasPart) seen[key(m)] = true; });
+      return list.filter(function (m) { if (!m.wasPart) return true; var k = key(m); if (seen[k]) return false; return seen[k] = true; });
+    }
     function showSections_() {
       var classes = getCheckedValues(".chk-cls"), off = classes.length > 0 && classes.every(function (c) { return NO_SECTION[c]; });
       document.querySelectorAll(".chk-sec").forEach(function (el) { el.disabled = off; });
@@ -377,7 +383,7 @@
             showToast("" + ((res && res.error) || "Subject_Mapping not ready yet"));
             mappings = []; loaded.bad = true;
           } else {
-            mappings = res.mappings || []; loaded.maps = true;
+            mappings = (res.mappings || []).map(oneRuby_); loaded.maps = true;
           }
           updateKpis();
           renderCurrentView();
@@ -504,7 +510,7 @@
       document.getElementById("mEmpId").value = m.EmpID || "";
       setCheckedValues(".chk-wing", [m.Wing || "GLOBE SCHOOL"]);
       setCheckedValues(".chk-cls", [m.ClassName || "10TH"]);
-      setCheckedValues(".chk-sec", [m.Section || "A"]); showSections_();
+      setCheckedValues(".chk-sec", [up(m.Section || "A")]); showSections_();
 
       var sub = m.Subject || "";
       if (up(sub).indexOf("ALL CORE") === 0) document.getElementById("mMode").value = "MOTHER";
@@ -558,6 +564,7 @@
         return hay.indexOf(q) !== -1;
       });
 
+      if (currentView === "CLASS" || currentView === "TEACHER") filtered = once_(filtered);
       var th = document.getElementById("viewThead");
       var tb = document.getElementById("viewTbody");
 

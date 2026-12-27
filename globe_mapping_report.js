@@ -5,9 +5,9 @@
   "use strict";
   var NAVY = "#12304a", MID = "#1f5f8b", GREY = "#526270", RED = "#b3372f", INK = "#142636", W = 1000, H = 1414, END = H - 56;
   var LETTERS = ["ORCHID", "TULIP"], INTER = ["MPC", "BIPC", "MEC", "CEC"];
-  // The classes and their sections, the same as STU_CLASSES_ in Students.gs.
+  // The classes and their sections, the same as STU_CLASSES_ in Students.gs. The page gives older Ruby 1 and Ruby 2 rows as RUBY.
   var CLASSES = { "NURSERY": [], "LKG": [], "UKG": [], "I": LETTERS, "II": LETTERS, "III": LETTERS, "IV": LETTERS, "V": LETTERS,
-    "VI": ["CO", "PEARLS", "RUBY 1", "RUBY 2"], "VII": ["CO", "PEARLS", "RUBY"], "VIII": ["CO", "PEARLS", "RUBY"], "IX": ["CO", "PEARLS", "RUBY"], "X": ["PEARLS", "RUBY"],
+    "VI": ["CO", "PEARLS", "RUBY"], "VII": ["CO", "PEARLS", "RUBY"], "VIII": ["CO", "PEARLS", "RUBY"], "IX": ["CO", "PEARLS", "RUBY"], "X": ["PEARLS", "RUBY"],
     "INTER 1ST YEAR": INTER, "INTER 2ND YEAR": INTER };
   var ORDER = Object.keys(CLASSES);
   function up(v) { return String(v == null ? "" : v).replace(/^'/, "").replace(/\s+/g, " ").trim().toUpperCase(); }
