@@ -15,17 +15,28 @@
     .workspace { display: flex; flex-direction: column; margin: 0 auto; }
 
     /* strength of the school, and the classes as bars that filter the list */
-    .hero-st { position: relative; display: grid; grid-template-columns: minmax(230px, 300px) 1fr; gap: 20px 44px; padding: 26px 30px 22px; border-radius: 20px; color: #fff; background: linear-gradient(160deg, #1d4566 0%, #12304a 48%, #0c2235 100%); box-shadow: 0 14px 34px #12304a40; overflow: hidden; }
+    .hero-st { position: relative; display: grid; grid-template-columns: minmax(330px, 370px) 1fr; gap: 20px 36px; padding: 26px 30px 22px; border-radius: 20px; color: #fff; background: linear-gradient(160deg, #1d4566 0%, #12304a 48%, #0c2235 100%); box-shadow: 0 14px 34px #12304a40; overflow: hidden; }
     .hero-st::after { content: ""; position: absolute; inset: auto 0 0 0; height: 4px; background: linear-gradient(90deg, #b98a35, #ffe6ad 50%, #b98a35); }
-    .total b { display: block; font-size: 58px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
-    .total > span { display: block; margin-top: 4px; font-size: 16px; color: #d5e1ea; }
-    .split { display: flex; gap: 3px; height: 10px; margin: 18px 0 9px; }
-    .split i { display: block; min-width: 4px; border-radius: 5px; background: #7fb0d2; }
-    .split i + i { background: #e3b45c; }
-    .split-key { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14.5px; color: #e8eff5; }
-    .split-key span::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 3px; background: #7fb0d2; }
-    .split-key span + span::before { background: #e3b45c; }
-    .new-line { margin-top: 12px; font-size: 14.5px; color: #ffe0a0; }
+    .grand { display: flex; align-items: center; gap: 14px; }
+    .grand b { font-size: 54px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+    .grand span { font-size: 15.5px; line-height: 1.35; color: #d5e1ea; }
+    .wings { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 16px; }
+    .wing { --boys: #7fb0d2; --girls: #d3e5f1; padding: 12px 14px 13px; border-radius: 14px; background: #ffffff12; }
+    .wing.college { --boys: #e3b45c; --girls: #f8e6bd; }
+    .wing h2 { display: flex; align-items: baseline; justify-content: space-between; font-size: 15.5px; font-weight: 500; }
+    .wing h2 b { font-size: 27px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .split { display: flex; gap: 3px; height: 8px; margin: 7px 0 8px; }
+    .split i { display: block; min-width: 4px; border-radius: 4px; background: var(--boys); }
+    .split i + i { background: var(--girls); }
+    .split-key { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; font-size: 14.5px; color: #e8eff5; white-space: nowrap; }
+    .split-key span::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 3px; background: var(--boys); }
+    .split-key span + span::before { background: var(--girls); }
+    .chart { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; min-width: 0; }
+    .chart-top { display: flex; align-items: center; gap: 8px 18px; min-height: 36px; font-size: 14.5px; color: #e8eff5; }
+    .chart-top span::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 7px; border-radius: 3px; background: #7fb0d2; vertical-align: -1px; }
+    .chart-top .college::before { background: #e3b45c; }
+    .chart-top button { margin-left: auto; min-height: 36px; padding: 6px 14px; border: 1px solid #ffffff4d; border-radius: 10px; font-size: 14.5px; font-weight: 500; color: #fff; background: #ffffff17; }
+    .chart-top button:hover { background: #ffffff2e; }
     .bars { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 8px; align-items: end; min-height: 188px; }
     .topbar > div { scrollbar-width: none; }
     .bar { display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; height: 188px; border: 0; background: none; color: #d5e1ea; border-radius: 10px; text-align: center; }
@@ -33,9 +44,10 @@
     .bar i { display: block; margin: 5px 0 7px; border-radius: 8px 8px 3px 3px; background: linear-gradient(180deg, #7fb0d2, #3f7ba4); }
     .bar span { font-size: 13.5px; line-height: 24px; border-radius: 7px; white-space: nowrap; }
     .bar:hover i { filter: brightness(1.15); }
-    .bar[aria-pressed=true] i { background: linear-gradient(180deg, #ffe0a0, #e3b45c); }
-    .bar[aria-pressed=true] span { background: #e3b45c; color: #12304a; font-weight: 600; }
-    .bars.picked .bar[aria-pressed=false] i { opacity: .5; }
+    .bar.college i { background: linear-gradient(180deg, #f0c878, #c08f38); }
+    .bar[aria-pressed=true] i { box-shadow: 0 0 0 2px #fff; }
+    .bar[aria-pressed=true] span { background: #fff; color: #12304a; font-weight: 600; }
+    .bars.picked .bar[aria-pressed=false] i { opacity: .45; }
 
     .secs { display: flex; flex-wrap: wrap; gap: 12px; }
     .sec { flex: 1 1 190px; max-width: 340px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 14px; padding: 13px 18px; text-align: left; border: 1px solid transparent; border-radius: 16px; background: linear-gradient(180deg, #fff, #f3f7fa); box-shadow: 0 1px 0 #fff inset, 0 6px 18px #12304a1f; }
@@ -65,6 +77,7 @@
     .list tbody tr:last-child td { border-bottom: 0; }
     .who { display: flex; align-items: center; gap: 12px; border: 0; background: none; text-align: left; }
     .face { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; font-size: 14px; font-weight: 600; color: #174a6e; background: #dbe8f1; }
+    .face { position: relative; overflow: hidden; } .face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
     .face.g { color: #7f5207; background: #f8e8c6; }
     .who b { display: block; font-size: 14.5px; font-weight: 600; color: #12304a; }
     .who small, .sub2 { display: block; font-size: 13px; color: #526270; }
@@ -87,6 +100,9 @@
     .p-top .face { width: 66px; height: 66px; font-size: 23px; box-shadow: 0 0 0 3px #e3b45c; }
     .p-top h2 { font-size: 22px; font-weight: 600; line-height: 1.2; text-wrap: balance; overflow-wrap: anywhere; }
     .p-top p { margin-top: 5px; font-size: 15px; color: #ffe0a0; }
+    .p-pic { position: relative; display: block; border: 0; border-radius: 50%; background: none; }
+    .p-pic:disabled { cursor: default; }
+    .p-pic i { position: absolute; right: -5px; bottom: -5px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: #12304a; background: #e3b45c; border: 2px solid #12304a; }
     .x { align-self: start; width: 42px; height: 42px; border: 0; border-radius: 12px; font-size: 17px; color: #fff; background: #ffffff24; }
     .p-body { flex: 1; overflow: auto; padding: 16px 20px 24px; display: flex; flex-direction: column; gap: 14px; }
     .box { padding: 16px 18px; border-radius: 16px; background: #fff; box-shadow: 0 3px 12px #12304a14; }
@@ -110,6 +126,28 @@
     .more h4 { margin: 18px 0 10px; font-size: 14.5px; font-weight: 600; color: #526270; }
     .p-foot { display: flex; gap: 8px; padding: 12px 20px; background: #fff; border-top: 1px solid #d5dde4; }
     .p-foot .grow { flex: 1; }
+
+    /* camera: one student after another */
+    #cam { width: min(1000px, 100vw); height: min(760px, 100dvh); max-width: none; max-height: none; margin: auto; padding: 0; border-radius: 20px; color: #fff; background: #0c2235; overflow: hidden; }
+    #cam.one { width: min(520px, 100vw); }
+    #cam[open] { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 310px; }
+    #cam.one[open] { grid-template-columns: minmax(0, 1fr); } #cam.one .c-strip { display: none; }
+    .c-top { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: #12304a; border-bottom: 3px solid #e3b45c; }
+    .c-top b { font-size: 18px; font-weight: 600; } .c-top .sel { flex: 0 1 230px; min-width: 0; } .c-top .x { margin-left: auto; align-self: center; flex: none; } #cStatus { font-size: 14.5px; color: #d5e1ea; }
+    .c-main { display: flex; flex-direction: column; min-height: 0; padding: 14px 16px 16px; gap: 10px; }
+    .c-view { flex: 1; min-height: 0; container-type: size; display: grid; place-items: center; }
+    .c-frame { position: relative; width: min(100cqw, 80cqh); aspect-ratio: 4 / 5; border-radius: 16px; overflow: hidden; background: #17395a; }
+    .c-frame video, .c-frame > img { display: block; width: 100%; height: 100%; object-fit: cover; } .c-frame .flip { transform: scaleX(-1); }
+    .c-oval { position: absolute; left: 21%; top: 12%; width: 58%; height: 60%; border: 2px dashed #ffffffb0; border-radius: 50%; pointer-events: none; }
+    .c-turn { position: absolute; right: 10px; top: 10px; display: grid; place-items: center; width: 46px; height: 46px; border: 0; border-radius: 50%; color: #fff; background: #0c2235b0; }
+    .c-msg { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; font-size: 16px; } .c-msg h3 { font-size: 21px; font-weight: 600; }
+    .c-name { text-align: center; } .c-name b { display: block; font-size: 20px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; } .c-name span { font-size: 14.5px; color: #ffe0a0; }
+    .c-btns { display: flex; justify-content: center; align-items: center; gap: 12px; min-height: 70px; } .c-btns .btn { flex: 0 1 170px; min-height: 48px; }
+    .c-shoot { flex: none; width: 68px; height: 68px; border: 5px solid #fff; border-radius: 50%; background: #e3b45c; box-shadow: inset 0 0 0 3px #0c2235; } .c-shoot:active { background: #fff; } .c-shoot:disabled { opacity: .4; }
+    .c-strip { position: relative; overflow: auto; padding: 10px; background: #0f2a41; }
+    .c-strip button { display: flex; align-items: center; gap: 11px; width: 100%; padding: 8px 9px; border: 2px solid transparent; border-radius: 12px; text-align: left; font-size: 14px; line-height: 1.25; background: none; }
+    .c-strip button:hover { background: #ffffff14; } .c-strip [aria-current] { border-color: #e3b45c; background: #ffffff14; }
+    .c-strip small { display: block; font-size: 13px; color: #b9cad8; } .c-strip .ok small { color: #8fd6b1; } .c-strip .bad small { color: #ffb4ac; font-weight: 600; }
 
     /* Excel import */
     #importer { width: min(680px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: auto; padding: 24px; border-radius: 20px; background: #fff; overflow: auto; }
@@ -136,9 +174,10 @@
     @media (max-width: 1080px) { .hero-st { grid-template-columns: 1fr; } .c-dob, .c-joined { display: none; } }
     @media (max-width: 760px) {
       .hero-st { padding: 20px 16px 18px; gap: 18px; }
-      .total { display: grid; grid-template-columns: auto 1fr; gap: 0 14px; align-items: end; }
-      .total b { font-size: 48px; } .total > span { padding-bottom: 5px; }
-      .split, .split-key, .new-line { grid-column: 1 / -1; }
+      .grand b { font-size: 48px; } .wings { margin-top: 14px; } .split-key { flex-direction: column; }
+      #cam { width: 100vw; height: 100dvh; border-radius: 0; } #cam[open], #cam.one[open] { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
+      .c-top { padding: 9px 12px; } .c-main { padding: 10px 12px 8px; gap: 8px; }
+      .c-strip { display: flex; gap: 4px; padding: 7px 8px; } .c-strip button { flex: none; flex-direction: column; gap: 4px; width: 84px; padding: 6px 3px; text-align: center; font-size: 12.5px; } .c-strip button > span:last-child { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .c-strip small { font-size: 12px; }
       .bars { gap: 3px; min-height: 140px; } .bar { height: 140px; }
       .bar em { font-size: 13px; } .bar span { font-size: 12.5px; } .bar i { border-radius: 5px 5px 2px 2px; }
       .secs { gap: 8px; } .sec { flex: 1 1 100px; padding: 11px 13px; grid-template-columns: 1fr; } .sec em { grid-row: auto; font-size: 24px; } .sec b { font-size: 16px; } .sec b span { display: none; } .sec small { font-size: 13px; }
@@ -180,7 +219,9 @@
       .pr-box { break-inside: avoid; margin-bottom: 12px; border: 1px solid #c3d0da; border-radius: 9px; overflow: hidden; }
       .pr-box h2 { padding: 6px 14px; font-size: 12.5px; font-weight: 600; color: #fff; background: #1f5f8b; }
       .pr-box .facts { gap: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); } .pr-box .facts > div { padding: 6px 14px; border-top: 1px solid #e1e8ed; } .pr-box .facts dt { font-size: 10px; } .pr-box .facts dd { font-size: 12.5px; }
-      .pr-sign { display: flex; justify-content: space-between; margin-top: 60px; font-size: 11.5px; } .pr-sign span { padding-top: 5px; width: 150px; text-align: center; border-top: 1px solid #142636; }
+      .pr-name img { width: 64px; height: 80px; object-fit: cover; border-radius: 8px; border: 1px solid #c3d0da; } .pr-name div { flex: 1; margin-left: 14px; }
+      .pr-sum td, .pr-sum th { padding: 7px 12px !important; font-size: 12.5px !important; } .pr-sum td:nth-child(3) { font-weight: 400; } .pr-sum .n { text-align: right; font-variant-numeric: tabular-nums; } .pr-sum .t td { font-weight: 600; background: #fbf3e1 !important; } .pr-sum .t.all td { color: #fff; background: #12304a !important; }
+      .pr-sign { display: flex; justify-content: space-between; margin-top: 38px; font-size: 11.5px; } .pr-sign span { padding-top: 5px; width: 150px; text-align: center; border-top: 1px solid #142636; }
       .pr-foot { margin-top: 9px; font-size: 10px; color: #526270; }
     }
   </style>
@@ -194,6 +235,7 @@
     <div><h1>Students</h1><span class="sub" id="yearText">Nursery to Inter</span></div>
     <div>
       <button type="button" class="btn btn-white home-btn" onclick="goHome()">← Home</button>
+      <button type="button" class="btn btn-blue need" id="photoBtn" onclick="GlobePhotos.openClass()" hidden disabled>Class photos</button>
       <button type="button" class="btn btn-white" id="importBtn" onclick="openImport()" hidden>Import Excel</button>
       <button type="button" class="btn btn-white" onclick="load()">Refresh</button>
       <button type="button" class="btn btn-blue need" onclick="printList()" disabled>Print list</button>
@@ -205,7 +247,7 @@
     <div id="data" hidden>
       <section class="hero-st" aria-label="Strength">
         <div class="total" id="total"></div>
-        <div class="bars" id="bars" role="group" aria-label="Choose a class"></div>
+        <div class="chart"><div class="chart-top" id="chartTop"></div><div class="bars" id="bars" role="group" aria-label="Choose a class"></div></div>
       </section>
     </div>
     <div class="secs" id="secs" role="group" aria-label="Choose a section" hidden></div>
@@ -217,6 +259,7 @@
       <select class="sel" id="fGender" aria-label="Boys or girls"><option value="">Boys and girls</option><option value="MALE">Boys</option><option value="FEMALE">Girls</option></select>
       <select class="sel" id="fNew" aria-label="Old or new students"><option value="">Old and new</option><option value="NEW">New this year</option><option value="OLD">Joined earlier</option></select>
       <select class="sel" id="fStay" aria-label="Hostel or day scholars" hidden><option value="">Hostel and day</option><option value="RESIDENTIAL">Hostel</option><option value="DAY SCHOLAR">Day scholars</option></select>
+      <select class="sel" id="fPhoto" aria-label="With or without photo"><option value="">Photo or not</option><option value="YES">With photo</option><option value="NO">Without photo</option></select>
       <button type="button" class="flag" id="fCheck" aria-pressed="false" hidden></button>
       <button type="button" class="btn btn-white" id="clearBtn" onclick="clearAll()" hidden>Clear</button>
       <div class="shown" id="shown" role="status"></div>
@@ -230,9 +273,10 @@
   <div id="loading"></div>
   <div id="printStage"></div>
 
+  <script src="globe_student_photo.js"></script>
   <script>
     var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx0ita_SccSbDP8W9B6DfAzNG6vuKZBUxCsh4YcYWfKXuXR3NTDecMpvuFnAxXbv1Hc/exec";
-    var all = [], view = [], CLASSES = {}, YEAR = 0, canImport = false, mine = false;
+    var all = [], view = [], CLASSES = {}, YEAR = 0, canImport = false, canPhoto = false, mine = false;
     var pick = { cls: "", sec: null, check: false };   // sec: null = every section
     var openId = "", profileRun = 0;
     var $ = function (id) { return document.getElementById(id); };
@@ -255,7 +299,7 @@
     function yearName() { return YEAR + "-" + String(YEAR + 1).slice(2); }
     function day(v) { var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(v || ""); return m ? m[3] + " " + "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[m[2] - 1] + " " + m[1] : v || ""; }
     function initials(n) { var w = n.split(" ").filter(Boolean), big = w.filter(function (x) { return x.length > 2; }); w = big.length > 1 ? big : w; return w.slice(0, 2).map(function (x) { return x[0]; }).join(""); }
-    function face(s) { return '<span class="face' + (s.gender === "FEMALE" ? " g" : "") + '" aria-hidden="true">' + esc(initials(s.studentName)) + "</span>"; }
+    function face(s) { return GlobePhotos.face(s); }
     function count(list, k, v) { return list.filter(function (s) { return s[k] === v; }).length; }
 
     /* ---------- loading ---------- */
@@ -271,11 +315,11 @@
     function load() {
       busy(true, "Opening students");
       return api({ action: "getStudents" }).then(function (d) {
-        CLASSES = d.classes; YEAR = d.year; canImport = d.canImport; mine = d.mine;
+        CLASSES = d.classes; YEAR = d.year; canImport = d.canImport; canPhoto = d.canPhoto; mine = d.mine;
         all = d.students.filter(function (s) { return s.status === "ACTIVE"; }); arrange();
         $("yearText").textContent = "Nursery to Inter, " + yearName();
-        $("importBtn").hidden = !canImport; $("excelBtn").hidden = mine;
-        draw();
+        $("importBtn").hidden = !canImport; $("excelBtn").hidden = mine; $("photoBtn").hidden = !canPhoto;
+        draw(); GlobePhotos.load();
       }).catch(function (e) {
         $("data").hidden = $("tools").hidden = $("secs").hidden = true;
         message("The list did not open", e.message, '<button type="button" class="btn btn-blue" onclick="load()">Try again</button>');
@@ -298,20 +342,42 @@
         return message(mine ? "Your classes are not set yet" : "No students yet", mine ? "Ask the office to add your classes in Subject mapping. Your students will show here." : canImport ? "Choose the school's Excel list. You will see what is in it before anything is saved." : "The office has not added the students list yet.",
           canImport ? '<button type="button" class="btn btn-blue" onclick="openImport()">Import Excel</button>' : "");
       }
-      var boys = count(all, "gender", "MALE"), girls = all.length - boys, fresh = count(all, "isNew", true);
-      $("total").innerHTML = "<b>" + all.length + "</b><span>" + (mine ? "students in your classes" : "students this year") + "</span>" +
-        '<div class="split" aria-hidden="true"><i style="flex:' + boys + '"></i><i style="flex:' + girls + '"></i></div><div class="split-key"><span>' + boys + " boys</span><span>" + girls + " girls</span></div>" +
-        '<div class="new-line">' + fresh + " joined this year</div>";
+      var w = wings(), fresh = count(all, "isNew", true);
+      $("total").innerHTML = '<div class="grand"><b>' + all.length + "</b><span>" + (mine ? "students in your classes" : "students this year") + "<br>" + fresh + ' joined this year</span></div><div class="wings">' + w.map(function (x) {
+        return '<section class="wing ' + x.key + '"><h2>' + x.name + "<b>" + x.n + '</b></h2><div class="split" aria-hidden="true"><i style="flex:' + x.boys + '"></i><i style="flex:' + x.girls + '"></i></div><div class="split-key"><span>' + x.boys + " boys</span><span>" + x.girls + " girls</span></div></section>";
+      }).join("") + "</div>";
+      $("chartTop").innerHTML = w.map(function (x) { return '<span class="' + x.key + '">' + x.name + " classes</span>"; }).join("") + (mine ? "" : '<button type="button" onclick="printStrength()">Strength report</button>');
       var order = Object.keys(CLASSES).filter(function (c) { return !mine || count(all, "className", c); }), sizes = order.map(function (c) { return count(all, "className", c); }), top = Math.max.apply(null, sizes);
       $("bars").className = "bars" + (pick.cls ? " picked" : "");
       $("bars").style.gridTemplateColumns = "repeat(" + order.length + ", minmax(0, " + (mine ? "90px" : "1fr") + "))";
       $("bars").innerHTML = order.map(function (c, i) {
-        return '<button type="button" class="bar" data-cls="' + c + '" aria-pressed="' + (pick.cls === c) + '" aria-label="' + clsName(c) + ", " + sizes[i] + ' students"><em>' + sizes[i] + '</em><i style="height:' + Math.max(3, sizes[i] / top * 58) + '%"></i><span>' + ({ NURSERY: "Nur", "JUNIOR INTER": "1st", "SENIOR INTER": "2nd" }[c] || c) + "</span></button>";
+        return '<button type="button" class="bar' + (isInter(c) ? " college" : "") + '" data-cls="' + c + '" aria-pressed="' + (pick.cls === c) + '" aria-label="' + clsName(c) + ", " + sizes[i] + ' students"><em>' + sizes[i] + '</em><i style="height:' + Math.max(3, sizes[i] / top * 58) + '%"></i><span>' + ({ NURSERY: "Nur", "JUNIOR INTER": "1st", "SENIOR INTER": "2nd" }[c] || c) + "</span></button>";
       }).join("");
       var checks = all.filter(function (s) { return s.checks; }).length;
       $("fCheck").hidden = !checks; $("fCheck").textContent = checks + " to check";
       $("fStay").hidden = !all.some(function (s) { return s.studentType; });
       drawSections(); drawList();
+    }
+    // School is Nursery to X, college is Inter. Only the ones that have students here.
+    function tally(list) { var b = count(list, "gender", "MALE"); return { n: list.length, boys: b, girls: list.length - b }; }
+    function wings() {
+      return [["school", "School", false], ["college", "College", true]].map(function (x) {
+        var list = all.filter(function (s) { return isInter(s.className) === x[2]; }); return Object.assign(tally(list), { key: x[0], name: x[1], list: list });
+      }).filter(function (x) { return x.n; });
+    }
+    function strengthRows() {
+      var rows = [];
+      wings().forEach(function (w) {
+        Object.keys(CLASSES).forEach(function (c) {
+          var g = w.list.filter(function (s) { return s.className === c; }), secs = {};
+          if (!g.length) return;
+          g.forEach(function (s) { var n = secName(c, s.section) || "No section"; secs[n] = (secs[n] || 0) + 1; });
+          var names = Object.keys(secs);
+          rows.push(Object.assign(tally(g), { cls: clsName(c), secs: names.length === 1 && names[0] === "No section" ? "" : names.map(function (n) { return n + " " + secs[n]; }).join(", ") }));
+        });
+        rows.push(Object.assign(tally(w.list), { cls: w.name + " total", secs: "", total: "t" }));
+      });
+      return rows.concat(Object.assign(tally(all), { cls: "School and college", secs: "", total: "t all" }));
     }
     function drawSections() {
       var inCls = all.filter(function (s) { return s.className === pick.cls; }), names = [];
@@ -323,14 +389,14 @@
       }).join("");
     }
     function drawList() {
-      var words = $("q").value.toLowerCase().split(/\s+/).filter(Boolean), g = $("fGender").value, n = $("fNew").value, t = $("fStay").value;
+      var words = $("q").value.toLowerCase().split(/\s+/).filter(Boolean), g = $("fGender").value, n = $("fNew").value, t = $("fStay").value, ph = $("fPhoto").value;
       view = all.filter(function (s) {
         return (!pick.cls || s.className === pick.cls) && (pick.sec === null || s.section === pick.sec) && (!g || s.gender === g) && (!n || s.isNew === (n === "NEW")) &&
-          (!t || s.studentType === t) && (!pick.check || s.checks) && words.every(function (w) { return s.find.indexOf(w) !== -1; });
+          (!t || s.studentType === t) && (!ph || GlobePhotos.has(s) === (ph === "YES")) && (!pick.check || s.checks) && words.every(function (w) { return s.find.indexOf(w) !== -1; });
       });
       $("fCheck").setAttribute("aria-pressed", pick.check);
       if (pick.check && !all.some(function (s) { return s.checks; })) { pick.check = false; return draw(); }
-      $("clearBtn").hidden = !(pick.cls || pick.check || words.length || g || n || t);
+      $("clearBtn").hidden = !(pick.cls || pick.check || words.length || g || n || t || ph);
       $("shown").innerHTML = view.length === all.length ? "<b>All " + all.length + "</b> students" : "<b>" + view.length + "</b> of " + all.length + " students";
       document.querySelectorAll(".need").forEach(function (b) { b.disabled = !view.length; });
       if (!view.length) return message("No student matches", "Try fewer letters of the name, or clear the filters.", '<button type="button" class="btn btn-white" onclick="clearAll()">Clear filters</button>');
@@ -346,7 +412,7 @@
     $("bars").addEventListener("click", function (e) { var b = e.target.closest(".bar"); if (!b) return; pick.cls = pick.cls === b.dataset.cls ? "" : b.dataset.cls; pick.sec = null; draw(); $("bars").querySelector('[data-cls="' + b.dataset.cls + '"]').focus({ preventScroll: true }); });
     $("secs").addEventListener("click", function (e) { var b = e.target.closest(".sec"); if (!b) return; pick.sec = pick.sec === b.dataset.sec ? null : b.dataset.sec; drawSections(); drawList(); });
     $("fCheck").addEventListener("click", function () { pick.check = !pick.check; drawList(); });
-    ["q", "fGender", "fNew", "fStay"].forEach(function (id) { $(id).addEventListener("input", drawList); });
+    ["q", "fGender", "fNew", "fStay", "fPhoto"].forEach(function (id) { $(id).addEventListener("input", drawList); });
     $("list").addEventListener("click", function (e) { var r = e.target.closest("tr[data-id]"); if (r) openProfile(r.dataset.id); });
 
     /* ---------- profile ---------- */
@@ -376,11 +442,11 @@
       var s = all.find(function (x) { return x.id === id; }), at = view.indexOf(s), run = ++profileRun, box = $("profile"); openId = id;
       if (!showNumbers) {
         current = null;
-        box.innerHTML = '<div class="p-top">' + face(s) + '<div><h2 id="pName">' + esc(s.studentName) + "</h2><p>" + esc(place(s)) + ", " + s.id + '</p></div><button type="button" class="x" onclick="closeProfile()" aria-label="Close">✖</button></div>' +
+        box.innerHTML = '<div class="p-top"><button type="button" class="p-pic" id="pPic"' + (canPhoto || s.photo ? "" : " disabled") + ' aria-label="' + (canPhoto ? "Photo: see, take or change" : "See the photo") + '">' + face(s) + (canPhoto ? '<i aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.200"/></svg></i>' : "") + '</button><div><h2 id="pName">' + esc(s.studentName) + "</h2><p>" + esc(place(s)) + ", " + s.id + '</p></div><button type="button" class="x" onclick="closeProfile()" aria-label="Close">✖</button></div>' +
           '<div class="p-body" id="pBody"><div class="box">Opening the details…</div></div><div class="p-foot"><button type="button" class="btn btn-white" id="pPrev" aria-label="Previous student">‹ Previous</button><button type="button" class="btn btn-white" id="pNext" aria-label="Next student">Next ›</button><span class="grow"></span>' + (canImport ? '<button type="button" class="btn btn-blue" id="pEdit" disabled>Edit</button>' : "") +
           (/^[6-9]\d{9}$/.test(s.motherMobile) ? '<a class="btn btn-white" style="display:inline-flex;align-items:center;text-decoration:none" href="tel:+91' + s.motherMobile + '">Call</a>' : "") + '<button type="button" class="btn btn-gold" id="pPrint" disabled>Print</button></div>';
         [["pPrev", -1], ["pNext", 1]].forEach(function (x) { var to = view[at + x[1]]; $(x[0]).disabled = !to; $(x[0]).onclick = function () { openProfile(to.id); }; });
-        $("pPrint").onclick = printProfile;
+        $("pPrint").onclick = printProfile; $("pPic").onclick = function () { GlobePhotos.openOne(all.find(function (x) { return x.id === id; })); };
         if ($("pEdit")) $("pEdit").onclick = function () { openEdit(s.id); };
         if (!box.open) box.showModal();
       }
@@ -472,7 +538,7 @@
 
     /* ---------- print and Excel ---------- */
     function head(title, small, c) {
-      return '<div class="pr-head"><img src="logo_full.webp" alt=""><div><h1>' + esc(GlobeGloss.school(isInter(c) ? "COLLEGE" : "GLOBE SCHOOL")) + "</h1><small>" + esc(GlobeGloss.address) + "</small></div><div>" + esc(title) + "<span>" + esc(small) + "</span></div></div>";
+      return '<div class="pr-head"><img src="logo_full.webp" alt=""><div><h1>' + esc(GlobeGloss.school(!c ? "BOTH" : isInter(c) ? "COLLEGE" : "GLOBE SCHOOL")) + "</h1><small>" + esc(GlobeGloss.address) + "</small></div><div>" + esc(title) + "<span>" + esc(small) + "</span></div></div>";
     }
     function paper(html, name) {
       var old = document.title, stage = $("printStage"); stage.innerHTML = html; document.title = name;
@@ -494,10 +560,18 @@
       }).join(""), "Students " + (pick.cls ? place(view[0]) + " " : "") + yearName());
     }
     function printProfile() {
-      var s = current.s, d = current.d;
-      paper('<section class="sheet">' + head("Student profile", yearName(), s.className) + '<div class="pr-name"><div><b>' + esc(s.studentName) + "</b><br><span>" + s.id + "</span></div><b>" + esc(place(s)) + "</b></div>" +
-        profileParts(d).map(function (g) { return '<div class="pr-box"><h2>' + g[0] + "</h2>" + facts(d.fields, g[1]) + "</div>"; }).join("") +
-        '<div class="pr-sign"><span>Class teacher</span><span>Principal</span></div><div class="pr-foot">' + printed() + "</div></section>", s.id + " " + s.studentName);
+      var c = current, s = all.find(function (x) { return x.id === c.s.id; });
+      (GlobePhotos.has(s) ? GlobePhotos.full(s.id).catch(function () { return ""; }) : Promise.resolve("")).then(function (pic) {
+        paper('<section class="sheet">' + head("Student profile", yearName(), s.className) + '<div class="pr-name">' + (pic ? '<img src="' + pic + '" alt="">' : "") + "<div><b>" + esc(s.studentName) + "</b><br><span>" + s.id + "</span></div><b>" + esc(place(s)) + "</b></div>" +
+          profileParts(c.d).map(function (g) { return '<div class="pr-box"><h2>' + g[0] + "</h2>" + facts(c.d.fields, g[1]) + "</div>"; }).join("") +
+          '<div class="pr-sign"><span>Class teacher</span><span>Principal</span></div><div class="pr-foot">' + printed() + "</div></section>", s.id + " " + s.studentName);
+      });
+    }
+    function printStrength() {
+      paper('<section class="sheet">' + head("Strength report", yearName(), "") + '<div class="pr-count">' + wings().map(function (w) { return "<span>" + w.name + ": <b>" + w.n + "</b></span>"; }).join("") + "<span>Together: <b>" + all.length + '</b></span><span class="pr-by">' + printed() + "</span></div>" +
+        '<table class="pr-tbl pr-sum"><thead><tr><th>Class</th><th>Sections or groups</th><th class="n">Boys</th><th class="n">Girls</th><th class="n">Total</th></tr></thead><tbody>' + strengthRows().map(function (r) {
+          return '<tr class="' + (r.total || "") + '"><td>' + r.cls + "</td><td>" + esc(r.secs) + '</td><td class="n">' + r.boys + '</td><td class="n">' + r.girls + '</td><td class="n"><b>' + r.n + "</b></td></tr>";
+        }).join("") + "</tbody></table></section>", "Strength report " + yearName());
     }
     function excel() {
       if (!window.XLSX) return toast("Excel needs the internet. Try again.");
@@ -506,6 +580,7 @@
           "Date of birth": day(s.dob), "Gender": s.gender === "MALE" ? "Boy" : "Girl", "Father name": s.fatherName, "Mother name": s.motherName, "Mobile": s.motherMobile, "Hostel or day": s.studentType ? stay(s.studentType) : "" };
       })), wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Students " + yearName());
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(strengthRows().map(function (r) { return { "Class": r.cls, "Sections or groups": r.secs, "Boys": r.boys, "Girls": r.girls, "Total": r.n }; })), "Strength");
       XLSX.writeFile(wb, "Globe_Students_" + (pick.cls ? pick.cls + "_" : "") + yearName() + ".xlsx");
       toast(view.length + " students in the Excel file");
     }
@@ -626,7 +701,7 @@
           .catch(function (e) { b.disabled = false; b.textContent = "Save"; toast(e.message); });
       };
     }
-    function clearFilters() { pick = { cls: "", sec: null, check: false }; $("q").value = ""; $("fGender").value = ""; $("fNew").value = ""; $("fStay").value = ""; }
+    function clearFilters() { pick = { cls: "", sec: null, check: false }; $("q").value = ""; $("fGender").value = ""; $("fNew").value = ""; $("fStay").value = ""; $("fPhoto").value = ""; }
 
     load();
   </script>
