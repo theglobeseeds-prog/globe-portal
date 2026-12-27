@@ -49,12 +49,19 @@
 .at-sum div{text-align:center}.at-sum b{display:block;font-size:19px;font-weight:600;color:var(--navy);font-variant-numeric:tabular-nums}.at-sum span{font-size:13px;color:var(--muted)}
 .at-sum .zero b{color:#94a3b0;font-weight:400}
 
-/* status colours: green, red, grey, blue, gold */
-.c-P{background:#e6f3ec!important;color:#1d6346!important}
-.c-A{background:#fbeceb!important;color:#a32f28!important}
-.c-H,.c-PH,.c-SS{background:#e9eef2!important;color:#4a5b69!important}
-.c-CL,.c-S,.c-EL,.c-PL{background:#e3edf4!important;color:#1f5f8b!important}
-.c-HD,.c-IN{background:#fbf1dc!important;color:#7f5207!important}
+/* status colours: one soft colour for each short form */
+.c-P{background:#e1f3e9!important;color:#1d6346!important}
+.c-A{background:#f9dad7!important;color:#9c2a23!important}
+.c-H{background:#e2e8ed!important;color:#465866!important}
+.c-PH{background:#ebe3f6!important;color:#5c3d91!important}
+.c-SS{background:#d9e8f7!important;color:#1c5282!important}
+.c-CL{background:#fbebc0!important;color:#6d4c00!important}
+.c-S{background:#d5eeef!important;color:#155f67!important}
+.c-EL{background:#e7edcf!important;color:#4c5d13!important}
+.c-PL{background:#f9deea!important;color:#8a2c5e!important}
+.c-HD{background:#fde0c8!important;color:#8f4210!important}
+.c-IN{background:#fff8e6!important;color:#7f5207!important}
+.c-IN{box-shadow:inset 0 0 0 1.5px #e3b45c}
 .c-N{background:none!important;color:#7b8894!important}
 
 /* tables */
@@ -80,7 +87,7 @@ tr.at-look td{background:#fdf4f3!important}
 /* month register */
 #calTable{table-layout:fixed;font-size:13.5px!important}
 #calTable thead th{padding:9px 0!important;text-align:center!important;font-size:13px!important;line-height:1.35}
-#calTable th.nm,#calTable td.nm{width:clamp(140px,12vw,176px);padding-left:16px!important;text-align:left!important}
+#calTable th.nm,#calTable td.nm{width:clamp(150px,14vw,230px);padding-left:16px!important;text-align:left!important}
 #calTable th.off{color:#ffe0a0!important}
 #calTable th small{display:block;font-size:12px;font-weight:400;color:#d5e1ea}#calTable th.off small{color:#ffe0a0}
 #calTable .tot{width:30px;text-align:center;font-weight:600!important;color:var(--navy);background:#f4f7fa!important;padding:0!important;font-variant-numeric:tabular-nums}
@@ -92,8 +99,10 @@ tr.at-look td{background:#fdf4f3!important}
 .at-tools>div{position:absolute;z-index:30;top:calc(100% + 6px);left:0;width:270px;padding:8px;display:grid;gap:2px;background:#fff;border-radius:14px;box-shadow:0 14px 40px #12304a40,0 0 0 1px var(--border)}
 .at-tools>div .btn{justify-content:flex-start!important;border-color:transparent!important;text-align:left;font-weight:500!important}
 .at-tools>div .btn:hover{background:var(--blue-soft)!important}
-.at-key{padding:14px 18px;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--muted);border-top:1px solid #e4eaef}
-.at-key b{font-weight:600;color:var(--navy)}
+.at-key{padding:0 18px 14px;display:flex;flex-wrap:wrap;gap:7px 16px;align-items:center;font-size:14px;color:var(--text)}
+.at-key span{display:inline-flex;align-items:center;gap:7px}.at-key b,.code{display:inline-block;min-width:28px;padding:3px 5px;border-radius:7px;font-size:13px;font-weight:600;line-height:1.3;text-align:center}
+#calHint{flex-basis:100%;color:var(--muted)}#calHint:empty{display:none}
+#calTable .code{min-width:0;width:26px;padding:3px 0;font-size:12.5px}.at-sum .code{margin-top:3px;font-size:13px}
 @media(max-width:1230px) and (min-width:701px){#calWrap{overflow-x:auto!important}#calTable{width:1180px}#calTable th.nm,#calTable td.nm{position:sticky;left:0;z-index:6}#calTable tbody td.nm{background:#fff!important;box-shadow:1px 0 0 var(--border)}}
 
 /* one person's month */
@@ -142,3 +151,29 @@ button.mini-day{font:inherit;width:100%}
 .at-card+.at-card{margin-top:16px}.at-view{gap:0}
 .tabs-bar{overflow:visible!important}
 @media(max-width:700px){#dailyTbody .at-who{order:1}#dailyTbody .at-st{order:2}#dailyTbody .full{order:3}#dailyTbody .sel{padding-right:6px!important}#dailyTbody .at-wing .at-sub{display:inline}#dailyTbody .at-wing .at-sub::before{content:", "}}
+
+/* month register: long names go to a second line, never over the days */
+#calTable tbody td.nm{white-space:normal!important;overflow-wrap:anywhere;padding-right:10px!important;line-height:1.3}
+/* the month of all staff on a phone */
+.mr-s{display:grid;grid-template-columns:repeat(31,1fr);gap:2px;height:20px;align-items:end}.mr-s i{height:14px;border-radius:3px;background:#e4eaef}
+.mr-s .s-P{background:#83c3a5;height:14px}
+.mr-s .s-A{background:#b3372f;height:20px}
+.mr-s .s-H{background:#a9b8c4;height:8px}
+.mr-s .s-PH{background:#a98fd0;height:8px}
+.mr-s .s-SS{background:#5b95bd;height:8px}
+.mr-s .s-CL{background:#e3b45c;height:20px}
+.mr-s .s-S{background:#6db9be;height:20px}
+.mr-s .s-EL{background:#a3b55c;height:20px}
+.mr-s .s-PL{background:#d283ab;height:20px}
+.mr-s .s-HD{background:#e0894e;height:20px}
+.mr-s .s-IN{background:#f0cf87;height:20px}
+.mr-t{display:grid;grid-template-columns:repeat(31,1fr);gap:2px;margin-top:3px;font-size:12px;line-height:1.2;color:#526270}.mr-t em{font-style:normal;white-space:nowrap;width:0}
+.mr-t em:nth-child(2){grid-column:8}.mr-t em:nth-child(3){grid-column:15}.mr-t em:nth-child(4){grid-column:22}.mr-t em:nth-child(5){grid-column:29}
+.mr-w{display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:8px;font-size:14px;color:#526270}.mr-w b{font-weight:600;color:#12304a}.mr-a{flex-basis:100%;color:#a32f28;font-weight:500}
+.mr-p{display:block;width:100%;padding:14px;border:0;border-top:1px solid #dde5eb;background:none;font:inherit;text-align:left;color:inherit;cursor:pointer}
+.mr-n{display:block;margin-bottom:9px}.mr-n b{display:block;font-size:15.5px;font-weight:600;line-height:1.3;color:#12304a;overflow-wrap:anywhere}.mr-n small{font-size:13.5px;color:#526270}
+.mr-one{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;max-width:760px;margin:0 auto 14px}.mr-one div{flex:1;min-width:0}.mr-one div b{display:block;font-size:16.5px;font-weight:600;line-height:1.3;color:var(--navy);overflow-wrap:anywhere}.mr-one div span{font-size:14px;color:var(--muted)}
+.mr-one p{flex-basis:100%;display:flex;flex-wrap:wrap;gap:2px 16px;font-size:14.5px;color:var(--muted)}.mr-one p b{font-weight:600;color:var(--navy)}
+@media(max-width:700px){.at-key{padding:0 14px 14px;gap:7px 12px}}
+/* the names slide under the heading row, not over it */
+#calTable tbody td.nm{z-index:4!important}#calTable thead th.nm{z-index:7!important}

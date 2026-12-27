@@ -329,16 +329,17 @@
           <button class="btn btn-white" onclick="exportCalendarExcel()">Month Excel</button>
           <button class="btn btn-gold wide" id="saveCalBtn" onclick="saveMonthRegisterToSheet()">Save month</button>
         </div>
+        <div class="at-key" aria-label="Short forms">
+          <span><b class="c-P">P</b>Present</span><span><b class="c-A">A</b>Absent</span><span><b class="c-H">H</b>Holiday (Sunday)</span><span><b class="c-PH">PH</b>Festival holiday</span><span><b class="c-SS">SS</b>Second Saturday</span><span><b class="c-CL">CL</b>Casual leave</span><span><b class="c-S">S</b>Sick leave</span><span><b class="c-EL">EL</b>Earned leave</span><span><b class="c-PL">PL</b>Paternity leave</span><span><b class="c-HD">HD</b>Half day</span><span><b class="c-IN">IN</b>Punch out pending</span>
+          <span id="calHint"></span>
+        </div>
         <div class="table-wrap" id="calWrap">
           <table id="calTable"><thead id="calThead"></thead><tbody id="calTbody"></tbody></table>
         </div>
+        <div class="mr-list" id="calPeople" style="display:none;"></div>
         <div class="mini-cal-wrap" id="selfMiniCalWrap">
+          <div class="mr-one" id="calOne"></div>
           <div class="mini-cal-grid" id="selfMiniCalGrid"></div>
-        </div>
-        <div class="at-key">
-          <span><b>P</b> Present</span><span><b>IN</b> Punch out pending</span><span><b>A</b> Absent</span><span><b>H</b> Sunday</span><span><b>PH</b> Festival</span><span><b>SS</b> 2nd Saturday</span>
-          <span><b>CL</b> Casual</span><span><b>S</b> Sick</span><span><b>EL</b> Earned</span><span><b>PL</b> Paternity</span><span><b>HD</b> Half day</span>
-          <span id="calHint">Click a day to change it. Drag over days to fill them.</span>
         </div>
       </div>
     </div>
@@ -629,7 +630,7 @@
       document.getElementById("dayFigs").style.display = tab === "DAILY" ? "" : "none";
       document.getElementById("empReport").style.display = tab === "DAILY" || tab === "CALENDAR" ? "" : "none";
       document.getElementById("empReport").open = tab === "CALENDAR" && !PHONE.matches;
-      if (tab === "CALENDAR") renderCalendarTable();
+      if (tab === "CALENDAR") { if (PHONE.matches) selfMiniMode = isSelfOnly; renderCalendarTable(); }
       if (tab === "SELFIE") loadSelfieLogs();
       if (tab === "PHONES") GlobePhoneAdmin.open(document.getElementById("viewPhones"));
     }
@@ -880,7 +881,7 @@
       var worked = mSum.P + (mSum.HD * 0.5), base = worked + mSum.A + mSum.CL + mSum.S + mSum.EL + mSum.PL + (mSum.HD * 0.5);
       var pct = base > 0 ? ((worked / base) * 100).toFixed(1) + "%" : "0%";
       put("sumMonthPct", pct + " in " + month); put("sumMonthPct2", pct);
-      var cells = function (sum) { return VALID_CODES.map(function (c) { return '<div' + (sum[c] ? "" : ' class="zero"') + ' title="' + CODE_NAMES[c] + '"><b>' + sum[c] + '</b><span>' + c + '</span></div>'; }).join(""); };
+      var cells = function (sum) { return VALID_CODES.map(function (c) { return '<div' + (sum[c] ? "" : ' class="zero"') + ' title="' + CODE_NAMES[c] + '"><b>' + sum[c] + '</b><span class="code c-' + c + '">' + c + '</span></div>'; }).join(""); };
       document.getElementById("sumMonthPills").innerHTML = cells(mSum);
       put("sumAllRecords", oSum.total + (oSum.total === 1 ? " day" : " days"));
       document.getElementById("sumAllPills").innerHTML = cells(oSum);
@@ -943,6 +944,30 @@
     PHONE.addEventListener("change", function () { if (staffList.length) renderCalendarTable(); });
     function miniLabel() { return selfMiniMode ? (isSelfOnly ? "Table view" : "All staff") : (isSelfOnly ? "Calendar view" : "One employee"); }
 
+    // Phones: the month of all staff as a list, one line of day colours each, no sideways scrolling.
+    function monthWords(sum) {
+      return ["P", "A", "HD", "CL", "S", "EL", "PL"].filter(function (c) { return sum[c] || c === "P" || c === "A"; }).map(function (c) { return '<span>' + CODE_NAMES[c] + ' <b>' + sum[c] + '</b></span>'; }).join("");
+    }
+    function monthPeople() {
+      var ym = document.getElementById("calMonth").value, p = ym.split("-"), days = new Date(Number(p[0]), Number(p[1]), 0).getDate(), rows = getVisibleStaff(null);
+      if (!rows.length) return '<p class="at-empty">No staff in this list.</p>';
+      return rows.map(function (s) {
+        var id = up(s.EmpID), map = calMap[id] || {}, strip = "", away = [];
+        for (var d = 1; d <= days; d++) {
+          var ds = ym + "-" + ("0" + d).slice(-2), c = map[ds] || autoHolidayCode(ds) || "-";
+          strip += '<i class="s-' + (c === "-" ? "N" : c) + '"></i>'; if (c === "A") away.push(d);
+        }
+        return '<button type="button" class="mr-p" onclick="openMonthOf(\'' + esc(id) + '\')"><span class="mr-n"><b>' + esc(s.FullName) + '</b><small>' + esc(s.EmpID) + '</small></span>' +
+          '<span class="mr-s" aria-hidden="true">' + strip + '</span><span class="mr-t" aria-hidden="true">' + [1, 8, 15, 22, 29].filter(function (d) { return d <= days; }).map(function (d) { return '<em>' + d + '</em>'; }).join("") + '</span>' +
+          '<span class="mr-w">' + monthWords(summarizeEmp(id, ym)) + (away.length ? '<span class="mr-a">Absent on ' + away.join(", ") + '</span>' : '') + '</span></button>';
+      }).join("");
+    }
+    function openMonthOf(id) {
+      var sel = document.getElementById("selEmpSummary"), own = staffList.find(function (s) { return up(s.EmpID) === id; }); if (!own) return;
+      sel.value = own.EmpID; sel.dispatchEvent(new Event("change", { bubbles: true }));
+      selfMiniMode = true; renderCalendarTable(); document.getElementById("viewCalendar").scrollIntoView();
+    }
+
     function toggleSelfCalendarView() {
       selfMiniMode = !selfMiniMode;
       var tBtn = document.getElementById("selfViewToggleBtn");
@@ -957,11 +982,13 @@
       if (!wrap || !grid) return;
 
       var showMini = (isSelfOnly || PHONE.matches) && selfMiniMode, tBtn = document.getElementById("selfViewToggleBtn");
-      tBtn.style.display = isSelfOnly || PHONE.matches ? "" : "none"; tBtn.innerText = miniLabel();
-      document.getElementById("calHint").innerText = isReadOnly ? "" : showMini ? "Tap a day to change it. Choose the employee in Employee report." : "Click a day to change it. Drag over days to fill them.";
+      var list = document.getElementById("calPeople"), showList = PHONE.matches && !isSelfOnly && !showMini;
+      tBtn.style.display = isSelfOnly && !PHONE.matches ? "" : "none"; tBtn.innerText = miniLabel();
+      list.style.display = showList ? "block" : "none"; if (showList) list.innerHTML = monthPeople();
+      document.getElementById("calHint").innerText = isReadOnly ? "" : showList ? "Tap a name to see and change the days." : showMini ? "Tap a day to change it." : "Click a day to change it. Drag over days to fill them.";
       document.getElementById("dragCodeBox").style.display = isReadOnly || PHONE.matches ? "none" : "";
       wrap.style.display = showMini ? "block" : "none";
-      if (tblWrap) tblWrap.style.display = showMini ? "none" : "block";
+      if (tblWrap) tblWrap.style.display = showMini || showList ? "none" : "block";
       if (!showMini) return;
 
       var ym = document.getElementById("calMonth").value;
@@ -970,7 +997,9 @@
       var firstDow = new Date(y, m - 1, 1).getDay();
       var days = new Date(y, m, 0).getDate();
       var empId = up(selectedEmpId || (sessionUser && sessionUser.id) || "");
-      var map = calMap[empId] || {};
+      var map = calMap[empId] || {}, who = staffList.find(function (x) { return up(x.EmpID) === empId; });
+      document.getElementById("calOne").innerHTML = !who ? "" : '<div><b>' + esc(who.FullName) + '</b><span>' + esc(who.EmpID) + '</span></div>' +
+        (PHONE.matches && !isSelfOnly ? '<button type="button" class="btn btn-white" onclick="toggleSelfCalendarView()">All staff</button>' : '') + '<p>' + monthWords(summarizeEmp(empId, ym)) + '</p>';
 
       var dows = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
       var html = dows.map(function (d) { return '<div class="mini-dow">' + d + '</div>'; }).join("");
@@ -999,7 +1028,7 @@
         th += '<th' + (h ? ' class="off"' : '') + ' title="' + esc(getHolidayTooltip(ds, h || letter)) + '">' + d + '<small>' + letter + '</small></th>';
       }
       var TOTALS = ["P", "A", "H", "PH", "SS", "CL", "HD"];
-      document.getElementById("calThead").innerHTML = th + TOTALS.map(function (c) { return '<th class="tot" title="Total ' + CODE_NAMES[c] + '">' + c + '</th>'; }).join("") + '</tr>';
+      document.getElementById("calThead").innerHTML = th + TOTALS.map(function (c) { return '<th class="tot" title="Total ' + CODE_NAMES[c] + '"><span class="code c-' + c + '">' + c + '</span></th>'; }).join("") + '</tr>';
 
       document.getElementById("calTbody").innerHTML = rows.map(function (s) {
         var id = up(s.EmpID), map = calMap[id] || {}, sum = summarizeEmp(id, ym);

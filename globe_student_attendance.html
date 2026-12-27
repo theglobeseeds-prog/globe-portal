@@ -97,6 +97,22 @@
     .nm button { border: 0; background: none; text-align: left; font-weight: 500; }
     .c-P { color: #22704f; } .c-A { font-weight: 700; color: #fff; background: #b3372f; border-radius: 6px; padding: 2px 6px; } .c-L { font-weight: 600; color: #7f5207; background: #fbe6bd; border-radius: 6px; padding: 2px 6px; } .c-V { font-weight: 600; color: #174a6e; background: #d6e6f1; border-radius: 6px; padding: 2px 6px; }
     .low { color: #b3372f; font-weight: 700; }
+    .codes { display: flex; flex-wrap: wrap; gap: 7px 18px; font-size: 14px; } .codes span { display: inline-flex; align-items: center; gap: 7px; } .codes b { min-width: 26px; padding: 3px 6px; border-radius: 7px; text-align: center; font-size: 13px; font-weight: 600; }
+    .codes .c-P, .reg .c-P { background: #e1f3e9; border-radius: 6px; padding: 2px 6px; } .c-H { color: #465866; background: #dfe6ec; } .codes .c-A, .reg .c-A { color: #9c2a23; background: #f9dad7; }
+    .reg table { table-layout: fixed; min-width: 1130px; } .reg th, .reg td { padding: 8px 0; } .reg th.nm, .reg td.nm { width: clamp(170px, 15vw, 250px); min-width: 0; max-width: none; padding: 8px 10px 8px 14px; overflow-wrap: anywhere; line-height: 1.3; }
+    .reg th.sum, .reg td.sum:not(.nm) { width: 54px; } .reg tbody .tot td.sum:not(.nm) { width: auto; font-size: 13px; }
+    @media (min-width: 1190px) { .grid { max-height: none; overflow: clip; } }
+    .people { display: none; border-radius: 18px; background: #fff; box-shadow: 0 6px 18px #12304a1f; overflow: hidden; } .people .mr-p:first-child { border-top: 0; }
+    .mr-s{display:grid;grid-template-columns:repeat(31,1fr);gap:2px;height:20px;align-items:end}.mr-s i{height:14px;border-radius:3px;background:#e4eaef}
+    .mr-s .s-P{background:#83c3a5}.mr-s .s-A{background:#b3372f;height:20px}.mr-s .s-H,.mr-s .s-PH,.mr-s .s-SS,.mr-s .s-O{background:#b9c6d0;height:7px}
+    .mr-s .s-CL,.mr-s .s-S,.mr-s .s-EL,.mr-s .s-PL,.mr-s .s-V{background:#5b95bd;height:20px}.mr-s .s-HD,.mr-s .s-IN,.mr-s .s-L{background:#e3b45c;height:20px}
+    .mr-t{display:grid;grid-template-columns:repeat(31,1fr);gap:2px;margin-top:3px;font-size:12px;line-height:1.2;color:#526270}.mr-t em{font-style:normal;white-space:nowrap;width:0}
+    .mr-t em:nth-child(2){grid-column:8}.mr-t em:nth-child(3){grid-column:15}.mr-t em:nth-child(4){grid-column:22}.mr-t em:nth-child(5){grid-column:29}
+    .mr-w{display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:8px;font-size:14px;color:#526270}.mr-w b{font-weight:600;color:#12304a}.mr-a{flex-basis:100%;color:#a32f28;font-weight:500}
+    .mr-p{display:block;width:100%;padding:14px;border:0;border-top:1px solid #dde5eb;background:none;font:inherit;text-align:left;color:inherit;cursor:pointer}
+    .mr-n{display:block;margin-bottom:9px}.mr-n b{display:block;font-size:15.5px;font-weight:600;line-height:1.3;color:#12304a;overflow-wrap:anywhere}.mr-n small{font-size:13.5px;color:#526270}
+    .mr-n.two { display: flex; gap: 12px; align-items: baseline; } .mr-n.two b:first-child { flex: 1; min-width: 0; } .mr-n.two .low { color: #b3372f; }
+    .people + .foot-key { padding: 0 4px; }
     .foot-key { font-size: 14px; color: #526270; }
     .empty { padding: 46px 20px; text-align: center; border-radius: 18px; background: #fff; color: #526270; }
     .empty h2 { margin-bottom: 6px; font-size: 20px; font-weight: 600; color: #12304a; }
@@ -131,7 +147,7 @@
       .marks, .tell { grid-template-columns: 1fr; }
       .savebar { justify-content: space-between; gap: 10px; } .savebar .btn { min-width: 150px; }
       .bar1 .sel, .bar1 .inp { flex: 1 1 40%; }
-      .grid .nm { min-width: 138px; max-width: 150px; font-size: 13.5px; }
+      .grid { display: none; } .people { display: block; }
       .nums { grid-template-columns: repeat(3, 1fr); } .cals { grid-template-columns: 1fr 1fr; } .cal { padding: 10px; }
     }
 
@@ -431,13 +447,23 @@
     }
     function cell(v) { return v ? v.split("/").map(function (x) { return '<span class="c-' + x + '">' + x + "</span>"; }).join("") : ""; }
     var KEY = "P present, A absent, L late (counted as present), V leave.";
+    // Phones: one card for each student, with one line of day colours.
+    function cardTop(name, h, n) { return '<span class="mr-n two"><b>' + esc(name) + '</b><b' + (n && h / n * 100 < LOW ? ' class="low"' : "") + ">" + pct(h, n) + "</b></span>"; }
+    function word(t, v) { return "<span>" + t + " <b>" + num(v) + "</b></span>"; }
+    function monthCard(p) {
+      var away = [], strip = p.cells.map(function (v, i) {
+        var c = M.cols[i]; if (/A/.test(v)) away.push(c.n);
+        return '<i class="s-' + (/A/.test(v) ? "A" : /V/.test(v) ? "V" : /L/.test(v) ? "L" : v ? "P" : c.off ? "O" : "N") + '"></i>';
+      }).join("");
+      return '<button type="button" class="mr-p" data-id="' + p.s.id + '">' + cardTop(p.s.name, p.t.P + p.t.L, days(p.t)) + '<span class="mr-s" aria-hidden="true">' + strip + '</span><span class="mr-t" aria-hidden="true">' + [1, 8, 15, 22, 29].filter(function (d) { return d <= M.cols.length; }).map(function (d) { return "<em>" + d + "</em>"; }).join("") + '</span><span class="mr-w">' + word("Came", p.t.P + p.t.L) + word("Absent", p.t.A) + (p.t.L ? word("Late", p.t.L) : "") + (p.t.V ? word("Leave", p.t.V) : "") + (away.length ? '<span class="mr-a">Absent on ' + away.join(", ") + "</span>" : "") + "</span></button>";
+    }
     function drawMonth() {
       if (!M.open) return message("monthBody", "No attendance in " + monthName(M.month), place(M.c) + " was not marked in this month.");
-      $("monthBody").innerHTML = '<div style="display:flex;flex-direction:column;gap:12px"><div class="grid" tabindex="0"><table><thead><tr><th class="nm">' + esc(place(M.c)) + "</th>" + M.cols.map(function (c) { return "<th" + (c.off ? ' class="off" title="' + esc(c.hol) + '"' : "") + ">" + c.n + "<small>" + c.dow.slice(0, 2) + "</small></th>"; }).join("") + '<th class="sum">Came</th><th class="sum">Absent</th><th class="sum">Leave</th><th class="sum">%</th></tr></thead><tbody>' +
+      $("monthBody").innerHTML = '<div style="display:flex;flex-direction:column;gap:12px"><div class="codes" aria-label="Short forms"><span><b class="c-P">P</b>Present</span><span><b class="c-A">A</b>Absent</span><span><b class="c-L">L</b>Late, counted as present</span><span><b class="c-V">V</b>Leave</span><span><b class="c-H">H</b>Holiday</span></div><div class="grid reg" tabindex="0"><table><thead><tr><th class="nm">' + esc(place(M.c)) + "</th>" + M.cols.map(function (c) { return "<th" + (c.off ? ' class="off" title="' + esc(c.hol) + '"' : "") + ">" + c.n + "<small>" + c.dow.slice(0, 2) + "</small></th>"; }).join("") + '<th class="sum">Came</th><th class="sum">Absent</th><th class="sum">Leave</th><th class="sum">%</th></tr></thead><tbody>' +
         M.people.map(function (p) {
           var n = days(p.t), h = p.t.P + p.t.L;
-          return '<tr data-id="' + p.s.id + '"><td class="nm"><button type="button">' + esc(p.s.name) + "</button></td>" + p.cells.map(function (v, i) { return "<td" + (M.cols[i].off ? ' class="off"' : "") + ">" + cell(v) + "</td>"; }).join("") + '<td class="sum">' + num(h) + '</td><td class="sum">' + num(p.t.A) + '</td><td class="sum">' + num(p.t.V) + '</td><td class="sum' + (n && h / n * 100 < LOW ? " low" : "") + '">' + pct(h, n) + "</td></tr>";
-        }).join("") + '<tr class="tot"><td class="nm sum">Students who came</td>' + M.perDay.map(function (v, i) { return '<td class="' + (M.cols[i].off ? "off" : "sum") + '">' + (v === "" ? "" : num(v)) + "</td>"; }).join("") + '<td class="sum" colspan="4"></td></tr></tbody></table></div><p class="foot-key">' + KEY + " " + M.open + " days marked. Tap a name to see the whole year.</p></div>";
+          return '<tr data-id="' + p.s.id + '"><td class="nm"><button type="button">' + esc(p.s.name) + "</button></td>" + p.cells.map(function (v, i) { return "<td" + (M.cols[i].off ? ' class="off" title="' + esc(M.cols[i].hol) + '"' : "") + ">" + (v || !M.cols[i].off ? cell(v) : "H") + "</td>"; }).join("") + '<td class="sum">' + num(h) + '</td><td class="sum">' + num(p.t.A) + '</td><td class="sum">' + num(p.t.V) + '</td><td class="sum' + (n && h / n * 100 < LOW ? " low" : "") + '">' + pct(h, n) + "</td></tr>";
+        }).join("") + '<tr class="tot"><td class="nm sum">Students who came</td>' + M.perDay.map(function (v, i) { return '<td class="' + (M.cols[i].off ? "off" : "sum") + '">' + (v === "" ? "" : num(v)) + "</td>"; }).join("") + '<td class="sum" colspan="4"></td></tr></tbody></table></div><div class="people">' + M.people.map(monthCard).join("") + '</div><p class="foot-key">' + M.open + " days marked. Tap a name to see the whole year.</p></div>";
     }
     $("mClass").addEventListener("change", loadMonth); $("mMonth").addEventListener("change", loadMonth);
 
@@ -465,14 +491,16 @@
       if (!T.view.length) return message("totalsBody", "No student here", on("tLow") || on("tRun") ? "That is good news for this choice of class and period." : "Try fewer letters of the name.");
       $("totalsBody").innerHTML = '<div class="grid" tabindex="0"><table><thead><tr><th class="nm">Student</th><th>Class</th><th>Days</th><th>Came</th><th>Late</th><th>Absent</th><th>Leave</th><th>Absent now, days</th><th class="sum">%</th></tr></thead><tbody>' + T.view.map(function (s) {
         return '<tr data-id="' + s.id + '"><td class="nm"><button type="button">' + esc(s.name) + "</button></td><td>" + esc(place(s)) + "</td><td>" + num(s.n) + "</td><td>" + num(s.here) + "</td><td>" + (s.L ? num(s.L) : "-") + "</td><td>" + (s.A ? num(s.A) : "-") + "</td><td>" + (s.V ? num(s.V) : "-") + "</td><td>" + (s.run ? num(s.run) : "-") + '</td><td class="sum' + (s.pc !== null && s.pc < LOW ? " low" : "") + '">' + pct(s.here, s.n) + "</td></tr>";
-      }).join("") + "</tbody></table></div>";
+      }).join("") + '</tbody></table></div><div class="people">' + T.view.map(function (s) {
+        return '<button type="button" class="mr-p" data-id="' + s.id + '">' + cardTop(s.name, s.here, s.n) + '<span class="mr-w" style="margin-top:0"><span>' + esc(place(s)) + "</span>" + word("Came", s.here) + word("of", s.n) + (s.A ? word("Absent", s.A) : "") + (s.L ? word("Late", s.L) : "") + (s.V ? word("Leave", s.V) : "") + (s.run ? '<span class="mr-a">Absent now for ' + num(s.run) + (s.run === 1 ? " day" : " days") + "</span>" : "") + "</span></button>";
+      }).join("") + "</div>";
     }
     $("tMonth").addEventListener("change", loadTotals);
     ["tClass", "tFind"].forEach(function (id) { $(id).addEventListener("input", function () { if (T) drawTotals(); }); });
     ["tLow", "tRun"].forEach(function (id) { $(id).addEventListener("click", function () { this.setAttribute("aria-pressed", !on(id)); if (T) drawTotals(); }); });
 
     /* ---------- one student, the whole year ---------- */
-    ["monthBody", "totalsBody"].forEach(function (b) { $(b).addEventListener("click", function (e) { var r = e.target.closest("tr[data-id]"); if (r) openOne(r.dataset.id); }); });
+    ["monthBody", "totalsBody"].forEach(function (b) { $(b).addEventListener("click", function (e) { var r = e.target.closest("[data-id]"); if (r) openOne(r.dataset.id); }); });
     var oneRun = 0;
     function openOne(id) {
       var run = ++oneRun; One = null; busy(true, "Opening the student");
