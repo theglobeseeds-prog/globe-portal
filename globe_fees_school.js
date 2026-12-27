@@ -158,12 +158,12 @@ var SchoolFees = (function () {
     var mine = ++run, L = lists(), go = ready(), rest = rows.filter(function (r) { return go.indexOf(r) === -1; }), opened = {}; classFees();
     box.querySelectorAll("details[data-g]").forEach(function (d) { opened[d.dataset.g] = d.open; });
     var isOpen = function (k, first) { return opened[k] === undefined ? first : opened[k]; };
-    var a = amounts(go), b = amounts(rest).pop(), all4 = a[a.length - 1], kit = M.sum(rows, "books") + M.sum(rows, "uniform") + M.sum(rows, "kit"), tr = function (x, c) { return "<tr" + (c ? ' class="t"' : "") + ">" + x.map(function (v, i) { return "<td>" + (i ? rs(v) : esc(v)) + "</td>"; }).join("") + "</tr>"; };
+    var a = amounts(go), b = amounts(rest).pop(), all4 = a[a.length - 1], kit = M.sum(rows, "books") + M.sum(rows, "uniform") + M.sum(rows, "kit"), tr = function (x, c) { return "<tr" + (c ? ' class="t"' : "") + ">" + x.slice(0, 3).concat(x[1] - x[2], x.slice(3)).map(function (v, i) { return "<td>" + (i ? rs(v) : esc(v)) + "</td>"; }).join("") + "</tr>"; };
     var open = L.ask.filter(function (x) { return x[3]; }).length;
     box.innerHTML = '<p class="sf-head">' + go.length + " of " + rows.length + " students are ready to save</p>" +
       (open ? '<div class="sf-stop"><b>' + open + (open === 1 ? " name needs" : " names need") + ' your answer.</b> The spelling or the class is not the same in the portal. Press "Same as" if it is the same student.</div>' : "") +
       group("ask", "names are not the same in the portal", L.ask, "Choose the student, or leave it out. A name left out is not saved.", isOpen("ask", true)) +
-      '<div class="sf-wrap"><table class="sf-t"><thead><tr><th></th><th>Fee</th><th>Concession</th><th>Paid</th><th>Balance</th></tr></thead><tbody>' + a.map(function (x, i) { return tr(x, i === a.length - 1); }).join("") +
+      '<div class="sf-wrap"><table class="sf-t"><thead><tr><th></th><th>Fee</th><th>Concession</th><th>Net fee</th><th>Paid</th><th>Balance</th></tr></thead><tbody>' + a.map(function (x, i) { return tr(x, i === a.length - 1); }).join("") +
       (rest.length ? tr(["Left out, " + rest.length + " names"].concat(b.slice(1))) + tr(["Whole file"].concat([1, 2, 3, 4].map(function (i) { return all4[i] + b[i]; })), 1) : "") + "</tbody></table></div>" +
       '<p class="hint" style="margin-top:8px">' + (kit ? "Books and uniform already paid, whole file: " + rs(kit) + ". Kept only to know, no balance. " : "") + "Sheets read: " + esc(sheets.join(", ")) + ".</p>" +
       (Object.keys(tuition).length ? '<p class="hint">Class fees that will be entered: ' + esc(Object.keys(tuition).map(function (c) { return clsName(c).replace("PEARLS", "Pearls") + " " + rs(tuition[c]); }).join(", ")) + ".</p>" : "") +
