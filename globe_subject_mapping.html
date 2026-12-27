@@ -71,6 +71,7 @@
   <link rel="stylesheet" href="globe_gloss.css">
   <script src="globe_gloss.js"></script>
   <script src="globe_mapping_report.js"></script>
+  <script src="globe_mapping_table.js"></script>
   <style>
     #repBar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     #repPages { display: grid; gap: 14px; justify-items: center; } #repPages canvas { width: 100%; max-width: 860px; height: auto; border-radius: 12px; box-shadow: 0 4px 18px #12304a2e; }
@@ -192,6 +193,7 @@
           <button class="tab-btn" id="tabReport" style="display:none;" onclick="setView('REPORT')">Report</button>
         </div>
         <div id="listTools" style="display:flex;gap:6px;flex-wrap:wrap;">
+          <select id="classPick" class="sel" style="width:150px;" aria-label="Class" onchange="renderCurrentView()"><option value="">All classes</option></select>
           <input type="text" id="searchBox" class="inp" style="width:220px;" placeholder="Search class / teacher / subject" oninput="renderCurrentView()">
           <button class="btn btn-white btn-sm" onclick="exportCsv()">CSV</button>
         </div>
@@ -205,6 +207,7 @@
         </div>
         <div id="repPages" style="margin-top:12px;"></div>
       </div>
+      <div id="classView" style="display:none;"><p id="mtSay" role="status"></p><div id="mtBox"></div></div>
       <div class="table-wrap" id="listWrap" style="border:none;">
         <table>
           <thead id="viewThead"></thead>
@@ -247,7 +250,7 @@
     // The section boxes are switched off while only classes without sections are selected.
     // Older rows may have Ruby 1 or Ruby 2 in class VI: the school wants them as one Ruby (stuSec_ in Students.gs).
     function oneRuby_(m) { return up(m.ClassName) === "VI" && /^RUBY [12]$/.test(up(m.Section)) ? Object.assign({}, m, { Section: "RUBY", wasPart: true }) : m; }
-    // Class and teacher views: a teacher who had both Ruby 1 and Ruby 2 comes once. The full list keeps every saved row.
+    // Teacher view: a teacher who had both Ruby 1 and Ruby 2 comes once. The full list keeps every saved row.
     function once_(list) {
       var seen = {}, key = function (m) { return [m.EmpID, m.Wing, m.ClassName, m.Section, m.Subject, m.AcademicYear].map(up).join("|"); };
       list.forEach(function (m) { if (!m.wasPart) seen[key(m)] = true; });
@@ -313,9 +316,41 @@
       document.getElementById("tabAll").classList.toggle("active", v === "ALL");
       document.getElementById("tabReport").classList.toggle("active", v === "REPORT");
       document.getElementById("repView").style.display = v === "REPORT" ? "" : "none";
-      document.getElementById("listWrap").style.display = v === "REPORT" ? "none" : "";
+      document.getElementById("listWrap").style.display = v === "REPORT" || v === "CLASS" ? "none" : "";
+      document.getElementById("classView").style.display = v === "CLASS" ? "" : "none";
       document.getElementById("listTools").style.display = v === "REPORT" ? "none" : "flex";
+      document.getElementById("classPick").style.display = v === "TEACHER" ? "none" : "";      // there the totals are of all classes
       renderCurrentView();
+    }
+
+    /* ---------- class-wise view ---------- */
+    // Admin and Principal see what is missing. Other logins get only their own mappings, so nothing is called missing for them.
+    var subjectPlan = null, planState = "";
+    function loadPlan_() {
+      if (!isAdmin) return;
+      subjectPlan = null; planState = "wait";
+      fetch(SCRIPT_URL + "?action=getTimeTable" + AMP + "t=" + Date.now(), { redirect: "follow" })
+        .then(function (r) { return r.json(); })
+        .then(function (res) { if (!res || !res.ok) throw new Error(); subjectPlan = MappingTable.plan(res.entries); planState = Object.keys(subjectPlan).length ? "ok" : "bad"; if (planState === "bad") subjectPlan = null; })
+        .catch(function () { subjectPlan = null; planState = "bad"; })
+        .finally(function () { if (currentView === "CLASS") renderCurrentView(); });
+    }
+    function showClasses_() {
+      var say = document.getElementById("mtSay"), box = document.getElementById("mtBox");
+      if (!loaded.maps) { box.textContent = ""; say.textContent = loaded.bad ? "The mappings did not load. Press Refresh." : "Loading the mappings"; return; }
+      var out = MappingTable.html(MappingTable.build(mappings, subjectPlan, "2026-27"), { cls: document.getElementById("classPick").value, search: document.getElementById("searchBox").value, planned: !!subjectPlan, canMap: isAdmin });
+      box.innerHTML = out.html;
+      say.textContent = !isAdmin ? "Your own classes and subjects." : planState === "wait" ? "Checking the time table for subjects that are not mapped" :
+        planState === "bad" ? "The time table did not load, so missing subjects are not marked. Press Refresh." :
+        "Red: the subject is in the time table, but no teacher is mapped. Press it to fill the form above. Grey: this section has no time table in the portal, so please check with the school. A dash: the section does not have that subject.";
+    }
+    // "Not mapped" was pressed: the form is filled, only the teacher is left to choose. Nothing is saved here.
+    function fillForm_(cls, sec, subject) {
+      resetForm();
+      setCheckedValues(".chk-wing", [/^INTER/.test(cls) ? "GLOBE JUNIOR COLLEGE" : "GLOBE SCHOOL"]); setCheckedValues(".chk-cls", [cls]); setCheckedValues(".chk-sec", [sec]); showSections_();
+      document.getElementById("mSubject").value = subject; document.getElementById("mEmpId").value = "";
+      document.getElementById("formTitle").innerText = "Choose the teacher for " + subject + ", " + cls + (sec ? " " + sec : "") + ", then Save";
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     /* ---------- report for the school ---------- */
@@ -353,7 +388,7 @@
     }
 
     function loadAllData() {
-      loaded = { staff: false, maps: false, bad: false };
+      loaded = { staff: false, maps: false, bad: false }; loadPlan_();
       var rawId = (sessionUser && (sessionUser.id || sessionUser.empId || sessionUser.userId)) || "";
       var empParam = isAdmin ? "ALL" : String(rawId).trim().toUpperCase();
 
@@ -429,6 +464,7 @@
       var rawSubjects = document.getElementById("mSubject").value.trim();
       var subjects = rawSubjects.split(",").map(function (x) { return x.trim(); }).filter(Boolean);
 
+      if (!empId) return showToast("Choose the teacher");
       if (!wings.length) return showToast("Select at least one Wing");
       if (!classes.length) return showToast("Select at least one Class");
       if (!sections.length && classes.some(function (c) { return !NO_SECTION[c]; })) return showToast("Select at least one Section");
@@ -557,34 +593,21 @@
 
     function renderCurrentView() {
       if (currentView === "REPORT") { showReport_(); return; }
+      if (currentView === "CLASS") { showClasses_(); return; }
       var q = up(document.getElementById("searchBox").value);
+      var cls = currentView === "TEACHER" ? "" : document.getElementById("classPick").value;
       var filtered = mappings.filter(function (m) {
+        if (cls && up(m.ClassName) !== cls) return false;
         if (!q) return true;
         var hay = up([m.EmpID, m.TeacherName, m.ClassName, m.Section, m.Subject, m.Wing].join(" "));
         return hay.indexOf(q) !== -1;
       });
 
-      if (currentView === "CLASS" || currentView === "TEACHER") filtered = once_(filtered);
+      if (currentView === "TEACHER") filtered = once_(filtered);
       var th = document.getElementById("viewThead");
       var tb = document.getElementById("viewTbody");
 
-      if (currentView === "CLASS") {
-        th.innerHTML = "<tr><th>Class & Section</th><th>Wing</th><th>Assigned Subjects & Teachers</th><th>Total</th></tr>";
-        var cMap = {};
-        filtered.forEach(function (m) {
-          var key = up(m.Wing || "") + "|" + classLabel_(m);
-          if (!cMap[key]) cMap[key] = { cls: classLabel_(m).replace("-", " - "), wing: m.Wing, items: [] };
-          cMap[key].items.push(m);
-        });
-        var keys = Object.keys(cMap).sort();
-        tb.innerHTML = keys.length ? keys.map(function (k) {
-          var g = cMap[k];
-          var chips = g.items.map(function (x) {
-            return '<span class="chip">' + x.Subject + ' → ' + (x.TeacherName || x.EmpID) + '</span>';
-          }).join("");
-          return '<tr><td><b>' + g.cls + '</b></td><td>' + g.wing + '</td><td>' + chips + '</td><td>' + g.items.length + '</td></tr>';
-        }).join("") : '<tr><td colspan="4" style="text-align:center;padding:20px;">No class mappings found.</td></tr>';
-} else if (currentView === "TEACHER") {
+      if (currentView === "TEACHER") {
         th.innerHTML = "<tr><th>Emp ID</th><th>Teacher Name</th><th>Wings, Classes &amp; Subjects Handled</th><th>Total Classes</th><th>Total Mappings</th><th>Total Periods</th></tr>";
         var tMap = {};
         filtered.forEach(function (m) {
@@ -642,6 +665,9 @@
         
       }
       document.getElementById("chkClasses").addEventListener("change", showSections_);
+      document.getElementById("mtBox").addEventListener("click", function (e) { var b = e.target.closest(".mt-add"); if (b) fillForm_(b.dataset.c, b.dataset.s, b.dataset.t); });
+      // The class list is the same as in the form above, in the same order.
+      document.querySelectorAll(".chk-cls").forEach(function (el) { document.getElementById("classPick").add(new Option(el.parentNode.textContent.trim(), el.value)); });
       initUser();
       loadAllData();
     };
