@@ -1,4 +1,5 @@
 /* Subject mapping, Class-wise View: a table for each class. One row per section, one column per subject, the teacher under the subject.
+   Teacher-wise View: one table. One row per teacher and subject, one column per class, the sections under the class.
    Which subjects a section has comes only from the Time table. A section without a time table is never marked red.
    The reading of class and subject names follows ttClass_, ttSubjects_ and exSubject_ on the server (TimeTable.gs, Exams.gs). */
 (function () {
@@ -118,6 +119,57 @@
     return { html: out.join("") || '<p class="mt-none">No class mappings found.</p>', missing: missing };
   }
 
+  function word(cls) { return cls === "NURSERY" ? "Nursery" : college(cls) ? nice(cls.replace(" YEAR", "")).replace(/1St/, "1st").replace(/2Nd/, "2nd") : cls; }
+  function secWord(s) { return s === "BIPC" ? "BiPC" : /^(CO|MPC|MEC|CEC)$/.test(s) ? s : nice(s); }
+
+  // One entry for each teacher. The totals are of all saved mappings of that teacher, never of the search only.
+  function teachers(maps, year) {
+    var at = {};
+    maps.forEach(function (m) {
+      var cls = up(m.ClassName), id = up(m.EmpID), sec = section(cls, m.Section), text = up(m.Subject), bad = "";
+      if (!(college(cls) ? /COLLEGE/ : /SCHOOL/).test(up(m.Wing))) bad = "Wrong wing"; else if (year && up(m.AcademicYear) !== year) bad = "Year " + (up(m.AcademicYear) || "missing");
+      var t = at[id] = at[id] || { id: id, name: up(m.TeacherName) || id, subs: {}, places: {}, maps: 0, periods: 0 };
+      t.maps++; t.periods += Number(m.PeriodsPerWeek || 0); if (cls) t.places[cls + "|" + sec] = true;
+      (/^ALL SUBJECTS/.test(text) ? ["*ALL"] : /^ALL CORE/.test(text) ? ["*CORE"] : subjects(text)).forEach(function (s) {
+        var row = t.subs[s] = t.subs[s] || {}, list = row[cls] = row[cls] || [];
+        if (!list.some(function (x) { return x.sec === sec && x.bad === bad; })) list.push({ sec: sec, bad: bad });
+      });
+    });
+    var wide = ["*ALL", "*CORE"].concat(ORDER);
+    return Object.keys(at).sort().map(function (id) {
+      var t = at[id];
+      t.classes = Object.keys(t.places).length;
+      t.rows = Object.keys(t.subs).sort(function (a, b) { return rank(wide, a) - rank(wide, b) || (a < b ? -1 : 1); }).map(function (s) {
+        var c = t.subs[s]; Object.keys(c).forEach(function (k) { c[k].sort(function (a, b) { return rank(SECTIONS, a.sec) - rank(SECTIONS, b.sec); }); });
+        return { subject: s, label: s === "*ALL" ? "All subjects" : s === "*CORE" ? "All except languages" : nice(s), at: c };
+      });
+      return t;
+    });
+  }
+
+  // The search chooses whole teachers and marks what it found.
+  function teacherHtml(list, opt) {
+    var q = up(opt.search), used = {};
+    var here = function (r, cls) { return r.at[cls].some(function (x) { return hit(q, [cls + " " + x.sec, cls + "-" + x.sec, cls + " - " + x.sec]); }); };
+    var named = function (r) { return hit(q, [r.label, r.subject === "*CORE" ? "ALL CORE" : ""]); };
+    list = list.filter(function (t) {
+      return (!opt.id || t.id === up(opt.id)) && (!q || hit(q, [t.name, t.id]) || t.rows.some(function (r) { return named(r) || Object.keys(r.at).some(function (c) { return here(r, c); }); }));
+    });
+    list.forEach(function (t) { t.rows.forEach(function (r) { Object.keys(r.at).forEach(function (c) { used[c] = true; }); }); });
+    if (!list.length) return '<p class="mt-none">No teacher mappings found.</p>';
+    var cols = Object.keys(used).sort(function (a, b) { return rank(CLASSES, a) - rank(CLASSES, b) || (a < b ? -1 : 1); }), few = function (n, w) { return n + " " + w + (n === 1 ? "" : w === "class" ? "es" : "s"); };
+    return '<div class="mt tw' + (cols.length < 8 ? " tw-few" : "") + '"><div class="table-wrap"><table><thead><tr><th>Teacher</th><th>Subject</th>' + cols.map(function (c) { return "<th>" + esc(word(c)) + "</th>"; }).join("") + "</tr></thead>" +
+      list.map(function (t) {
+        return "<tbody>" + t.rows.map(function (r, i) {
+          return "<tr>" + (i ? "" : '<td class="tw-who" rowspan="' + t.rows.length + '"><span class="mt-sec">' + esc(t.name) + "</span><small>" + esc(t.id) + "</small><small>" + few(t.classes, "class") + ", " + few(t.maps, "mapping") + "<br>" + few(t.periods, "period") + " a week</small></td>") +
+            '<td class="tw-sub' + (q && named(r) ? " mt-lit" : "") + '">' + esc(r.label) + "</td>" + cols.map(function (c) {
+              var x = r.at[c]; if (!x) return '<td class="tw-no"></td>';
+              return '<td class="tw-in' + (q && here(r, c) ? " mt-lit" : "") + '" data-s="' + esc(word(c)) + '"><div>' + x.map(function (p) { return '<span class="tw-s">' + (p.sec ? esc(secWord(p.sec)) : NO_SEC.indexOf(c) >= 0 ? "Yes" : "-") + (p.bad ? '<i class="mt-tag">' + esc(p.bad) + "</i>" : "") + "</span>"; }).join("") + "</div></td>";
+            }).join("") + "</tr>";
+        }).join("") + "</tbody>";
+      }).join("") + "</table></div></div>";
+  }
+
   var css = document.createElement("style");
   css.textContent = ".mt{margin:0 0 18px}.mt h3{font-size:17px;font-weight:600;color:#12304a;margin:0 0 8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.mt-n{font-size:13px;font-weight:500;color:#b3372f;background:#fbe9e7;border-radius:20px;padding:2px 10px}" +
     ".mt table{min-width:0!important;table-layout:fixed}.mt thead th,.mt tbody td{padding:9px 8px!important;vertical-align:top}.mt thead th:first-child{width:132px}.mt tbody td:first-child{white-space:normal!important}" +
@@ -126,7 +178,11 @@
     ".mt td.mt-missing{background:#fdf1ef!important}.mt-missing .mt-add,.mt-missing span{color:#b3372f;font-weight:500}.mt-unknown .mt-add,.mt-unknown span,.mt-no span{color:#5c6c7a}.mt td.mt-lit{box-shadow:inset 0 0 0 2px #e3b45c}" +
     ".mt-add{font:inherit;font-size:13px;background:none;border:0;padding:0;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.mt-none{text-align:center;padding:20px}#mtSay{font-size:13.5px;color:#526270;margin:0 0 12px}" +
     "@media(max-width:760px){.mt .table-wrap{overflow:visible;background:none;box-shadow:none!important}.mt table,.mt tbody,.mt tr,.mt td{display:block;width:auto}.mt thead{display:none}.mt tr{background:#fff;border:1px solid #d5dde4;border-radius:12px;margin-bottom:10px;overflow:hidden}" +
-    ".mt tbody td{display:grid;grid-template-columns:104px 1fr;gap:10px}.mt tbody td:first-child{display:block;background:#e3edf4!important}.mt tbody td:not(:first-child)::before{content:attr(data-s);color:#526270;font-size:13.5px}.mt td.mt-no{display:none}.mt-add{min-height:28px}}";
+    ".mt tbody td{display:grid;grid-template-columns:104px 1fr;gap:10px}.mt tbody td:first-child{display:block;background:#e3edf4!important}.mt tbody td:not(:first-child)::before{content:attr(data-s);color:#526270;font-size:13.5px}.mt td.mt-no{display:none}.mt-add{min-height:28px}}" +
+    ".tw .mt-sec{font-size:14px;line-height:1.3;display:block}.tw thead th:first-child{width:172px}.tw thead th:nth-child(2){width:94px}.tw thead th,.tw tbody td{padding:9px 6px!important}.tw tbody:not(:last-child) tr:last-child td,.tw tbody:not(:last-child) .tw-who{border-bottom:2px solid #c3d5e2!important}.tw-sub{font-weight:600!important;color:#1f5f8b}" +
+    ".tw td.tw-in{background:#edf4f8!important}.tw-s{display:block;font-size:13px;line-height:1.45}.tw-few table{table-layout:auto}.tw-few thead th:first-child{width:260px}.tw-few thead th:nth-child(2){width:170px}" +
+    "@media(min-width:1081px){#listTools{flex:none;flex-wrap:nowrap!important}#searchBox,#teacherPick+.gf-btn{flex:none}#teacherPick+.gf-btn{width:260px;min-width:260px!important}}@media(max-width:1080px){.tw .table-wrap{overflow:visible;background:none;box-shadow:none!important}.tw table,.tw tbody,.tw tr,.tw td{display:block;width:auto}.tw thead,.tw td.tw-no{display:none}.tw tr{border:0;border-radius:0;margin:0;background:none}.tw tbody{background:#fff;border:1px solid #d5dde4;border-radius:12px;margin-bottom:12px;overflow:hidden}" +
+    ".tw tbody:not(:last-child) tr:last-child td,.tw tbody:not(:last-child) tr .tw-who{border-bottom:1px solid #e4eaef!important}.tw tbody td{padding:7px 12px!important}.tw tbody td.tw-who{background:#e3edf4!important}.tw tbody td.tw-sub{display:block;background:#fff!important;padding-top:11px!important}.tw tbody td.tw-sub::before{content:none!important}.tw tbody td.tw-in{display:grid;grid-template-columns:84px 1fr;gap:10px}.tw tbody td.tw-in::before{content:attr(data-s);color:#526270;font-size:13.5px}.tw-s{display:inline}.tw-s:not(:last-child)::after{content:', '}.tw .mt-tag{display:inline-block;margin:0 0 0 6px}}";
   document.head.appendChild(css);
-  window.MappingTable = { plan: plan, build: build, html: html };
+  window.MappingTable = { plan: plan, build: build, html: html, teachers: teachers, teacherHtml: teacherHtml };
 })();

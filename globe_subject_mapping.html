@@ -194,6 +194,7 @@
         </div>
         <div id="listTools" style="display:flex;gap:6px;flex-wrap:wrap;">
           <select id="classPick" class="sel" style="width:150px;" aria-label="Class" onchange="renderCurrentView()"><option value="">All classes</option></select>
+          <select id="teacherPick" class="sel" style="display:none;" aria-label="Teacher" onchange="renderCurrentView()"><option value="">All teachers</option></select>
           <input type="text" id="searchBox" class="inp" style="width:220px;" placeholder="Search class / teacher / subject" oninput="renderCurrentView()">
           <button class="btn btn-white btn-sm" onclick="exportCsv()">CSV</button>
         </div>
@@ -208,6 +209,7 @@
         <div id="repPages" style="margin-top:12px;"></div>
       </div>
       <div id="classView" style="display:none;"><p id="mtSay" role="status"></p><div id="mtBox"></div></div>
+      <div id="teacherView" style="display:none;"></div>
       <div class="table-wrap" id="listWrap" style="border:none;">
         <table>
           <thead id="viewThead"></thead>
@@ -316,10 +318,12 @@
       document.getElementById("tabAll").classList.toggle("active", v === "ALL");
       document.getElementById("tabReport").classList.toggle("active", v === "REPORT");
       document.getElementById("repView").style.display = v === "REPORT" ? "" : "none";
-      document.getElementById("listWrap").style.display = v === "REPORT" || v === "CLASS" ? "none" : "";
+      document.getElementById("listWrap").style.display = v === "ALL" ? "" : "none";
+      document.getElementById("teacherView").style.display = v === "TEACHER" ? "" : "none";
+      document.getElementById("teacherPick").style.display = v === "TEACHER" && isAdmin ? "" : "none";
       document.getElementById("classView").style.display = v === "CLASS" ? "" : "none";
       document.getElementById("listTools").style.display = v === "REPORT" ? "none" : "flex";
-      document.getElementById("classPick").style.display = v === "TEACHER" ? "none" : "";      // there the totals are of all classes
+      document.getElementById("classPick").style.display = v === "TEACHER" ? "none" : "";
       renderCurrentView();
     }
 
@@ -343,6 +347,20 @@
       say.textContent = !isAdmin ? "Your own classes and subjects." : planState === "wait" ? "Checking the time table for subjects that are not mapped" :
         planState === "bad" ? "The time table did not load, so missing subjects are not marked. Press Refresh." :
         "Red: the subject is in the time table, but no teacher is mapped. Press it to fill the form above. Grey: this section has no time table in the portal, so please check with the school. A dash: the section does not have that subject.";
+    }
+    /* ---------- teacher-wise view ---------- */
+    function showTeachers_() {
+      var box = document.getElementById("teacherView"), pick = document.getElementById("teacherPick"), old = pick.value;
+      if (!loaded.maps) { box.innerHTML = '<p class="mt-none">' + (loaded.bad ? "The mappings did not load. Press Refresh." : "Loading the mappings") + "</p>"; return; }
+      var list = MappingTable.teachers(once_(mappings), "2026-27");
+      // The choices are the teachers who have a mapping, by name.
+      var want = list.slice().sort(function (a, b) { return a.name < b.name ? -1 : a.name > b.name ? 1 : a.id < b.id ? -1 : 1; }), key = want.map(function (t) { return t.id + t.name; }).join("|");
+      if (pick.dataset.key !== key) {
+        pick.dataset.key = key; pick.length = 1;
+        want.forEach(function (t) { pick.add(new Option(t.id + " \u2014 " + t.name, t.id)); });
+        pick.value = list.some(function (t) { return t.id === old; }) ? old : "";
+      }
+      box.innerHTML = MappingTable.teacherHtml(list, { id: isAdmin ? pick.value : "", search: document.getElementById("searchBox").value });
     }
     // "Not mapped" was pressed: the form is filled, only the teacher is left to choose. Nothing is saved here.
     function fillForm_(cls, sec, subject) {
@@ -594,8 +612,9 @@
     function renderCurrentView() {
       if (currentView === "REPORT") { showReport_(); return; }
       if (currentView === "CLASS") { showClasses_(); return; }
+      if (currentView === "TEACHER") { showTeachers_(); return; }
       var q = up(document.getElementById("searchBox").value);
-      var cls = currentView === "TEACHER" ? "" : document.getElementById("classPick").value;
+      var cls = document.getElementById("classPick").value;
       var filtered = mappings.filter(function (m) {
         if (cls && up(m.ClassName) !== cls) return false;
         if (!q) return true;
@@ -603,47 +622,14 @@
         return hay.indexOf(q) !== -1;
       });
 
-      if (currentView === "TEACHER") filtered = once_(filtered);
       var th = document.getElementById("viewThead");
       var tb = document.getElementById("viewTbody");
 
-      if (currentView === "TEACHER") {
-        th.innerHTML = "<tr><th>Emp ID</th><th>Teacher Name</th><th>Wings, Classes &amp; Subjects Handled</th><th>Total Classes</th><th>Total Mappings</th><th>Total Periods</th></tr>";
-        var tMap = {};
-        filtered.forEach(function (m) {
-          var id = up(m.EmpID);
-          if (!tMap[id]) {
-            tMap[id] = { id: id, name: m.TeacherName || id, items: [], clsSet: {}, periods: 0 };
-          }
-          tMap[id].items.push(m);
-          var cKey = up(m.Wing || "") + "|" + classLabel_(m);
-          if (m.ClassName) tMap[id].clsSet[cKey] = true;
-          tMap[id].periods += Number(m.PeriodsPerWeek || 0);
-        });
-        var ids = Object.keys(tMap).sort();
-        tb.innerHTML = ids.length ? ids.map(function (id) {
-          var g = tMap[id];
-          var clsCount = Object.keys(g.clsSet).length;
-          var chips = g.items.map(function (x) {
-            var wShort = up(x.Wing).indexOf("COLLEGE") !== -1 ? "JC" : "SCH";
-            return '<span class="chip">[' + wShort + '] ' + (NO_SECTION[up(x.ClassName)] ? x.ClassName : x.ClassName + '-' + (x.Section || "A")) + ': ' + x.Subject + '</span>';
-          }).join("");
-          return '<tr>' +
-            '<td>' + g.id + '</td>' +
-            '<td><b>' + g.name + '</b></td>' +
-            '<td>' + chips + '</td>' +
-            '<td>' + clsCount + '</td>' +
-            '<td>' + g.items.length + '</td>' +
-            '<td>' + g.periods + '</td>' +
-          '</tr>';
-        }).join("") : '<tr><td colspan="6" style="text-align:center;padding:20px;">No teacher mappings found.</td></tr>';
-      } else {
-        th.innerHTML = "<tr><th>Map ID</th><th>Emp ID</th><th>Teacher</th><th>Wing</th><th>Class</th><th>Sec</th><th>Subject</th><th>Periods</th>" + (isAdmin ? "<th>Action</th>" : "") + "</tr>";
-        tb.innerHTML = filtered.length ? filtered.map(function (m) {
-          var act = isAdmin ? '<td><button class="btn btn-white btn-sm" onclick="editMapping(\'' + m.MapID + '\')">Edit</button> <button class="btn btn-danger btn-sm" onclick="deleteMapping(\'' + m.MapID + '\')">Del</button></td>' : "";
-          return '<tr><td>' + m.MapID + '</td><td>' + m.EmpID + '</td><td>' + m.TeacherName + '</td><td>' + m.Wing + '</td><td>' + m.ClassName + '</td><td>' + (NO_SECTION[up(m.ClassName)] ? "-" : m.Section) + '</td><td>' + m.Subject + '</td><td>' + (m.PeriodsPerWeek || 0) + '</td>' + act + '</tr>';
-        }).join("") : '<tr><td colspan="9" style="text-align:center;padding:20px;">No mappings found.</td></tr>';
-      }
+      th.innerHTML = "<tr><th>Map ID</th><th>Emp ID</th><th>Teacher</th><th>Wing</th><th>Class</th><th>Sec</th><th>Subject</th><th>Periods</th>" + (isAdmin ? "<th>Action</th>" : "") + "</tr>";
+      tb.innerHTML = filtered.length ? filtered.map(function (m) {
+        var act = isAdmin ? '<td><button class="btn btn-white btn-sm" onclick="editMapping(\'' + m.MapID + '\')">Edit</button> <button class="btn btn-danger btn-sm" onclick="deleteMapping(\'' + m.MapID + '\')">Del</button></td>' : "";
+        return '<tr><td>' + m.MapID + '</td><td>' + m.EmpID + '</td><td>' + m.TeacherName + '</td><td>' + m.Wing + '</td><td>' + m.ClassName + '</td><td>' + (NO_SECTION[up(m.ClassName)] ? "-" : m.Section) + '</td><td>' + m.Subject + '</td><td>' + (m.PeriodsPerWeek || 0) + '</td>' + act + '</tr>';
+      }).join("") : '<tr><td colspan="9" style="text-align:center;padding:20px;">No mappings found.</td></tr>';
     }
 
     function exportCsv() {

@@ -183,7 +183,7 @@
   }
 
   document.addEventListener("DOMContentLoaded", function () {
-    finder(document.getElementById("selEmpSummary"), "Type a name or Emp ID"); finder(document.getElementById("mEmpId"), "Type a name or Emp ID"); finder(document.getElementById("fFaculty"), "Type a teacher name");
+    finder(document.getElementById("selEmpSummary"), "Type a name or Emp ID"); finder(document.getElementById("mEmpId"), "Type a name or Emp ID"); finder(document.getElementById("teacherPick"), "Type a name or Emp ID"); finder(document.getElementById("fFaculty"), "Type a teacher name");
   });
 
   /* ---------- report pictures (PNG) ---------- */
