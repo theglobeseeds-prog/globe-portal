@@ -20,6 +20,7 @@
     .room:hover { border-color: #ffe0a0; background: #ffffff24; } .room b { display: block; font-size: 16px; font-weight: 600; } .room span { font-size: 13.5px; color: #d5e1ea; }
     .room i { display: block; height: 6px; margin-top: 9px; border-radius: 6px; background: linear-gradient(90deg, #ffd98c var(--p), #ffffff2e var(--p)); }
     .room.full { border-color: #e3b45c; background: #e3b45c33; } .room.none { opacity: .6; }
+    .room small { display: block; margin-top: 7px; font-size: 13px; line-height: 1.35; color: #ffe0a0; overflow-wrap: anywhere; } .room.off { border-style: dashed; background: none; }
     .light { color: #d5e1ea; font-size: 14.5px; }
 
     .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; list-style: none; padding: 0; margin: 0; }
@@ -75,6 +76,16 @@
     .grid2 { overflow: auto; } .grid2 table { border-collapse: collapse; } .grid2 th { padding: 6px 6px; font-size: 14px; font-weight: 600; text-align: left; color: #12304a; white-space: nowrap; } .grid2 td { padding: 4px 6px; } .grid2 .inp { width: 84px; text-align: center; } .grid2 td:first-child .inp { width: 170px; text-align: left; } .grid2 .fill .inp { background: #fbf3e1 !important; } .grid2 .l2 { display: flex; align-items: center; gap: 6px; font-size: 13.5px; white-space: nowrap; color: #526270; }
     .bands { display: flex; flex-wrap: wrap; gap: 8px; } .band { display: flex; gap: 4px; align-items: center; padding: 5px; border-radius: 13px; background: #edf3f7; } .band .inp { width: 58px; padding: 6px !important; text-align: center; } .bt { display: grid; grid-template-columns: 170px 1fr; gap: 12px; align-items: start; padding-top: 12px; border-top: 1px solid #e4eaef; } .bt .inp { width: 90px; } .bt .band .inp { width: 58px; }
     details.set { display: block; } details.set > summary { cursor: pointer; font-size: 18px; font-weight: 600; color: #12304a; } details.set > summary small { display: block; margin-left: 19px; font-size: 14.5px; font-weight: 400; color: #526270; } details.set > div { display: grid; gap: 13px; margin-top: 14px; }
+    .two-way { display: flex; gap: 7px; align-self: flex-end; }
+    .tops { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 14px; align-items: start; } .top-c { overflow: hidden; padding: 0; }
+    .top-c header { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 16px; color: #fff; background: linear-gradient(180deg, #3b5e7c 0%, #17395a 46%, #12304a 52%, #0d2438 100%); border-bottom: 3px solid #e3b45c; } .top-c h2 { font-size: 18px; color: #fff; } .top-c header span { font-size: 13.5px; color: #d5e1ea; }
+    .top-c ol { list-style: none; margin: 0; padding: 4px 16px; } .top-c li { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid #e4eaef; } .top-c li:first-child { border: 0; } .top-c li > div { flex: 1; min-width: 0; } .top-c li b { display: block; font-weight: 600; color: #12304a; overflow-wrap: anywhere; } .top-c li small { font-size: 13.5px; color: #526270; } .top-c li .pt { flex: none; text-align: right; font-variant-numeric: tabular-nums; }
+    .md { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 700; color: #12304a; box-shadow: inset 0 0 0 2px #ffffffa6, 0 2px 6px #12304a33; } .m1 { background: linear-gradient(160deg, #fff0c9, #e3b45c 55%, #c08a2c); } .m2 { background: linear-gradient(160deg, #fff, #c9d2da 55%, #98a5b0); } .m3 { background: linear-gradient(160deg, #ffe3cc, #d99a6c 55%, #b06f41); }
+    .top-0 { padding: 16px; color: #526270; } .top-n { padding: 9px 16px 11px; font-size: 13.5px; color: #526270; border-top: 1px solid #e4eaef; } .top-n.soon { color: #7f5207; background: #fbf3e1; }
+    .top-p td { vertical-align: top; } .top-p td div + div { margin-top: 4px; } .top-p tr { break-inside: avoid; } .top-p td:first-child { width: 27%; } .top-p td small { display: block; color: #7f5207; } .top-r { margin: 10px 0 0; font-size: 9pt; }
+    @media (max-width: 700px) { .tops { grid-template-columns: minmax(0, 1fr); } .two-way { flex: 1 1 100%; } .two-way .chip { flex: 1; } }
+    #fillExam { flex-wrap: wrap; overflow: visible; } .sf-wrap + .sf-stop { margin-top: 12px; }
+    .sf-more1 { margin: -4px 0 14px; color: #40515f; } .sf-two { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; } .sf-far { flex: 1 1 100%; font-size: 13.5px; color: #8a4b00; }
     .fillpick { display: grid; gap: 12px; justify-items: start; padding: 20px; } .fillpick p { color: #526270; }
     .note { padding: 12px 16px; border-radius: 14px; color: #5e3d05; background: #fbf1dc; } .x2 { min-width: 40px; min-height: 40px; border: 0; border-radius: 10px; color: #a02b24; background: #fbeceb; }
 
@@ -123,7 +134,7 @@
 
   <script>
     var D = null, S = null, tab = "entry", openTab = null, room = {}, dirty = false;
-    var at = { exam: "", cls: null, sid: "" }, pick = { cls: "", exams: null, id: "" }, sheetAt = { cls: "", exam: "" };
+    var at = { exam: "", cls: null, sid: "" }, pick = { cls: "", exams: null, id: "" }, sheetAt = { cls: "", exam: "" }, topAt = { exam: "", whole: false };
     var hold = false;  // only the tab goes back, what was typed stays on the page
     var E = null;      // the class being entered: { d: class data, now: { sid: { id: typed } } }
 
@@ -135,18 +146,18 @@
         var cards = D.classes.some(function (c) { return c.all; });
         if (!D.classes.length) { $("tabs").hidden = true; $("view").innerHTML = emptyBox("No class is given to you yet", "Ask the office to add your classes and subjects in Subject mapping."); return; }
         $("tabs").hidden = false;
-        var list = [["entry", D.role === "PRINCIPAL" ? "Marks" : "Marks entry"]].concat(cards ? [["cards", "Report cards"], ["sheet", "Class marks sheet"]] : []);
+        var list = [["entry", D.role === "PRINCIPAL" ? "Marks" : "Marks entry"]].concat(cards ? [["cards", "Report cards"], ["sheet", "Class marks sheet"], ["top", "Rank 1, 2, 3"]] : []);
         if (!list.some(function (t) { return t[0] === tab; })) tab = "entry";
         openTab = tabs(list, function (id) { if (hold) return; if (id !== tab && dirty) { hold = true; openTab(tab); hold = false; return leave(function () { openTab(id); }); } tab = id; VIEWS[id](); });
         openTab(tab);
       }).catch(function (e) { $("tabs").hidden = true; $("view").innerHTML = emptyBox("The marks page did not open", e.message, '<button type="button" class="btn btn-blue" onclick="load()">Try again</button>'); })
         .finally(function () { busy(false); });
     }
-    var VIEWS = { entry: function () { if (at.cls && E) showEntry(); else showBoard(); }, cards: showCards, sheet: showSheet };
+    var VIEWS = { entry: function () { if (at.cls && E) showEntry(); else showBoard(); }, cards: showCards, sheet: showSheet, top: showTop };
     // Settings and "Fill from Excel" are opened from the board, only by Admin.
     function aside(show) { leave(function () { at.cls = null; E = null; $("tabs").hidden = true; $("view").onclick = $("view").oninput = $("view").onchange = $("view").onkeydown = $("view").onpaste = null; show(); window.scrollTo(0, 0); }); }
     function sideHead(title) { return '<div class="line-title"><h2>' + title + '</h2><button type="button" class="btn btn-white" data-back>← Back to marks</button></div>'; }
-    function backToMarks() { leave(function () { W = null; tab = "entry"; load(); }); }
+    function backToMarks(exam) { leave(function () { W = null; tab = "entry"; if (typeof exam === "string" && exam) at.exam = exam; load(); }); }
     function saveSettings(x) { return api({ action: "saveExamSettings", settings: x, rev: S.rev || 0 }).then(function (d) { S = D.settings = d.settings; S.rev = d.rev; S.saved = true; }); }
     function leave(go) {
       if (!dirty) return go();
@@ -167,6 +178,9 @@
     function mineOf(c, eid) { return colsOf(c, eid).filter(function (s) { return !c.ids || c.ids.indexOf(s.id) !== -1; }); }
     function examsOf(c) { return S.exams.filter(function (e) { return e.wing === c.wing && colsOf(c, e.id).length; }); }
     function countOf(c, eid, sid) { return D.done[[eid, c.cls, c.sec, sid].join("|")] || 0; }
+    // The exam was not held for this section. As soon as there is one mark, the class is shown like the others.
+    function notHeld(c, eid) { return (S.notHeld || []).indexOf([eid, c.cls, c.sec].join("|")) !== -1 && !hasMarks(c, eid); }
+    function hasMarks(c, eid) { return colsOf(c, eid).some(function (s) { return countOf(c, eid, s.id); }); }
     function classData(c, fresh) {
       if (fresh || !room[c.id]) room[c.id] = api({ action: "getExamClass", className: c.cls, section: c.sec }).then(function (d) { d.students.sort(function (a, b) { return a.name.localeCompare(b.name); }); return d; }).catch(function (e) { delete room[c.id]; throw e; });
       return room[c.id];
@@ -182,14 +196,17 @@
       if (!used.length) { $("view").innerHTML = emptyBox("No exam has your subjects yet", D.canSetup ? "Fill the maximum marks in Settings." : "Ask Admin to check your subject in Subject mapping and the maximum marks in Settings.", D.canSetup ? '<button type="button" class="btn btn-blue" onclick="aside(showSetup)">Settings</button>' : ""); return; }
       if (!used.some(function (e) { return e.id === at.exam; })) at.exam = (used.filter(function (e) { return e.open; })[0] || used[0]).id;
       var e = examById(at.exam), total = 0, full = 0, rooms = D.classes.filter(function (c) { return e.wing === c.wing && mineOf(c, e.id).length; }).map(function (c) {
+        if (notHeld(c, e.id)) return '<button type="button" class="room off" data-off="' + esc(c.id) + '"><b>' + esc(cname(c)) + "</b><span>" + esc(e.name) + " was not held</span></button>";
+        var gap = (D.gaps || {})[e.id + "|" + c.id], few = gap && gap.n < c.n;
         var subs = mineOf(c, e.id), ok = subs.filter(function (s) { return countOf(c, e.id, s.id) >= c.n; }).length, part = subs.reduce(function (n, s) { return n + countOf(c, e.id, s.id); }, 0) / (subs.length * c.n);
         total += subs.length; full += ok;
-        return '<button type="button" class="room' + (ok === subs.length ? " full" : "") + '" data-c="' + esc(c.id) + '"><b>' + esc(cname(c)) + "</b><span>" + (ok === subs.length ? "All marks entered" : ok + " of " + plural(subs.length, "subject")) + '</span><i style="--p:' + Math.round(part * 100) + '%"></i></button>';
+        return '<button type="button" class="room' + (ok === subs.length ? " full" : "") + '" data-c="' + esc(c.id) + '"><b>' + esc(cname(c)) + "</b><span>" + (ok === subs.length ? "All marks entered" : !part ? "No marks yet" : few ? c.n - gap.n + " of " + c.n + " students done" : ok + " of " + plural(subs.length, "subject")) + '</span><i style="--p:' + Math.round(part * 100) + '%"></i>' + (few ? "<small>Marks missing: " + esc(gap.names.map(nice).join(", ")) + (gap.n > gap.names.length ? " and " + (gap.n - gap.names.length) + " more" : "") + "</small>" : "") + "</button>";
       }).join("");
       $("view").innerHTML = (D.role === "PRINCIPAL" ? '<p class="muted">Press a class to see its marks.</p>' : '<ol class="steps"><li><i>1</i><span><b>Choose the exam</b>FA-1, FA-2, SA-1…</span></li><li><i>2</i><span><b>Press the class</b>Type the marks and save</span></li><li><i>3</i><span><b>Print</b>Open “Report cards” or “Class marks sheet”</span></li></ol>') +
-        (D.canSetup ? '<div class="panel tools admin"><p><b>' + esc(e.name) + (e.open ? " is open: teachers can enter marks." : " is closed: only Admin can enter marks.") + '</b></p><button type="button" class="btn btn-white" id="flip">' + (e.open ? "Close it for teachers" : "Open it for teachers") + '</button><button type="button" class="btn btn-white" id="toSet">Settings</button><button type="button" class="btn btn-gold" id="toFill">Fill from Excel</button></div>' : D.role === "PRINCIPAL" ? "" : '<p class="muted">' + (e.open ? "You can enter marks for " + esc(e.name) + " now." : "Entry for " + esc(e.name) + " is closed. You can see the marks. Ask Admin to open it.") + "</p>") +
+        (D.canSetup ? '<div class="panel tools admin"><p><b>' + esc(e.name) + (e.open ? " is open: teachers can enter marks." : " is closed: only Admin can enter marks.") + '</b></p><button type="button" class="btn btn-white" id="flip">' + (e.open ? "Close it for teachers" : "Open it for teachers") + '</button><button type="button" class="btn btn-white" id="toOff">Exam not held</button><button type="button" class="btn btn-white" id="toSet">Settings</button><button type="button" class="btn btn-gold" id="toFill">Fill ' + esc(e.wing === "SCHOOL" && e.kind === "MAIN" ? e.name + " " : "") + 'from Excel</button></div>' : D.role === "PRINCIPAL" ? "" : '<p class="muted">' + (e.open ? "You can enter marks for " + esc(e.name) + " now." : "Entry for " + esc(e.name) + " is closed. You can see the marks. Ask Admin to open it.") + "</p>") +
         '<section class="hero-n"><div class="hero-top"><div class="big"><b>' + full + "</b><span>of " + total + " mark lists complete for " + esc(e.name) + '</span></div><div class="picks" role="group" aria-label="Exam">' + used.map(function (x) { return '<button type="button" data-e="' + x.id + '" aria-pressed="' + (x.id === e.id) + '">' + esc(x.name) + (used.some(function (y) { return y.wing !== x.wing; }) && x.wing === "COLLEGE" ? " (Inter)" : "") + "</button>"; }).join("") + '</div></div><div class="board">' + rooms + "</div></section>";
       if (D.canSetup) {
+        $("toOff").onclick = function () { offBox(e); };
         $("toSet").onclick = function () { aside(showSetup); }; $("toFill").onclick = function () { aside(showFill); };
         $("flip").onclick = function () {
           var b = this, x = JSON.parse(JSON.stringify(S)); x.exams.forEach(function (y) { if (y.id === e.id) y.open = !e.open; }); b.disabled = true;
@@ -197,8 +214,21 @@
         };
       }
       $("view").onclick = function (ev) {
-        var x = ev.target.closest("[data-e]"), c = ev.target.closest("[data-c]");
-        if (x) { at.exam = x.dataset.e; showBoard(); } else if (c) openClass(classById(c.dataset.c));
+        var x = ev.target.closest("[data-e]"), c = ev.target.closest("[data-c]"), off = ev.target.closest("[data-off]");
+        if (off) { if (D.canSetup) offBox(e); else toast(e.name + " was not held for " + cname(classById(off.dataset.off))); }
+        else if (x) { at.exam = x.dataset.e; showBoard(); } else if (c) openClass(classById(c.dataset.c));
+      };
+    }
+
+    // Admin ticks the classes that did not have this exam. Only classes without marks are offered.
+    function offBox(e) {
+      var key = function (c) { return [e.id, c.cls, c.sec].join("|"); }, now = S.notHeld || [], list = D.classes.filter(function (c) { return e.wing === c.wing && colsOf(c, e.id).length && (now.indexOf(key(c)) !== -1 || !hasMarks(c, e.id)); });
+      if (!list.length) return toast("Every class has marks for " + e.name);
+      openBox("Classes that did not have " + e.name, "They are not counted as unfinished, and nothing is printed as absent or zero", '<div class="grid">' + list.map(function (c) { return '<label class="f tick"><input type="checkbox" value="' + esc(key(c)) + '"' + (now.indexOf(key(c)) !== -1 ? " checked" : "") + "><span>" + esc(cname(c)) + "</span></label>"; }).join("") + '</div><div class="formerr" role="alert" hidden style="margin-top:12px"></div>', '<span class="gap"></span><button type="button" class="btn btn-white" onclick="closeBox()">Close</button><button type="button" class="btn btn-gold" id="offSave">Save</button>');
+      $("offSave").onclick = function () {
+        var b = this, x = JSON.parse(JSON.stringify(S)), keys = list.map(key); b.disabled = true;
+        x.notHeld = now.filter(function (k) { return keys.indexOf(k) === -1; }).concat([].map.call($("box").querySelectorAll("input:checked"), function (i) { return i.value; }));
+        saveSettings(x).then(function () { closeBox(); toast("Saved"); showBoard(); }).catch(function (er) { b.disabled = false; var m = $("box").querySelector(".formerr"); m.textContent = er.message; m.hidden = false; });
       };
     }
 
@@ -358,6 +388,7 @@
 
     // One student's card: marks of the chosen exams, other tests, chart, attendance, remarks, signatures.
     function card(c, d, chosen, k) {
+      chosen = chosen.filter(function (e, i, all) { return !notHeld(c, e.id) || result(c, d, e.id, k.id).any || all.length === 1; });      // not held for this class: no empty column
       var main = chosen.filter(function (e) { return e.kind === "MAIN"; }), tests = chosen.filter(function (e) { return e.kind === "TEST"; }), res = {}, wide = main.length > 3, last = main[main.length - 1];
       chosen.forEach(function (e) { res[e.id] = result(c, d, e.id, k.id); });
       var who = [["Name", nice(k.name)], ["Class", cname(c)], [k.roll ? "Roll number" : "Admission number", k.roll || k.adm], ["Father", nice(k.father)], ["Mother", nice(k.mother)], ["Date of birth", day(k.dob)], ["Day scholar or hosteler", k.stay ? GlobeStay.name(k.stay) : ""]];
@@ -405,7 +436,7 @@
     function showSheet() { withClass(sheetAt.cls || pick.cls, drawSheet); }
     function drawSheet(c, d) {
       sheetAt.cls = c.id; $("view").onclick = $("view").oninput = $("view").onkeydown = $("view").onpaste = null;
-      var ex = examsOf(c), on = ex.filter(function (e) { return entered(c, d, e.id); }); if (!ex.some(function (e) { return e.id === sheetAt.exam; })) sheetAt.exam = ((on[on.length - 1] || ex[0]) || {}).id;
+      var ex = examsOf(c).filter(function (e) { return !notHeld(c, e.id) || entered(c, d, e.id); }), on = ex.filter(function (e) { return entered(c, d, e.id); }); if (!ex.some(function (e) { return e.id === sheetAt.exam; })) sheetAt.exam = ((on[on.length - 1] || ex[0]) || {}).id;
       if (!ex.length) { $("view").innerHTML = '<div class="panel tools">' + classPick("cPick", c.id) + "</div>" + emptyBox("No exam for this class", "Fill the maximum marks of this class in Settings."); $("cPick").onchange = function () { withClass(this.value, drawSheet); }; return; }
       var e = examById(sheetAt.exam), cols = colsOf(c, e.id), rk = ranks(c, d, e.id), all = d.students.map(function (k) { return { k: k, r: result(c, d, e.id, k.id) }; }), full = all.filter(function (x) { return x.r.full; }), top = full.slice().sort(function (a, b) { return b.r.got - a.r.got; })[0];
       var test = e.kind === "TEST", rank = showsRank(c) && !test; // a one-mark test has no grade or pass mark, here or on the card
@@ -417,12 +448,84 @@
       $("sPrint").onclick = function () { reportPrint(model); }; $("sExcel").onclick = function () { reportExcel(model); };
     }
 
+    /* ---------- the first three ranks of every class ---------- */
+    function showTop() {
+      $("view").onclick = $("view").oninput = $("view").onchange = $("view").onkeydown = $("view").onpaste = null;
+      var mine = D.classes.filter(function (c) { return c.all; }), list = S.exams.filter(function (e) { return e.kind === "MAIN" && mine.some(function (c) { return c.wing === e.wing && colsOf(c, e.id).length; }); });
+      if (!list.length) { $("view").innerHTML = emptyBox("No exam yet", "Fill the maximum marks in Settings."); return; }
+      var on = list.filter(function (e) { return mine.some(function (c) { return c.wing === e.wing && hasMarks(c, e.id); }); });
+      if (!list.some(function (e) { return e.id === topAt.exam; })) topAt.exam = (on.filter(function (e) { return e.wing === "SCHOOL"; }).pop() || on.pop() || list[0]).id;
+      var eid = topAt.exam; busy(true, "Finding the ranks");
+      api({ action: "getExamRanks", examId: eid }).then(function (d) { busy(false); if (tab === "top" && topAt.exam === eid) drawTop(examById(eid), list, d.classes); }).catch(function (e) { if (tab === "top") fail(e); else busy(false); });
+    }
+    // One entry for each section, or for each class with its sections together. rank 1, 2, 3: lists of students; notes: what is not final.
+    function topThree(e, got, whole) {
+      var by = {}, keys = [];
+      got.forEach(function (g) {
+        var c = classById(g.cls + "|" + g.sec); if (!c || !colsOf(c, e.id).length) return;
+        var k = whole ? c.key : c.id; if (!by[k]) { by[k] = { name: whole && c.wing === "SCHOOL" ? cls(c.cls) : cname(c), n: 0, wait: 0, secs: [], all: [], marks: false }; keys.push(k); }
+        var o = by[k], d = { marks: {} }, some = false;
+        g.students.forEach(function (s) { Object.keys(s.marks).forEach(function (sid) { var m = d.marks[e.id + "|" + sid] = d.marks[e.id + "|" + sid] || {}; m[s.id] = s.marks[sid]; }); });
+        var res = g.students.map(function (s) { var r = result(c, d, e.id, s.id); some = some || r.any; return { s: s, r: r, sec: cname(c) }; });
+        o.secs.push({ name: cname(c), some: some, off: !some && notHeld(c, e.id) });
+        if (!some) return;
+        o.marks = true; o.n += res.length; o.wait += res.filter(function (x) { return !x.r.full; }).length; o.all = o.all.concat(res);
+      });
+      return keys.map(function (k) {
+        var o = by[k], pass = o.all.filter(function (x) { return x.r.pass; }), sums = [], many = o.secs.length > 1; pass.forEach(function (x) { if (sums.indexOf(x.r.got) === -1) sums.push(x.r.got); }); sums.sort(function (a, b) { return b - a; });
+        o.top = sums.slice(0, 3).map(function (t) { return pass.filter(function (x) { return x.r.got === t; }).sort(function (a, b) { return a.s.name.localeCompare(b.s.name); }); });
+        o.notes = []; o.soon = false;
+        o.none = o.marks ? "" : o.secs.every(function (s) { return s.off; }) ? e.name + " was not held" : "No marks yet";
+        if (!o.marks) return o;
+        o.secs.forEach(function (s) { if (!s.some) { o.notes.push(s.name + ": " + (s.off ? "not held" : "no marks yet")); if (!s.off) o.soon = true; } });
+        if (o.wait) { o.soon = true; o.notes.push(plural(o.wait, "student") + " of " + o.n + (o.wait === 1 ? " has" : " have") + " marks missing"); }
+        if (o.soon) o.notes.unshift("Not final");
+        if (!sums.length) o.notes.push("No student has passed every subject"); else if (sums.length < 3) o.notes.push("Only " + plural(pass.length, "student") + " passed every subject");
+        return o;
+      });
+    }
+    function drawTop(e, list, got) {
+      var office = D.role !== "TEACHER", whole = office && topAt.whole && e.wing === "SCHOOL", all = topThree(e, got, whole), full = function (x) { return x.r.got + " / " + x.r.max; };
+      var rule = "Only students with all marks who passed every subject get a rank. The same total has the same rank, and the next total has the next rank." + (whole ? " Sections of a class are taken together." : "");
+      var many = function (o) { return whole && o.secs.length > 1; };
+      $("view").innerHTML = '<div class="panel tools"><label>Exam<select class="sel" id="tExam">' + options(list.map(function (x) { return [x.id, x.name + (x.wing === "COLLEGE" ? " (Inter)" : "")]; }), e.id) + "</select></label>" +
+        (office && e.wing === "SCHOOL" ? '<div class="two-way" role="group" aria-label="Rank by"><button type="button" class="chip" data-w="" aria-pressed="' + !whole + '">Section wise</button><button type="button" class="chip" data-w="1" aria-pressed="' + whole + '">Whole class</button></div>' : "") +
+        '<span class="gap" style="flex:1"></span><button type="button" class="btn btn-blue" id="tPrint">Print</button><button type="button" class="btn btn-gold" id="tExcel">Excel</button></div><p class="muted">' + esc(rule) + "</p>" +
+        '<div class="tops">' + all.map(function (o) {
+          return '<section class="panel top-c' + (o.none ? " none" : "") + '"><header><h2>' + esc(o.name) + "</h2><span>" + (o.none ? "" : plural(o.n, "student")) + "</span></header>" +
+            (o.none ? '<p class="top-0">' + esc(o.none) + "</p>" : "<ol>" + o.top.map(function (g, i) { return g.map(function (x) { return '<li><i class="md m' + (i + 1) + '" aria-label="Rank ' + (i + 1) + '">' + (i + 1) + "</i><div><b>" + esc(nice(x.s.name)) + "</b>" + (many(o) ? "<small>" + esc(x.sec) + "</small>" : "") + '</div><div class="pt"><b>' + full(x) + "</b><small>" + x.r.pct + "%</small></div></li>"; }).join(""); }).join("") + "</ol>") +
+            (o.notes.length ? '<p class="top-n' + (o.soon ? " soon" : "") + '">' + esc(o.notes.join(". ")) + ".</p>" : "") + "</section>";
+        }).join("") + "</div>";
+      $("tExam").onchange = function () { topAt.exam = this.value; showTop(); };
+      $("view").onclick = function (ev) { var w = ev.target.closest("[data-w]"); if (w) { topAt.whole = !!w.dataset.w; drawTop(e, list, got); } };
+      var model = { title: e.name + " Rank 1, 2, 3", sub: (whole ? "Class wise" : "Section wise") + ", " + D.year, wing: e.wing === "COLLEGE" ? "GLOBE JUNIOR COLLEGE" : "GLOBE SCHOOL" };
+      $("tPrint").onclick = function () {
+        paper('<section class="sheet top-p">' + reportHead(model) + '<table class="pr-tbl"><thead><tr><th>Class</th><th>Rank 1</th><th>Rank 2</th><th>Rank 3</th></tr></thead><tbody>' + all.map(function (o) {
+          return "<tr><td><b>" + esc(o.name) + "</b>" + (o.notes.length ? "<small>" + esc(o.notes.join(". ")) + ".</small>" : "") + "</td>" + (o.none ? '<td colspan="3">' + esc(o.none) + "</td>" : [0, 1, 2].map(function (i) { return "<td>" + (o.top[i] || []).map(function (x) { return "<div><b>" + esc(nice(x.s.name)) + "</b>" + (many(o) ? " (" + esc(x.sec) + ")" : "") + "<br>" + full(x) + ", " + x.r.pct + "%</div>"; }).join("") + "</td>"; }).join("")) + "</tr>";
+        }).join("") + '</tbody></table><p class="top-r">' + esc(rule) + '</p><div class="pr-sign" style="justify-content:flex-end"><span>Principal</span></div><div class="pr-foot">' + printed() + "</div></section>", model.title + " " + model.sub);
+      };
+      $("tExcel").onclick = function () {
+        var rows = []; all.forEach(function (o) {
+          o.top.forEach(function (g, i) { g.forEach(function (x) { rows.push([o.name, i + 1, nice(x.s.name), x.sec, x.s.adm, x.r.got, x.r.max, x.r.pct, o.notes.join(". ")]); }); });
+          if (!o.top.length) rows.push([o.name, "", "", "", "", "", "", "", o.none || o.notes.join(". ")]);
+        });
+        reportExcel(Object.assign({ groups: [{ heads: ["Class", "Rank", "Student", "Section", "Adm. no.", "Total", "Out of", "%", "Note"], rows: rows }] }, model));
+      };
+    }
+
     /* ---------- marks from the school's Excel files (Admin) ---------- */
     function showFill() {
-      $("view").innerHTML = sideHead("Fill marks from Excel") + '<section class="panel fillpick"><p>Choose the school’s own mark files, one or many together. You see the names and totals first. Nothing is saved until you press Save.</p><button type="button" class="btn btn-gold" id="pickFiles">Choose Excel files</button><input type="file" id="files" accept=".xlsx,.xls" multiple hidden></section><section class="panel" id="fillOut" style="padding:20px" hidden></section>';
+      var exams = S.exams.filter(function (e) { return e.wing === "SCHOOL" && e.kind === "MAIN"; }), exam = exams.some(function (e) { return e.id === at.exam; }) ? at.exam : exams[0].id;
+      var marksOf = function (eid) { return D.classes.filter(function (c) { return c.wing === "SCHOOL" && colsOf(c, eid).length && !notHeld(c, eid); }).map(function (c) { return { cls: c.cls, sec: c.sec, name: cname(c), has: hasMarks(c, eid) }; }); };
+      $("view").innerHTML = sideHead("Fill marks from Excel") + '<section class="panel fillpick"><p><b>1. Choose the exam</b></p><div class="chips" id="fillExam" role="group" aria-label="Exam">' + exams.map(function (e) { return '<button type="button" class="chip" data-fe="' + e.id + '" aria-pressed="' + (e.id === exam) + '">' + esc(e.name) + '</button>'; }).join("") + '</div><p><b>2. Choose the file</b><br>One file, or many together. You see the names and totals first. Nothing is saved until you press Save.</p><button type="button" class="btn btn-gold" id="pickFiles">Choose Excel files</button><input type="file" id="files" accept=".xlsx,.xls" multiple hidden></section><section class="panel" id="fillOut" style="padding:20px" hidden></section>';
       $("view").querySelector("[data-back]").onclick = backToMarks;
+      var showExam = function (id) { exam = at.exam = id; $("fillExam").querySelectorAll("[data-fe]").forEach(function (x) { x.setAttribute("aria-pressed", x.dataset.fe === id); }); };
+      $("fillExam").onclick = function (ev) {
+        var b = ev.target.closest("[data-fe]"); if (!b || b.dataset.fe === exam) return;
+        leave(function () { showExam(b.dataset.fe); dirty = false; SchoolMarks.stop(); $("fillOut").hidden = true; $("fillOut").innerHTML = ""; });
+      };
       $("pickFiles").onclick = function () { $("files").click(); };
-      $("files").onchange = function () { var f = Array.from(this.files); this.value = ""; if (!f.length) return; $("fillOut").hidden = false; SchoolMarks.choose(f, $("fillOut"), S, function (on) { dirty = on; }, backToMarks); };
+      $("files").onchange = function () { var f = Array.from(this.files); this.value = ""; if (!f.length) return; $("fillOut").hidden = false; SchoolMarks.choose(f, $("fillOut"), S, function (on) { dirty = on; }, backToMarks, { exam: exam, classes: marksOf, show: showExam }); };
     }
 
     /* ---------- settings (Admin) ---------- */

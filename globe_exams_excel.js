@@ -8,7 +8,7 @@ var SchoolMarks = (function () {
   var SMALL = { A: "ORCHID", B: "TULIP" }, BIG = { A: "PEARLS", B: "RUBY", CO: "CO", IIT: "CO" };
   var ONE = { ask: "name is not the same in the portal", refused: "row the portal did not accept", bad: "row with a wrong mark", differ: "mark is already in the portal and is different", totals: "total or percentage in the file is not right", ranks: "rank in the file differs from the marks", noTotal: "row where the file does not follow one rule for the total", section: "student is in another section in the portal", blank: "row with empty marks", left: "student is marked LEFT", missing: "portal student is not in these files", teachers: "class teacher differs from the portal", notes: "other note from the files" };
   var MONTH = /\b(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)(?:UARY|RUARY|CH|IL|E|Y|UST|T|TEMBER|OBER|EMBER)?\b/;
-  var box, S, mark, done, files, sheets, rows, notes, kids, answer, teachers, replace, run = 0, told;
+  var box, S, mark, done, page, files, sheets, rows, notes, kids, answer, teachers, replace, run = 0, started = 0, told;
 
   function up(v) { return String(v == null ? "" : v).trim().replace(/\s+/g, " ").toUpperCase(); }
   function bare(n) { return up(n).replace(/\([^)]*\)?/g, " "); }                     // "(H)" behind a name is a remark
@@ -158,6 +158,39 @@ var SchoolMarks = (function () {
     return Object.keys(by).map(function (k) { return { cls: by[k].cls, examId: by[k].examId, subjects: by[k].subjects.map(function (x) { return { name: x.name, max: x.max, empty: x.empty }; }) }; });
   }
 
+  // "VI to X", "I Orchid, VI CO": classes in words. all: every section the school has for this exam.
+  function classText(list, all) {
+    var out = [], run = [], order = Object.keys(S.subjects).filter(function (k) { return k.indexOf("|") === -1; }), key = function (c) { return c.cls + "|" + c.sec; }, in1 = {}; list.forEach(function (c) { in1[key(c)] = 1; });
+    var end = function () { if (run.length > 2) out.push(cls(run[0]) + " to " + cls(run[run.length - 1])); else run.forEach(function (c) { out.push(cls(c)); }); run = []; };
+    order.forEach(function (c) {
+      var secs = all.filter(function (x) { return x.cls === c; }), mine = secs.filter(function (x) { return in1[key(x)]; }); if (!secs.length) return;
+      if (mine.length === secs.length) run.push(c); else { end(); mine.forEach(function (x) { out.push(x.name); }); }
+    });
+    end(); return out.join(", ");
+  }
+  // What this choice of files means, in one or two plain lines. Used at the top and beside the button.
+  function sayAll(dry) {
+    var ids = []; files.forEach(function (f) { if (f.exam && ids.indexOf(f.exam) === -1) ids.push(f.exam); });
+    var parts = ids.map(function (id) {
+      var all = page.classes(id), used = sheets.filter(function (s) { return s.used && s.live.length && s.file.exam === id; });
+      var here = all.filter(function (c) { return used.some(function (s) { return s.cls === c.cls && (!s.sec || !c.sec || s.sec === c.sec.split(" ")[0]); }); });
+      return { exam: examName(id), what: examName(id) + ", " + (classText(here, all) || "no class"), rest: classText(all.filter(function (c) { return !c.has && here.indexOf(c) === -1; }), all) };
+    });
+    var n = dry ? dry.fresh + (replace ? dry.diff.length : 0) : 0, what = parts.map(function (p) { return p.what; }).join("; "), more = [];
+    var head = !dry ? what : n ? what + ": " + num(n) + " new " + (n === 1 ? "mark" : "marks") + " to save" : dry.diff.length ? what + ": nothing new to save" : what + ": these marks are already saved";
+    if (dry) {
+      if (n && dry.same) more.push(num(dry.same) + " marks of this file are already saved.");
+      if (dry.diff.length) more.push(num(dry.diff.length) + (dry.diff.length === 1 ? " mark is" : " marks are") + " different in the portal. See the list below.");
+      var out = rows.filter(function (r) { return !r.id; }).length; if (out) more.push(plural(out, "row") + " of the file " + (out === 1 ? "is" : "are") + " not matched to a student, so " + (out === 1 ? "it is" : "they are") + " not saved.");
+      if (!n) parts.forEach(function (p) { if (p.rest) more.push(cap(p.rest) + " still " + (/,| to /.test(p.rest) ? "have" : "has") + " no " + p.exam + " marks. Choose their file."); });
+    }
+    return { n: n, head: head, more: more };
+  }
+  // The button of the exam at the top shows the answer too, when all the files are of one exam.
+  function follow() { var e = files[0].exam; if (e && files.every(function (f) { return f.exam === e; })) { page.exam = e; page.show(e); } }
+  function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+  function away(r) { return r.id && !sameSec(r, kid(r.id)); }
+
   /* ---------- the page ---------- */
   function line(name, small, more) { return "<li><div><b>" + esc(nice(name)) + "</b><small>" + esc(small) + "</small></div>" + (more ? '<div class="sf-pick">' + more + "</div>" : "") + "</li>"; }
   function li(r, text) { return { html: line(r.name, where(r) + ". " + text), r: r, text: text }; }
@@ -165,8 +198,9 @@ var SchoolMarks = (function () {
     var L = {}, of = function (list, f) { return list.filter(f); }, all = []; sheets.forEach(function (s) { if (s.used) all = all.concat(s.rows); });
     L.ask = qs.map(function (q) {
       var r = q.rows[0], opts = '<option value="">Leave out</option>' + q.pool.slice().sort(function (a, b) { return a.name.localeCompare(b.name); }).map(function (k) { return '<option value="' + k.id + '"' + (k.id === q.id ? " selected" : "") + ">" + esc(nice(k.name) + ", " + place(k)) + "</option>"; }).join("");
-      var small = r.sheet.name + ", " + q.rows.map(function (x) { return examName(x.sheet.file.exam); }).join(", ") + (q.rows[1] ? "" : ", row " + r.row) + "." + (r.many ? " This name is there more than once." : "");
-      return { r: r, text: q.id ? "Saved as " + kid(q.id).name : "Name not found in the portal", html: line(r.name, small, (!q.id && q.guess && answer[q.key] === undefined ? '<button type="button" class="btn btn-white btn-sm" data-same="' + esc(q.key) + '">Same as ' + esc(nice(q.guess.name) + ", " + place(q.guess)) + "</button>" : "") + '<select class="sel" data-pick="' + esc(q.key) + '" aria-label="Student for ' + esc(r.name) + '">' + opts + "</select>") };
+      var small = r.sheet.name + ", " + q.rows.map(function (x) { return examName(x.sheet.file.exam); }).join(", ") + (q.rows[1] ? "" : ", row " + r.row) + "." + (r.many ? " This name is there more than once." : ""), far = q.rows.filter(away)[0];
+      var other = far ? "The file says " + cls(r.sheet.cls + " " + r.sheet.sec) + ", the portal " + place(kid(far.id)) + ". Check that it is the same student." : "";
+      return { r: r, text: (q.id ? "Saved as " + kid(q.id).name : "Name not found in the portal") + (other ? ". " + other : ""), html: line(r.name, small, (other ? '<span class="sf-far">' + esc(other) + "</span>" : "") + (!q.id && q.guess && answer[q.key] === undefined ? '<button type="button" class="btn btn-white btn-sm" data-same="' + esc(q.key) + '">Same as ' + esc(nice(q.guess.name) + ", " + place(q.guess)) + "</button>" : "") + '<select class="sel" data-pick="' + esc(q.key) + '" aria-label="Student for ' + esc(r.name) + '">' + opts + "</select>") };
     });
     L.bad = of(rows, function (r) { return r.bad.length; }).map(function (r) { return li(r, r.bad.join(". ")); });
     L.refused = (dry && dry.errors || []).map(function (e) { var r = dry.sent[e.row] || rows[0]; return li(r, e.error); });
@@ -213,18 +247,18 @@ var SchoolMarks = (function () {
       if (mine !== run) return; d.sent = sent; var now = {}; box.querySelectorAll("details[data-g]").forEach(function (x) { now[x.dataset.g] = x.open; });
       paint(d, now); var b = $("smSave"), n = d.fresh + (replace ? d.diff.length : 0);
       if (d.errors.length) { b.textContent = "Not ready"; return; }
-      b.textContent = n ? "Save " + num(n) + " marks" : "Everything is already saved"; b.disabled = !n; if (!n) mark(false);
+      b.textContent = n ? "Save " + num(n) + " marks" : "Choose another file"; b.disabled = false; if (!n) { mark(false); b.onclick = function () { $("pickFiles").click(); }; return; }
       b.onclick = function () {
         var q = questions().filter(function (x) { return x.open; }).length;
         if (q && !told) { told = true; $("smSay").textContent = plural(q, "name needs", "names need") + " your answer at the top. Press Save again to save without " + (q === 1 ? "it." : "them."); box.querySelector(".sf-stop").scrollIntoView({ block: "center" }); toast($("smSay").textContent); return; }
         b.disabled = true; b.textContent = "Saving…"; box.querySelectorAll("select,input,[data-same]").forEach(function (x) { x.disabled = true; }); busy(true, "Saving the marks"); run++;
-        api(body(false)).then(function (r) { busy(false); mark(false); toast(num(r.saved) + " marks saved"); done(); })
+        api(body(false)).then(function (r) { busy(false); mark(false); toast(num(r.saved) + " marks saved"); done(files[0].exam); })
           .catch(function (e) { busy(false); draw(); toast(e.message); });
       };
-    }).catch(function (e) { if (mine !== run) return; $("smSave").textContent = "Not checked"; $("smSay").textContent = e.message; });
+    }).catch(function (e) { if (mine !== run) return; $("smSave").textContent = "Not checked"; box.querySelector(".savebar span").textContent = "The marks could not be checked. Nothing is saved."; $("smSay").textContent = e.message; });
   }
   function paint(dry, was) {
-    var qs = questions(), L = lists(qs, dry), go = ready(), need = qs.filter(function (q) { return q.open; }).length, wait = files.filter(function (f) { return !f.exam; }).length;
+    var qs = questions(), L = lists(qs, dry), go = ready(), need = qs.filter(function (q) { return q.open; }).length, wait = files.filter(function (f) { return !f.exam; }).length, say = sayAll(dry);
     var group = function (id, title, hint, first) { var a = L[id]; return a.length ? '<details class="sf-box" data-g="' + id + '"' + ((was[id] === undefined ? first : was[id]) ? " open" : "") + "><summary><b>" + a.length + "</b> " + esc(a.length > 1 ? title : ONE[id] || title) + "</summary>" + (hint ? '<p class="hint">' + esc(hint) + "</p>" : "") + "<ul>" + a.map(function (x) { return x.html; }).join("") + "</ul></details>" : ""; };
     var add = function (list, f) { return list.reduce(function (n, r) { return n + f(r); }, 0); }, told1 = function (r) { return typeof r.total === "number" ? r.total : 0; }, read = function (r) { return typeof r.total === "number" ? r.sum : 0; };
     var line1 = function (heads, list) { return "<tr>" + heads.map(function (h) { return "<td>" + esc(h) + "</td>"; }).join("") + "<td>" + [list.length, list.filter(function (r) { return r.id && !r.bad.length; }).length, num(add(list, told1)), num(add(list, read))].join("</td><td>") + "</td></tr>"; };
@@ -232,8 +266,10 @@ var SchoolMarks = (function () {
     var order = Object.keys(S.subjects), used = sheets.filter(function (s) { return s.used; }).sort(function (a, b) { return order.indexOf(a.cls) - order.indexOf(b.cls) || (a.sec < b.sec ? -1 : a.sec > b.sec ? 1 : 0); });
     var maxText = function (s) { var by = {}; s.cols.forEach(function (x) { if (x.max) (by[x.max] = by[x.max] || []).push(nice(x.name)); }); return Object.keys(by).sort(function (a, b) { return b - a; }).map(function (m, i) { return i ? by[m].join(", ") + " " + m : m; }).join("; "); };
     box.innerHTML = '<div class="sf-wrap"><table class="sf-t"><thead><tr><th>File</th><th>Exam</th></tr></thead><tbody>' + files.map(function (f, i) { return '<tr><td style="white-space:normal">' + esc(f.name) + '</td><td><select class="sel" data-file="' + i + '" aria-label="Exam of ' + esc(f.name) + '">' + options([["", "Choose the exam"]].concat(S.exams.filter(function (e) { return e.wing === "SCHOOL" && e.kind === "MAIN"; }).map(function (e) { return [e.id, e.name]; })), f.exam) + "</select></td></tr>"; }).join("") + "</tbody></table></div>" +
-      '<p class="sf-head">' + num(go.length) + " of " + num(rows.length) + " mark rows are ready to save</p>" +
-      (wait ? '<div class="sf-stop"><b>Choose the exam of ' + (wait === 1 ? "one file" : wait + " files") + ".</b> The file name does not tell it.</div>" : "") +
+      files.map(function (f, i) {
+        return f.exam ? "" : '<div class="sf-stop"><b>Which exam is this file?</b> You chose ' + esc(examName(page.exam)) + ", but " + esc(f.why) + '.<div class="sf-two">' + [page.exam].concat(f.other).map(function (id) { return '<button type="button" class="btn btn-white btn-sm" data-ex="' + i + "|" + id + '">It is ' + esc(examName(id)) + "</button>"; }).join("") + "</div></div>";
+      }).join("") + (wait > 1 ? '<p style="margin:0 0 12px"><button type="button" class="btn btn-blue" id="smAll">Use the exam written on each file</button></p>' : "") +
+      (wait === files.length ? "" : '<p class="sf-head" id="smHead">' + esc(say.head) + "</p>" + (say.more.length ? '<p class="sf-more1">' + esc(say.more.join(" ")) + "</p>" : "")) +
       (need ? '<div class="sf-stop"><b>' + plural(need, "name needs", "names need") + ' your answer.</b> The spelling is not the same in the portal. Press “Same as” if it is the same student. One answer is used for all the exams.</div>' : "") +
       group("ask", "names are not the same in the portal", "Choose the student, or leave it out. A name left out is not saved.", true) +
       (rows.length ? '<div class="sf-wrap" style="margin-top:12px"><table class="sf-t"><thead><tr><th>Exam</th><th>Students</th><th>Ready</th><th>Totals in the file</th><th>Our totals</th></tr></thead><tbody>' + perExam + "</tbody></table></div>" : "") +
@@ -249,8 +285,10 @@ var SchoolMarks = (function () {
       group("section", "students are in another section in the portal", "The marks are saved. The section is not changed.") +
       group("blank", "rows with empty marks", "Only the marks that are there are saved.") + group("left", "students are marked LEFT", "") +
       group("missing", "portal students are not in these files", "Nothing is changed for them.") + group("teachers", "class teachers differ from the portal", "Nothing is changed. Correct them in Students if the file is right.") + group("notes", "other notes from the files", "") +
-      '<p id="smSay" class="bad-txt" role="alert" style="margin-top:12px"></p><div class="savebar" style="margin-top:12px"><span>' + (wait ? "Choose the exam first" : "Nothing is saved yet") + '</span><button type="button" class="btn btn-white" id="smList">Excel of these lists</button><button type="button" class="btn btn-gold" id="smSave" disabled>' + (go.length && !wait ? "Checking…" : "Nothing to save") + "</button></div>";
-    box.querySelectorAll("[data-file]").forEach(function (e) { e.onchange = function () { files[e.dataset.file].exam = e.value; draw(); }; });
+      '<p id="smSay" class="bad-txt" role="alert" style="margin-top:12px"></p><div class="savebar" style="margin-top:12px' + (wait === files.length ? ";display:none" : "") + '"><span>' + (wait ? "Choose the exam first" : !go.length ? "No marks to save" : !dry ? "Checking the marks…" : dry.errors.length ? "Correct the rows at the top first" : say.n ? esc(say.head) + ". Not saved yet." : dry.diff.length ? "Nothing new to save" : "Already saved") + '</span><button type="button" class="btn btn-white" id="smList">Excel of these lists</button><button type="button" class="btn btn-gold" id="smSave" disabled>' + (go.length && !wait ? "Checking…" : "Nothing to save") + "</button></div>";
+    box.querySelectorAll("[data-file]").forEach(function (e) { e.onchange = function () { files[e.dataset.file].exam = e.value; follow(); draw(); }; });
+    box.querySelectorAll("[data-ex]").forEach(function (e) { e.onclick = function () { var p = e.dataset.ex.split("|"); files[p[0]].exam = p[1]; follow(); draw(); }; });
+    if ($("smAll")) $("smAll").onclick = function () { files.forEach(function (f) { if (!f.exam) f.exam = f.other[0]; }); follow(); draw(); };
     box.querySelectorAll("[data-pick]").forEach(function (e) { e.onchange = function () { answer[e.dataset.pick] = e.value; draw(); }; });
     box.querySelectorAll("[data-same]").forEach(function (e) { e.onclick = function () { answer[e.dataset.same] = qs.filter(function (q) { return q.key === e.dataset.same; })[0].guess.id; draw(); }; });
     if ($("smRep")) $("smRep").onchange = function () { replace = this.checked; draw(); };
@@ -261,20 +299,27 @@ var SchoolMarks = (function () {
     };
   }
   // list: files. out: where to draw. settings: of getExams. dirty(true) while something is waiting to be saved. after: when it is saved.
-  function choose(list, out, settings, dirty, after) {
+  // on: { exam: the exam Admin chose, classes(exam): [{ cls, sec, name, has marks }] }
+  function choose(list, out, settings, dirty, after, on) {
+    page = on; var id = ++started;
     box = out; S = settings; mark = dirty; done = after; if (!window.XLSX) { box.innerHTML = '<p class="sf-head bad-txt">Reading Excel needs the internet. Try again.</p>'; return Promise.resolve(); }
     files = []; sheets = []; notes = []; rows = []; answer = {}; replace = told = false; teachers = null; run++; box.innerHTML = '<p class="sf-head">Reading the files…</p>';
     return Promise.all([api({ action: "importExamMarks", list: true, rows: [], fit: [] }), api({ action: "getClassTeachers" }).catch(function () { return {}; })].concat(list.map(function (f) {
       return f.arrayBuffer().then(function (b) { return [f.name, XLSX.read(b, { type: "array" })]; }).catch(function () { throw new Error(f.name + " could not be opened."); });
     }))).then(function (got) {
+      if (id !== started) return;
       kids = got[0].students.map(function (k) { return { id: k.id, name: k.name, cls: k.cls, sec: up(k.sec) }; }); teachers = got[1].classes || null; S.rev = got[0].rev;
       got.slice(2).forEach(function (x) {
         var f = { name: x[0], exam: examIn(x[0]) }, from = sheets.length; files.push(f);
         x[1].SheetNames.forEach(function (n) { if (x[1].Sheets[n]["!ref"]) readSheet(f, n, XLSX.utils.sheet_to_json(x[1].Sheets[n], { header: 1, defval: "", blankrows: true, range: 0 })); });
-        if (!f.exam) { var ex = sheets.slice(from).map(function (s) { return s.exam; }); if (ex.length && ex[0] && ex.every(function (e) { return e === ex[0]; })) f.exam = ex[0]; }
+        // The exam is the one Admin chose. When the file says another, it is asked, never followed silently.
+        var said = f.exam, ex = sheets.slice(from).map(function (s) { return s.exam; }), inside = ex.length && ex[0] && ex.every(function (e) { return e === ex[0]; }) ? ex[0] : "";
+        f.other = [said, inside].filter(function (e, i, a) { return e && e !== page.exam && a.indexOf(e) === i; });
+        f.why = said && said !== page.exam ? "the file name “" + f.name + "” says " + examName(said) + (inside && inside !== said ? " and the sheets inside say " + examName(inside) : "") : "the sheets inside “" + f.name + "” say " + examName(inside);
+        f.exam = f.other.length ? "" : page.exam;
       });
       if (!sheets.length) throw new Error("No sheet with marks was found. " + notes.join(" ")); draw();
-    }).catch(function (e) { mark(false); box.innerHTML = '<p class="sf-head bad-txt">' + esc(e.message) + "</p>"; });
+    }).catch(function (e) { if (id !== started) return; mark(false); box.innerHTML = '<p class="sf-head bad-txt">' + esc(e.message) + "</p>"; });
   }
-  return { choose: choose, get: function () { return { rows: rows, sheets: sheets, files: files, lists: lists(questions(), null), questions: questions() }; } };
+  return { choose: choose, stop: function () { run++; started++; }, get: function () { return { rows: rows, sheets: sheets, files: files, lists: lists(questions(), null), questions: questions() }; } };
 })();
