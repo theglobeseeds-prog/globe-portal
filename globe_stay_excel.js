@@ -18,33 +18,54 @@ var GlobeStayExcel = (function () {
   function classOf(v) { var s = up(v).replace(/^CLASS\s*/, "").replace(/(\d)(ST|ND|RD|TH)$/, "$1"); return /^(10|[1-9])$/.test(s) ? ROMAN[s] : ROMAN.indexOf(s) > 0 ? s : ""; }
 
   /* ---------- reading the file ---------- */
+  // A list of children who left, or of another year. Never read as the hostel list of now.
+  function oldList(t) { var y = t.match(/20\d\d/g) || []; return /\b(LEFT|OLD|VACAT\w*|DISCONT\w*|RELIEV\w*|PREVIOUS|LAST|PAST)\b/.test(t) || (y.length > 0 && y.indexOf("2026") < 0); }
   function read(book) {
-    var out = { hostel: [], rte: [], notes: [], sheets: [], boys: false, girls: false };
+    var out = { hostel: [], rte: [], notes: [], sheets: [], boys: false, girls: false, unread: [] };
     book.SheetNames.forEach(function (name) {
       var ws = book.Sheets[name]; if (!ws || !ws["!ref"]) return;
       var ref = XLSX.utils.decode_range(ws["!ref"]), cell = function (r, c) { var x = c < 0 ? null : ws[XLSX.utils.encode_cell({ r: r, c: c })]; return x && x.v !== undefined && x.t !== "e" ? x.v : ""; };
       var last = Math.min(ref.e.c, 60), top = -1, h = [], r, c;
       for (r = 0; r <= Math.min(ref.e.r, 12) && top < 0; r++) { h = []; for (c = 0; c <= last; c++) h.push(up(cell(r, c))); if (h.indexOf("STUDENT NAME") >= 0) top = r; }
-      if (top < 0) return;
+      var title = up(name) + " " + up(cell(0, 0)), old = oldList(title), kids = /BOY|GIRL/.test(title);
+      // hard: the boys or girls list itself. The other hostel sheets stop the Day scholar save only until Admin answers.
+      var unread = function (why, hard) { out.unread.push({ name: name.trim(), hard: hard, ok: false }); out.notes.push('Sheet "' + name + '" was not read: ' + why); };
+      if (top < 0) { if (/HOSTEL/.test(title)) unread("the heading STUDENT NAME is missing.", kids && !old); else if (/\bRTE\b|FREE EDUCATION/.test(title)) out.notes.push('Sheet "' + name + '" was not read: the heading STUDENT NAME is missing.'); return; }
       var at = function (names, from) { for (var i = from || 0; i < h.length; i++) if (names.indexOf(h[i]) >= 0) return i; return -1; };
       var k = { name: at(["STUDENT NAME"]), cls: at(["CLASS", "STUDING CLASS", "STUDYING CLASS"]), mob: at(["MOBILE NUMBER", "PHONE NUMBER", "MOBILE NO"]), hos: at(["HOSTEL AMOUNT"]) }, list = [];
-      var title = up(name) + " " + up(cell(0, 0)), isHostel = k.hos >= 0, isRte = !isHostel && /\bRTE\b|FREE EDUCATION/.test(title);
-      if (!isHostel && !isRte) return;
-      if (k.cls < 0) { out.notes.push('Sheet "' + name + '" was not read: the class heading is missing.'); return; }
+      var isRte = k.hos < 0 && /\bRTE\b|FREE EDUCATION/.test(title), isHostel = !isRte && !old && (k.hos >= 0 || (kids && /HOSTEL/.test(title)));
+      if (!isRte && !isHostel) { if (k.hos >= 0 || /HOSTEL/.test(title)) unread(old ? "it is a list of children who left, or of another year." : "it is not the boys or girls list.", false); return; }
+      if (k.cls < 0) { if (isHostel) unread("the heading CLASS is missing in row " + (top + 1) + ".", true); else out.notes.push('Sheet "' + name + '" was not read: the heading CLASS is missing in row ' + (top + 1) + "."); return; }
+      k.no = at(["S.NO", "S NO", "S.NO.", "S. NO", "SL NO", "SL.NO"]);
       if (isHostel) {
         k.net = at(["NET AMOUNT"]); k.hosPaid = at(["PAID"], k.hos); k.hosLeft = at(["BALANCE"], k.hosPaid); k.sch = at(["SCHOOL NET AMOUNT"]); k.schPaid = at(["PAID"], k.sch); k.schLeft = at(["BALANCE"], k.schPaid);
-        if ([k.net, k.hosPaid, k.hosLeft, k.sch, k.schPaid, k.schLeft].some(function (i) { return i < 0; })) { out.notes.push('Sheet "' + name + '" was not read: a heading is missing or changed.'); return; }
+        // Hosteler needs only the name and the class. Without a fee heading only the fee check is left out.
+        var lost = [["net", "NET AMOUNT"], ["hos", "HOSTEL AMOUNT"], ["hosPaid", "PAID, after HOSTEL AMOUNT"], ["hosLeft", "BALANCE, after HOSTEL AMOUNT"], ["sch", "SCHOOL NET AMOUNT"], ["schPaid", "PAID, after SCHOOL NET AMOUNT"], ["schLeft", "BALANCE, after SCHOOL NET AMOUNT"]].filter(function (x) { return k[x[0]] < 0 || (/^hos./.test(x[0]) && k.hos < 0) || (/^sch./.test(x[0]) && k.sch < 0) || (/^hos./.test(x[0]) && k.sch >= 0 && k[x[0]] > k.sch); }).map(function (x) { return x[1]; });
+        if (lost.length) out.notes.push('Sheet "' + name + '": the names are read, but its fees are not in Fee check. In row ' + (top + 1) + " this heading is missing or changed: " + lost.join("; ") + ".");
+        if (k.mob < 0) out.notes.push('Sheet "' + name + '": the heading MOBILE NUMBER is missing, so more names have to be asked.');
       } else { k.adm = at(["ADMISSION NUMBER"]); k.paid = at(["FEE PAID"]); k.now = h.findIndex(function (x) { return /^PRESENT STUDENT/.test(x); }); }
-      var below = false;
+      // The total row has no name, no class and no number. The names under it are not in the list any more; so are names after three empty
+      // rows, when the total was deleted. If its amounts are not the sum of the rows above and the S.NO goes on counting, it was only a gap and the list goes on.
+      var below = "", gap = "", empty = 0, most = 0, sums = [], total = false;
       for (r = top + 1; r <= ref.e.r; r++) {
-        var raw = up(cell(r, k.name));
-        if (!raw) { if (isHostel && money(cell(r, k.hos))) below = true; continue; }      // the total row: the names under it are not in the total
-        var o = { sheet: name, row: r + 1, raw: raw, name: raw.replace(/\([^)]*\)?/g, " ").replace(/\s+/g, " ").trim(), co: /\(\s*CO\s*\)/.test(raw), cls: classOf(cell(r, k.cls)), mob: mobile(cell(r, k.mob)), hold: [], id: "", none: false, yes: false };
+        var raw = up(cell(r, k.name)), no = Number(up(cell(r, k.no))) || 0;
+        if (!raw) {
+          if (!isHostel) continue;
+          var big = false, sum = false; for (c = 0; c <= last; c++) { var v = money(cell(r, c)); if (v > 999) { big = true; if (v === sums[c]) sum = true; } }
+          if (classOf(cell(r, k.cls)) || (no && big)) { if (!below) { out.notes.push(name + ", row " + (r + 1) + ": there is a student without a name."); out.unclear = true; } empty = 0; continue; }
+          if (big && !below) { if (!sum) out.notes.push(name + ", row " + (r + 1) + ": there are amounts without a name, and they are not the total of the rows above."); if (list.length) { total = total || sum; gap = (sum ? "under the total, row " : "under the amounts without a name, row ") + (r + 1); } }
+          else if (++empty > 2 && list.length && !gap) gap = "under empty rows, from row " + (r + 2 - empty);
+          continue;
+        }
+        empty = 0;
+        if (gap && !below) { if (!total && no > most && most) gap = ""; else below = gap; }
+        if (!below) { most = Math.max(most, no); for (c = 0; c <= last; c++) sums[c] = (sums[c] || 0) + (money(cell(r, c)) || 0); }
+        var o = { sheet: name, row: r + 1, raw: raw, name: raw.replace(/\([^)]*\)?/g, " ").replace(/\s+/g, " ").trim(), co: /\(\s*CO\s*\)/.test(raw), cls: classOf(cell(r, k.cls)), mob: mobile(cell(r, k.mob)), hold: [], id: "", none: false, yes: false, inHostel: false };
         if (!o.cls) { out.notes.push(name + ", row " + o.row + ": " + raw + ". Not read, the class is not clear."); if (isHostel) out.unclear = true; continue; }
         if (isHostel) {
-          o.below = below; o.bad = [];
-          ["net", "hos", "hosPaid", "hosLeft", "sch", "schPaid", "schLeft"].forEach(function (x) { o[x] = money(cell(r, k[x])); if (o[x] === null) { o.bad.push("an amount is not a number"); o[x] = 0; } });
-          if (!below) {
+          o.below = below; o.bad = []; o.noFee = lost.length > 0;
+          if (!o.noFee) ["net", "hos", "hosPaid", "hosLeft", "sch", "schPaid", "schLeft"].forEach(function (x) { o[x] = money(cell(r, k[x])); if (o[x] === null) { o.bad.push("an amount is not a number"); o[x] = 0; } });
+          if (!below && !o.noFee) {
             if (o.net !== o.hos + o.sch) o.bad.push("net amount is not hostel and school together");
             if (o.hosLeft !== o.hos - o.hosPaid || o.schLeft !== o.sch - o.schPaid) o.bad.push("a balance is not the fee minus paid");
           }
@@ -163,51 +184,57 @@ var GlobeStayExcel = (function () {
     // Why a found student is not saved without a tick of its own (hold), or cannot be saved here at all (stop).
     function hostelHold(r) { var s = by[r.id], a = []; if (s && s.type === D) a.push("the portal says Day scholar now"); return a; }
     function rteStop(r) { var s = by[r.id]; return !s ? "" : s.category && s.category !== "RTE" ? "Has another fee category: " + (s.cats[s.category] || s.category) : s.heads.tuition[2] > 0 ? "Tuition " + rs(s.heads.tuition[2]) + " is already paid in the portal, so it cannot be made fully free" : ""; }
-    function toHostel() { return live(data.hostel).filter(function (r) { return !r.below && by[r.id].type !== H && (r.yes || !hostelHold(r).length); }); }
+    function toHostel() { return live(data.hostel).filter(function (r) { return by[r.id].type !== H && (r.below ? r.inHostel : r.yes || !hostelHold(r).length); }); }
     function toRte() { return live(data.rte).filter(function (r) { return !r.left && !r.clear && by[r.id].category !== "RTE" && !rteStop(r) && (r.yes || !r.hold.length); }); }
     // Under the total = not in the hostel list any more (the school, 28 December 2026). Admin ticks each of them.
-    function under() { return live(data.hostel).filter(function (r) { return r.below && by[r.id].todo === "NONE"; }); }
+    function under() { return live(data.hostel).filter(function (r) { return r.below && !r.inHostel && by[r.id].todo === "NONE"; }); }
     function others() { var used = {}; data.hostel.concat(data.rte.filter(function (r) { return r.left; })).forEach(function (r) { if (r.id) used[r.id] = true; else if (r.left && r.guess && !r.none) used[r.guess] = true; }); return all.filter(function (s) { return s.todo === "NONE" && !used[s.id]; }); }
     function dayStop() {
       var n = open_(data.hostel).length, l = open_(data.rte).filter(function (r) { return r.left; }).length;
-      return data.unclear ? "A row of the hostel sheets has no clear class. Correct the file and choose it again." : !data.boys || !data.girls ? "The file needs both hostel sheets, boys and girls. Without one of them a hosteler would become a day scholar." :
-        n ? "First answer " + (n === 1 ? "the 1 name" : "the " + n + " names") + " in Hostel. One of these students could be a hosteler." :
+      var hard = data.unread.filter(function (u) { return u.hard; })[0], soft = data.unread.some(function (u) { return !u.hard && !u.ok; });
+      return data.unclear ? "A row of the hostel sheets has no name or no clear class. See the notes in Hostel, correct the file and choose it again." : hard ? 'The hostel sheet "' + hard.name + '" was not read. See the notes in Hostel, correct the file and choose it again.' : !data.boys || !data.girls ? "The file needs both hostel sheets, boys and girls. Without one of them a hosteler would become a day scholar." :
+        soft ? "Look at the hostel sheets that were not read, and tick them below." : n ? "First answer " + (n === 1 ? "the 1 name" : "the " + n + " names") + " in Hostel. One of these students could be a hosteler." :
         l ? "First answer " + (l === 1 ? "the 1 name" : "the " + l + " names") + " marked LEFT in RTE free seats. A child who left must not become a Day scholar." : "";
     }
 
     function where(r) { return "Class " + r.cls + (r.co ? ", CO" : "") + ". " + r.sheet.trim() + ", row " + r.row + "."; }
-    function one(t) { return t.replace(/^(name|student)s are/, "$1 is").replace(/^names need/, "name needs").replace(/^(name|student)s/, "$1").replace(/^of these hostelers have/, "of these hostelers has").replace(/^rows of the file do/, "row of the file does"); }
+    function one(t) { return t.replace(/^(name|student)s are/, "$1 is").replace(/^names need/, "name needs").replace(/^(name|student|note)s/, "$1").replace(/^of these hostelers have/, "of these hostelers has").replace(/^rows of the file do/, "row of the file does"); }
     function group(key, title, list, hint, first) {
       if (!list.length) return ""; var on = opened[key] === undefined ? first : opened[key];
       return '<details class="sx-box" data-g="' + key + '"' + (on ? " open" : "") + "><summary><b>" + list.length + "</b> " + esc(list.length === 1 ? one(title) : title) + "</summary>" + (hint ? "<p>" + esc(hint) + "</p>" : "") + "<ul>" + list.join("") + "</ul></details>";
     }
     function row(name, small, right) { return "<li><div><b>" + esc(name) + "</b>" + [].concat(small).filter(Boolean).map(function (t) { return "<small>" + esc(t) + "</small>"; }).join("") + "</div>" + (right ? '<div class="sx-do">' + right + "</div>" : "") + "</li>"; }
-    function asking(rows, kind) {
+    function asking(rows, kind, list) {
       var used = {}; rows.forEach(function (r) { if (r.id) used[r.id] = true; });
-      return open_(rows).map(function (r) {
+      return (list || open_(rows)).map(function (r) {
         var i = kind + rows.indexOf(r), g = by[r.guess], pool = all.filter(function (s) { return !used[s.id] && (s.className === r.cls || s === g); });
-        return row(r.raw, [where(r), r.left ? "Marked LEFT in the file." : "", r.many ? "This name is there more than once." : "", g ? r.hint : "No student with this name was found in the class."],
+        return row(r.raw, [where(r), r.below ? "Reason: " + r.below + "." : "", r.left ? "Marked LEFT in the file." : "", r.many ? "This name is there more than once." : "", g ? r.hint : "No student with this name was found in the class."],
           (g ? '<button type="button" class="btn btn-gold btn-sm" data-same="' + i + '">Same as ' + esc(g.name + ", " + place(g)) + "</button>" : "") +
           '<select class="sel" data-pick="' + i + '" aria-label="Student for ' + esc(r.raw) + '"><option value="">Choose the student</option><option value="-">Not in the portal</option>' + pool.map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.name + ", " + place(s)) + "</option>"; }).join("") + "</select>");
       });
     }
     function differs(list) { return list.some(function (r) { return r.differs; }); }
-    function found(rows, list, kind, tick) {
+    function found(rows, list, kind, tick, hos) {
       return list.slice().sort(function (a, b) { return !!b.differs - !!a.differs; }).map(function (r) {
         var s = by[r.id], i = kind + rows.indexOf(r), t = tick ? tick(r) : "";
         return row(s.name + ", " + place(s), ["In the file: " + r.raw + ", class " + r.cls + ". " + (r.why ? r.why.charAt(0).toUpperCase() + r.why.slice(1) : "Chosen by you") + ".", r.co && s.section !== "CO" ? "The file says CO, the portal says " + place(s) + "." : "", t ? "Reason: " + t + "." : ""],
-          (t ? '<label class="sx-tick"><input type="checkbox" data-yes="' + i + '"' + (r.yes ? " checked" : "") + "> " + (kind === "R" ? "Free seat" : r.below ? "Day scholar" : "Hosteler") + "</label>" : "") + '<button type="button" class="btn btn-white btn-sm" data-not="' + i + '">Not this student</button>');
+          (t ? '<label class="sx-tick"><input type="checkbox" data-' + (hos ? "hos" : "yes") + '="' + i + '"' + ((hos ? r.inHostel : r.yes) ? " checked" : "") + "> " + (kind === "R" ? "Free seat" : r.below && !hos ? "Day scholar" : "Hosteler") + "</label>" : "") + '<button type="button" class="btn btn-white btn-sm" data-not="' + i + '">Not this student</button>');
       });
     }
     function gone(rows, kind) { return rows.filter(function (r) { return r.none; }).map(function (r) { return row(r.raw, where(r), '<button type="button" class="btn btn-white btn-sm" data-not="' + kind + rows.indexOf(r) + '">Choose again</button>'); }); }
 
+    // Said on top, so that a sheet that was not read is seen at once.
+    function sheetsMissing() { var m = [data.boys ? "" : "boys", data.girls ? "" : "girls"].filter(Boolean); return data.hostel.length && m.length ? '<p class="sx-stop" style="margin-top:14px">The hostel sheet of the ' + m.join(" and ") + " was not read. Choose the school's file as it was, without changing it.</p>" : ""; }
     function hostel() {
-      var R = data.hostel.filter(function (r) { return !r.below; }), low = data.hostel.length - R.length, L = live(R), hold = L.filter(function (r) { return by[r.id].type !== H && hostelHold(r).length; }), done = L.filter(function (r) { return by[r.id].type === H; }), clear = L.filter(function (r) { return hold.indexOf(r) < 0 && done.indexOf(r) < 0; }), n = toHostel().length;
+      var R = data.hostel.filter(function (r) { return !r.below; }), low = data.hostel.filter(function (r) { return r.below && !r.none && (r.id || !r.guess); }), L = live(R), hold = L.filter(function (r) { return by[r.id].type !== H && hostelHold(r).length; }), done = L.filter(function (r) { return by[r.id].type === H; }), clear = L.filter(function (r) { return hold.indexOf(r) < 0 && done.indexOf(r) < 0; }), n = toHostel().length;
+      var easy = hold.filter(function (r) { return !r.differs; });      // only the portal says Day scholar; the name itself is sure or was chosen
       var bus = L.filter(function (r) { var b = by[r.id].heads.bus; return (r.yes || !hostelHold(r).length || by[r.id].type === H) && (b[0] || b[2]); });
-      foot(n ? "Save " + n + " as Hosteler" : "", n ? "" : done.length && !hold.length ? "Every student found here is saved as Hosteler." : "Nothing to save.", function () { return stays(toHostel().map(function (r) { return r.id; }), H); });
+      foot(n ? "Save " + n + " as Hosteler" : "", n ? "" : done.length && !hold.length ? (open_(data.hostel).length ? "The students found are saved as Hosteler. Answer the names above." : "Already saved: all " + plural(done.length) + " found here are Hosteler. Nothing more to press here.") : hold.length ? "Tick the students who stay in the hostel. The Save button then comes here." : "Nothing to save.", function () { return stays(toHostel().map(function (r) { return r.id; }), H); });
       return '<p class="sx-sum"><b>' + L.length + " of " + R.length + "</b> names were found in the portal. The section comes from the portal.</p>" +
-        (low ? '<p class="sx-sum">' + low + " more names are under the total. They are not saved as Hosteler.</p>" : "") + group("ha", "names need your answer", asking(data.hostel, "H"), 'Press "Same as" only if it is the same student.', true) +
+        group("ha", "names need your answer", asking(data.hostel, "H"), 'Press "Same as" only if it is the same student.', true) +
+        (easy.length > 1 ? '<p class="sx-all"><button type="button" class="btn btn-white btn-sm" id="sxAll">' + (easy.every(function (r) { return r.yes; }) ? "Take away these " : "Tick these ") + easy.length + " as Hosteler</button>" + (easy.length < hold.length ? " The names with another mobile need their own tick." : "") + "</p>" : "") +
         group("hh", "students: does this student stay in the hostel?", found(data.hostel, hold, "H", function (r) { return hostelHold(r).join(", "); }), "Not saved without your tick.", true) +
+        group("hu", "names are not in the count of the hostel sheet", asking(data.hostel, "H", low.filter(function (r) { return !r.id; })).concat(found(data.hostel, low.filter(function (r) { return r.id && by[r.id].type !== H; }), "H", function (r) { return r.below; }, true), low.filter(function (r) { return r.id && by[r.id].type === H; }).map(function (r) { return row(by[r.id].name + ", " + place(by[r.id]), ["In the file: " + r.raw + ", class " + r.cls + ". Reason: " + r.below + ".", "The portal says Hosteler now. Change it in the first window if that is wrong."]); })), "Not saved as Hosteler without your tick.", true) +
         group("hf", "students to save as Hosteler", found(data.hostel, clear, "H"), differs(clear) ? OTHER : "", differs(clear)) + group("hd", "students are Hosteler already", found(data.hostel, done, "H"), "", false) +
         group("hb", "of these hostelers have bus money in the portal", bus.map(function (r) { var s = by[r.id], b = s.heads.bus; return row(s.name + ", " + place(s), "Bus fee " + rs(b[0]) + ", paid " + rs(b[2]) + "."); }), 'It is not changed. Afterwards look in "To correct".', false) + group("hn", "names are not in the portal", gone(data.hostel, "H"), "Add them on the Students page first.", false);
     }
@@ -217,8 +244,9 @@ var GlobeStayExcel = (function () {
       foot(go.length && !stop ? "Save " + go.length + " as Day scholar" : "", stop || (go.length ? "" : "Nothing to save."), function () { return stays(go.map(function (s) { return s.id; }), D); }, !sureDay);
       if (!L.length && !U.length) return '<p class="st-none">Day scholar or hosteler is given for every school student who is not in the hostel sheets.</p>';
       return '<p class="sx-sum"><b>' + plural(L.length) + "</b> of the school " + (L.length === 1 ? "is" : "are") + ' "Not given" and not in the hostel sheets.</p>' + (stop ? '<p class="sx-stop">' + esc(stop) + "</p>" : "") +
+        data.unread.map(function (u, i) { return u.hard ? "" : '<label class="sx-sure"><input type="checkbox" data-unread="' + i + '"' + (u.ok ? " checked" : "") + "> <span>Sheet " + esc('"' + u.name + '"') + " was not read. I looked: no child in it stays in the hostel now.</span></label>"; }).join("") +
         '<label class="sx-sure"><input type="checkbox" id="sxSure"' + (sureDay ? " checked" : "") + (stop ? " disabled" : "") + "> <span>Yes, students who are not in the hostel sheets are Day scholars.</span></label>" +
-        group("du", "students under the total of the hostel sheet", found(data.hostel, U, "H", function () { return "not in the hostel list any more"; }), "Tick the ones who are Day scholars now. The others stay as they are.", true) + Object.keys(cl).map(function (c) { return '<div class="sx-cls"><label><input type="checkbox" data-cls="' + c + '"' + (skip[c] ? "" : " checked") + "> <b>" + esc(place({ className: c, section: "" })) + "</b> " + plural(cl[c].length) + "</label>" + group("c" + c, "names", cl[c].map(function (s) { return row(s.name, place(s)); }), "", false) + "</div>"; }).join("") +
+        group("du", "students who are not in the count of the hostel sheet", found(data.hostel, U, "H", function (r) { return r.below; }), "Tick the ones who are Day scholars now. The others stay as they are.", true) + Object.keys(cl).map(function (c) { return '<div class="sx-cls"><label><input type="checkbox" data-cls="' + c + '"' + (skip[c] ? "" : " checked") + "> <b>" + esc(place({ className: c, section: "" })) + "</b> " + plural(cl[c].length) + "</label>" + group("c" + c, "names", cl[c].map(function (s) { return row(s.name, place(s)); }), "", false) + "</div>"; }).join("") +
         (clash ? '<p class="sx-sum">' + plural(clash) + " where two places do not agree " + (clash === 1 ? "is" : "are") + ' left out. Look in "To correct".</p>' : "");
     }
     function rte() {
@@ -234,16 +262,16 @@ var GlobeStayExcel = (function () {
     }
     // The file beside the portal. Only shown.
     function diffs() {
-      return live(data.hostel).filter(function (r) { return !r.below; }).map(function (r) {
+      return live(data.hostel).filter(function (r) { return !r.below && !r.noFee; }).map(function (r) {
         var h = by[r.id].heads, net = function (x) { return Math.max(0, x[0] - x[1]); };
         return { r: r, s: by[r.id], a: [["School fee", r.sch, net(h.tuition)], ["School fee paid", r.schPaid, h.tuition[2]], ["Hostel fee", r.hos, net(h.hostel)], ["Hostel fee paid", r.hosPaid, h.hostel[2]]] };
       });
     }
     function fees() {
-      var L = diffs(), bad = L.filter(function (x) { return x.a.some(function (y) { return y[1] !== y[2]; }); }), odd = data.hostel.filter(function (r) { return r.bad.length; });
+      var L = diffs(), bad = L.filter(function (x) { return x.a.some(function (y) { return y[1] !== y[2]; }); }), odd = data.hostel.filter(function (r) { return r.bad.length; }), skip_ = live(data.hostel).filter(function (r) { return !r.below && r.noFee; }).length;
       foot(L.length ? "Excel of this list" : "", "No fee is changed here.", function () { excel(L); return null; });
-      if (!L.length) return '<p class="st-none">No student of the hostel sheets is found yet.</p>';
-      return '<p class="sx-sum"><b>' + bad.length + " of " + L.length + "</b> hostel students have another amount in the portal. School fee is the fee after concession.</p>" +
+      if (!L.length) return '<p class="st-none">' + (skip_ ? "The fee headings of the hostel sheet are changed. See the notes in Hostel." : "No student of the hostel sheets is found yet.") + "</p>";
+      return '<p class="sx-sum"><b>' + bad.length + " of " + L.length + "</b> hostel students have another amount in the portal. School fee is the fee after concession." + (skip_ ? " " + plural(skip_) + " left out, the fee headings of their sheet are changed." : "") + "</p>" +
         '<div class="sx-wrap"><table class="sx-t"><thead><tr><th>All ' + L.length + " together</th><th>File</th><th>Portal</th><th>Different for</th></tr></thead><tbody>" + [0, 1, 2, 3].map(function (i) {
           var f = 0, p = 0, n = 0; L.forEach(function (x) { f += x.a[i][1]; p += x.a[i][2]; if (x.a[i][1] !== x.a[i][2]) n++; }); return "<tr><td>" + L[0].a[i][0] + "</td><td>" + rs(f) + "</td><td>" + rs(p) + "</td><td>" + (n ? plural(n) : "Same") + "</td></tr>"; }).join("") + "</tbody></table></div>" +
         group("fd", "students with a difference", bad.map(function (x) { return row(x.s.name + ", " + place(x.s), x.a.filter(function (y) { return y[1] !== y[2]; }).map(function (y) { return y[0] + ": file " + rs(y[1]) + ", portal " + rs(y[2]); })); }), "", true) +
@@ -280,20 +308,26 @@ var GlobeStayExcel = (function () {
       var y = $("sxBody").scrollTop, T = [["HOSTEL", "Hostel", data.hostel.length, hostel], ["DAY", "Day scholars", data.hostel.length ? others().length : 0, days], ["RTE", "RTE free seats", data.rte.length, rte], ["FEES", "Fee check", data.hostel.length ? "" : 0, fees]].filter(function (t) { return t[2] !== 0 || t[0] === tab; });
       $("sxTabs").innerHTML = T.map(function (t) { return '<button type="button" data-t="' + t[0] + '" aria-pressed="' + (t[0] === tab) + '">' + t[1] + (t[2] === "" ? "" : " <b>" + t[2] + "</b>") + "</button>"; }).join("");
       $("sxName").textContent = "Read: " + data.sheets.join(", ");
-      $("sxBody").innerHTML = T.find(function (t) { return t[0] === tab; })[3]() + (tab === "HOSTEL" || tab === "RTE" ? group("no", "notes from the file", data.notes.map(function (n) { return "<li><div>" + esc(n) + "</div></li>"; }), "", true) : ""); $("sxBody").scrollTop = y;
+      $("sxBody").innerHTML = (tab === "HOSTEL" || !data.hostel.length ? sheetsMissing() + group("no", "notes from the file", data.notes.map(function (n) { return "<li><div>" + esc(n) + "</div></li>"; }), "", true) : "") + T.find(function (t) { return t[0] === tab; })[3](); $("sxBody").scrollTop = y;
       box.querySelectorAll("details[data-g]").forEach(function (d) { d.ontoggle = function () { opened[d.dataset.g] = d.open; }; });
     }
     function rowOf(k) { return (k.charAt(0) === "H" ? data.hostel : data.rte)[Number(k.slice(1))]; }
     $("sxTabs").onclick = function (e) { var b = e.target.closest("[data-t]"); if (b) { tab = b.dataset.t; draw(); $("sxBody").scrollTop = 0; } };
     $("sxBody").onclick = function (e) {
-      var b = e.target.closest("[data-same],[data-not]"), r; if (!b) return; r = rowOf(b.dataset.same || b.dataset.not); r.none = r.yes = r.differs = false; r.why = "";
+      if (e.target.closest("#sxAll")) {
+        var L = live(data.hostel).filter(function (x) { return !x.below && !x.differs && by[x.id].type !== H && hostelHold(x).length; }), on = !L.every(function (x) { return x.yes; });
+        L.forEach(function (x) { x.yes = on; }); draw(); return;
+      }
+      var b = e.target.closest("[data-same],[data-not]"), r; if (!b) return; r = rowOf(b.dataset.same || b.dataset.not); r.none = r.yes = r.inHostel = r.differs = false; r.why = "";
       if (b.dataset.same) r.id = r.guess; else { r.id = ""; r.ask = true; } draw();
     };
     $("sxBody").oninput = function (e) { if (e.target.id === "sxBy") approved = e.target.value; };
     $("sxBody").onchange = function (e) {
       var i = e.target, r;
-      if (i.dataset.pick) { r = rowOf(i.dataset.pick); r.none = i.value === "-"; r.id = r.none ? "" : i.value; r.why = ""; r.yes = r.differs = false; draw(); }
+      if (i.dataset.pick) { r = rowOf(i.dataset.pick); r.none = i.value === "-"; r.id = r.none ? "" : i.value; r.why = ""; r.yes = r.inHostel = r.differs = false; draw(); }
       else if (i.dataset.yes) { rowOf(i.dataset.yes).yes = i.checked; draw(); }
+      else if (i.dataset.hos) { r = rowOf(i.dataset.hos); r.inHostel = i.checked; r.yes = false; draw(); }
+      else if (i.dataset.unread) { data.unread[i.dataset.unread].ok = i.checked; draw(); }
       else if (i.dataset.cls) { if (i.checked) delete skip[i.dataset.cls]; else skip[i.dataset.cls] = true; draw(); }
       else if (i.id === "sxSure") { sureDay = i.checked; draw(); }
     };
@@ -305,7 +339,7 @@ var GlobeStayExcel = (function () {
     ".sx-file{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:14px 22px 0;color:#526270;font-size:14px}.sx-file input{position:absolute;width:1px;height:1px;opacity:0}.sx-file label{cursor:pointer}.sx-file:focus-within label{outline:3px solid #7fb0d3}#stayXl .st-tabs{padding-bottom:12px;border-bottom:1px solid #d5dde4}#stayXl .st-tabs:empty{padding:14px 0 0}" +
     ".sx-sum{margin:14px 0}.sx-sum b{color:#12304a;font-weight:600}.sx-box{margin:0 0 12px;border:1px solid #d5dde4;border-radius:14px;background:#f7f9fb}.sx-box summary{padding:11px 16px;cursor:pointer;color:#12304a}.sx-box summary b{font-weight:600}.sx-box>p{padding:0 16px 8px;color:#526270;font-size:14px}.sx-box ul{list-style:none;margin:0;padding:0 16px;background:#fff;border-radius:0 0 14px 14px}" +
     ".sx-box li{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:10px 0;border-top:1px solid #e4eaef}.sx-box li>div:first-child{min-width:0}.sx-box li b{display:block;font-weight:600;color:#12304a}.sx-box li small{display:block;font-size:13.5px;color:#526270}.sx-do{flex:0 1 300px;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px}.sx-do .btn{white-space:normal;text-align:left}.sx-do .sel{width:100%;max-width:260px}.sx-tick{display:flex;align-items:center;gap:8px;cursor:pointer}" +
-    ".sx-stop{margin:0 0 12px;padding:11px 16px;border-radius:12px;color:#7f5207;background:#fdf6e6;border:1px solid #ecd9ac}.sx-sure{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:13px 16px;border-radius:14px;background:#eef4f9;color:#12304a;cursor:pointer}.sx-cls{margin-bottom:12px}.sx-cls>label{display:flex;align-items:center;gap:10px;padding:4px 2px 8px;cursor:pointer}.sx-cls b{font-weight:600;color:#12304a}.sx-cls .sx-box{margin:0}.sx-ap{display:block;margin:0 0 14px;color:#12304a}.sx-ap .inp{display:block;width:100%;max-width:420px;margin-top:6px}" +
+    ".sx-all{margin:-2px 0 14px;color:#526270;font-size:14px}.sx-stop{margin:0 0 12px;padding:11px 16px;border-radius:12px;color:#7f5207;background:#fdf6e6;border:1px solid #ecd9ac}.sx-sure{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:13px 16px;border-radius:14px;background:#eef4f9;color:#12304a;cursor:pointer}.sx-cls{margin-bottom:12px}.sx-cls>label{display:flex;align-items:center;gap:10px;padding:4px 2px 8px;cursor:pointer}.sx-cls b{font-weight:600;color:#12304a}.sx-cls .sx-box{margin:0}.sx-ap{display:block;margin:0 0 14px;color:#12304a}.sx-ap .inp{display:block;width:100%;max-width:420px;margin-top:6px}" +
     ".sx-wrap{overflow-x:auto;margin-bottom:14px}.sx-t{width:100%;border-collapse:collapse}.sx-t th,.sx-t td{padding:9px 12px;border-bottom:1px solid #e4eaef;text-align:right;white-space:nowrap}.sx-t th{color:#12304a;background:#eef4f9;font-weight:600}.sx-t th:first-child,.sx-t td:first-child{text-align:left}" +
     "@media(max-width:560px){.sx-file{padding-left:14px;padding-right:14px}.sx-box li{flex-direction:column;align-items:stretch;gap:8px}.sx-do{flex:none;justify-content:flex-start}.sx-do .sel{max-width:none}.sx-t th,.sx-t td{padding:8px 7px;font-size:13.5px;white-space:normal}}" +
     "</style>");
