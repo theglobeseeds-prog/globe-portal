@@ -83,7 +83,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:0}dt{padding-right:16px!impor
 .new{width:10px;height:10px;border-radius:50%;background:#c97a12;flex:none!important}
 .ph{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ph button{aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:var(--soft)}.ph img{width:100%;height:100%;object-fit:cover;display:block}.pic{display:block;width:100%;border-radius:12px;background:var(--soft);min-height:200px}
 .say{border-radius:14px;padding:12px 14px;margin-bottom:10px;max-width:88%;overflow-wrap:anywhere}.say.me{background:#d9e7f1;margin-left:auto}.say.sc{background:#fff;border:1px solid var(--line)}.say b{display:block;font-size:14px;font-weight:600;color:var(--navy)}.say p,.words{white-space:pre-line;overflow-wrap:anywhere}.say small{display:block;font-size:13px;color:var(--muted);margin-top:4px}
-.lead{font-size:20px;font-weight:600;color:var(--navy);line-height:1.25;margin-bottom:4px}.bold{font-weight:600;color:var(--navy);font-size:18px}.note b{display:block;font-size:17px;font-weight:600;color:var(--navy)}.fresh{color:var(--blue);font-weight:600;padding:10px 6px;text-decoration:underline;text-underline-offset:3px}
+.lead{font-size:20px;font-weight:600;color:var(--navy);line-height:1.25;margin-bottom:4px}.bold{font-weight:600;color:var(--navy);font-size:18px}.note b{display:block;font-size:17px;font-weight:600;color:var(--navy)}.steps{margin:10px 0 0;padding-left:22px;line-height:1.5}.fresh{color:var(--blue);font-weight:600;padding:10px 6px;text-decoration:underline;text-underline-offset:3px}
 @media print{nav,.back,.exam,.big,.noprint{display:none!important}.top{background:none;color:#000;padding:0 0 10px}.bar small{color:#333}body{background:#fff}main{padding:0}.box{break-inside:avoid}section{padding:0;max-width:none}}
 @media (prefers-reduced-motion:no-preference){.box{animation:in .18s ease-out}@keyframes in{from{opacity:.4}}}</style>
 </head>
@@ -121,8 +121,8 @@ function call(body) {
 // A saved answer of the time before the class diary has none of the new parts.
 function whole(d) { ["news", "albums"].forEach(function (k) { d[k] = d[k] || []; }); ["diary", "asks", "noPhoto"].forEach(function (k) { d[k] = d[k] || {}; }); d.seen = d.seen || ""; d.about = d.about || { LEAVE: [], MESSAGE: [] }; return d; }
 function keep(d) { D = whole(d); delete d.token; put("parentsData", JSON.stringify(d)); if (kid >= d.kids.length) kid = 0; }
-function out(why) { put("parentsToken", ""); put("parentsData", ""); put("parentsRead", ""); D = null; kid = 0; photos = {}; albums = {}; pics = {}; draft = {}; READ = {}; view = "home"; history.replaceState(null, "", location.pathname); loginPage(why); }
-function refresh() { return call({ action: "home" }).then(function (d) { lastErr = ""; keep(d); if (!typing()) show(true); }, function (e) { if (!e.message || !get("parentsToken")) return; lastErr = e.message; if (D) show(true); else app.innerHTML = '<section><main><div class="box none"><b>Could not open</b>' + esc(e.message) + '<button class="big" style="margin-top:18px" data-do="again">Try again</button></div></main></section>'; }); }
+function out(why) { bellForget(); put("parentsToken", ""); put("parentsData", ""); put("parentsRead", ""); D = null; kid = 0; photos = {}; albums = {}; pics = {}; draft = {}; READ = {}; view = "home"; history.replaceState(null, "", location.pathname); loginPage(why); }
+function refresh() { return call({ action: "home" }).then(function (d) { lastErr = ""; keep(d); if (!typing()) show(true); bellKeep(); }, function (e) { if (!e.message || !get("parentsToken")) return; lastErr = e.message; if (D) show(true); else app.innerHTML = '<section><main><div class="box none"><b>Could not open</b>' + esc(e.message) + '<button class="big" style="margin-top:18px" data-do="again">Try again</button></div></main></section>'; }); }
 
 // Someone is writing now: the page is drawn again later, so no word is lost.
 function typing() { var a = document.activeElement; return !!a && app.contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName); }
@@ -298,7 +298,7 @@ OPEN.home = function (k) {
   var nu = bell().filter(isNew).length, wk = ((D.diary[ck(k)] || [])[0] || { items: [] }), hw = wk.items.filter(function (x) { return x[1] !== "TAUGHT"; }).map(function (x) { return x[0]; }).filter(function (x, i, a) { return a.indexOf(x) === i; }).length, nw = news(k, ["NEWS"])[0], ev = news(k, ["EVENT"]).filter(function (x) { return x.date >= D.today; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; })[0], won = news(k, ["AWARD", "ACTIVITY"])[0], ask = asks(k).slice().sort(function (a, b) { return a.last < b.last ? 1 : -1; })[0], al = D.albums.filter(function (a) { return a.kids.indexOf(k.id) !== -1; })[0], tag = function (go) { return fresh(go, k) ? "New" : ""; };
   var fees = !f || !D.showFees ? "" : f.none ? row("fees", "Fees", "Not entered yet", "", "") : row("fees", "Fees", f.due ? "Last date is over" : f.balance ? "Paid up to date" : "All paid", f.due ? rs(f.due) + " due" : "No due", f.due ? "r" : "g");
   return '<div class="top"><div class="brand"><span><img src="logo_full.webp" alt=""></span><b>The Globe<small>School &amp; Junior College</small></b><button class="bell" data-go="bell" aria-label="' + (nu ? nu + " new" : "Nothing new") + '">' + I(IC.bell) + (nu ? "<u>" + nu + "</u>" : "") + '</button></div><div class="kids">' + D.kids.map(function (x, i) { return '<button data-kid="' + i + '" class="' + (i === kid ? "on" : "") + '" aria-pressed="' + (i === kid) + '"><b>' + esc(nice(x.name)) + "</b>" + esc(cls(x)) + "</button>"; }).join("") + "</div></div><main>" +
-    '<div class="box"><div class="today ' + now[0] + '"><i class="h">' + I(IC[now[1]], 28) + "</i><div><b>" + now[2] + '</b><span class="mute">' + esc(long(D.today)) + (h && !m && h !== "Sunday" ? ". " + esc(h) : "") + "</span></div></div>" + (k.teacher ? '<div class="who"><span class="mute">Class teacher</span><b>' + esc(nice(k.teacher)) + "</b></div>" : "") + (m === "A" ? callBtn() : "") + "</div>" + busNote(k) +
+    '<div class="box"><div class="today ' + now[0] + '"><i class="h">' + I(IC[now[1]], 28) + "</i><div><b>" + now[2] + '</b><span class="mute">' + esc(long(D.today)) + (h && !m && h !== "Sunday" ? ". " + esc(h) : "") + "</span></div></div>" + (k.teacher ? '<div class="who"><span class="mute">Class teacher</span><b>' + esc(nice(k.teacher)) + "</b></div>" : "") + (m === "A" ? callBtn() : "") + "</div>" + busNote(k) + bellCard() +
     '<div class="box rows">' + row("diary", "Class diary", hw ? (wk.date === D.today ? "Today: " : dm(wk.date) + ": ") + n1(hw, "subject") : "No homework entered", tag("diary"), "n") + row("news", "Announcements", nw ? esc(nw.title) : "Nothing now", tag("news"), "n") + row("msg", "Leave and messages", ask ? (ask.type === "LEAVE" ? "Leave, " + span(ask.from, ask.to) : "Message, " + esc(ask.about === "OFFICE" ? "to the office" : first(ask.about).toLowerCase())) : "Write to the school", ask ? state(ask)[0] : "", ask ? { "": "g", o: "r" }[state(ask)[1]] || "off" : "") + "</div>" +
     '<div class="box rows">' + fees + row("marks", "Report card", e ? esc(e.name) + (e.grade ? ", grade " + esc(e.grade) : "") : "No marks are shown yet", e && e.got !== null ? e.got + " / " + e.max : "") + row("tt", "Time table", t.length ? "Today starts with " + esc(nice(t[0][2])) : "See the week", t.length ? n1(t.length, "period") : "") + row("hol", "Holidays", n ? "Next: " + esc(n.title) : "See the list", n ? sm(n.from) : "") + "</div>" +
     '<div class="box rows">' + row("event", "Events", ev ? esc(ev.title) + ", " + dm(ev.date) : won ? esc(won.title) : "Events and achievements", tag("event"), "n") + row("gal", "Gallery", al ? esc(al.title) + ", " + n1(al.n, "photo") : "No photos yet", tag("gal"), "n") + (k.bus ? row("bus", "Bus", esc(nice(k.bus.route)), k.bus.trip !== "EVENING" && k.bus.am ? when(D.today + " " + k.bus.am) : k.bus.pm ? when(D.today + " " + k.bus.pm) : "") : "") + "</div>" +
@@ -341,11 +341,11 @@ OPEN.hol = function (k) {
 OPEN.me = function (k) {
   var f = [["Class", cls(k)], ["Class teacher", nice(k.teacher)], ["Admission number", k.adm], ["Roll number", k.roll], ["Birth date", /^\d{4}-\d\d-\d\d$/.test(k.dob) ? dm(k.dob, 1) : k.dob], ["Father", nice(k.father)], ["Mother", nice(k.mother)], ["Mobile", get("parentsToken").split(".")[0]]].filter(function (x) { return x[1]; });
   if (k.photo && photos[k.id] === undefined) { photos[k.id] = ""; call({ action: "photo", studentId: k.id }).then(function (d) { photos[k.id] = d.photo; if (view === "me") show(true); }, function () {}); }
-  return bar("Profile", k) + '<main><div class="box"><div class="face">' + (photos[k.id] ? '<img alt="" src="data:image/jpeg;base64,' + esc(photos[k.id]) + '">' : "<i>" + esc(k.name.trim().charAt(0)) + "</i>") + "<div><b>" + esc(nice(k.name)) + '</b><span class="mute">The Globe, ' + esc(D.year) + '</span></div></div></div><div class="box"><dl>' + f.map(function (x) { return "<dt>" + x[0] + "</dt><dd>" + esc(x[1]) + "</dd>"; }).join("") + '</dl></div><p class="mute" style="padding:0 4px 14px">If something is wrong, please tell the school office.</p>' + (D.officePhone ? '<div style="margin:-14px 0 14px">' + callBtn() + "</div>" : "") + '<div class="box rows"><button data-do="photos"><span><b>My child in gallery photos</b><small>' + (D.noPhoto[k.id] ? "You said no. Teachers are told." : "Photos of school events, only for parents who signed in") + '</small></span><span class="tag ' + (D.noPhoto[k.id] ? "o" : "") + '">' + (D.noPhoto[k.id] ? "No" : "Yes") + '</span></button></div><p class="err" role="alert" id="phErr" hidden style="margin:0 0 14px"></p><div class="box rows"><button data-do="pin"><span><b>Change PIN</b></span><span class="chev">' + I(IC.r, 18) + '</span></button><button data-do="out"><span><b class="r">Sign out</b></span></button></div></main>';
+  return bar("Profile", k) + '<main><div class="box"><div class="face">' + (photos[k.id] ? '<img alt="" src="data:image/jpeg;base64,' + esc(photos[k.id]) + '">' : "<i>" + esc(k.name.trim().charAt(0)) + "</i>") + "<div><b>" + esc(nice(k.name)) + '</b><span class="mute">The Globe, ' + esc(D.year) + '</span></div></div></div><div class="box"><dl>' + f.map(function (x) { return "<dt>" + x[0] + "</dt><dd>" + esc(x[1]) + "</dd>"; }).join("") + '</dl></div><p class="mute" style="padding:0 4px 14px">If something is wrong, please tell the school office.</p>' + (D.officePhone ? '<div style="margin:-14px 0 14px">' + callBtn() + "</div>" : "") + '<div class="box rows"><button data-do="photos"><span><b>My child in gallery photos</b><small>' + (D.noPhoto[k.id] ? "You said no. Teachers are told." : "Photos of school events, only for parents who signed in") + '</small></span><span class="tag ' + (D.noPhoto[k.id] ? "o" : "") + '">' + (D.noPhoto[k.id] ? "No" : "Yes") + '</span></button></div><p class="err" role="alert" id="phErr" hidden style="margin:0 0 14px"></p>' + bellRow() + '<div class="box rows"><button data-do="pin"><span><b>Change PIN</b></span><span class="chev">' + I(IC.r, 18) + '</span></button><button data-do="out"><span><b class="r">Sign out</b></span></button></div></main>';
 };
 
 function show(stay) {
-  if (!D) return; document.body.style.background = "";
+  if (!D) return; document.body.style.background = ""; if (navigator.clearAppBadge) navigator.clearAppBadge().catch(function () {});
   if (!D.kids.length) { app.innerHTML = "<section><main>" + none("No child is linked to this number", "Please ask the school office." + callBtn()) + '<button class="link" data-do="out">Sign out</button></main></section>'; return; }
   if (view === "fees" && !D.showFees) view = "home";
   if (view === "bus" && !D.kids[kid].bus) view = "home";
@@ -371,7 +371,10 @@ app.addEventListener("click", function (e) {
   if (d.dow) { dow = Number(d.dow); return show(true); }
   if (d.ex) { exam = Number(d.ex); return show(true); }
   if (d.rc) { exam = Number(d.rc); view = "rc"; return show(); }
-  if (d.do === "out") return out();
+  if (d.do === "out") { if (BELL.end) call({ action: "push", on: false, endpoint: BELL.end }).catch(function () {}); put("parentsBell", ""); return out(); }
+  if (d.do === "bellOn") return bellOn(b);
+  if (d.do === "bellOff") return bellOff(b);
+  if (d.do === "bellLater") { put("parentsBellLater", add(D.today, 14)); return show(true); }
   if (d.do === "pin") return pinPage(false);
   if (d.do === "back") return show();
   if (d.do === "again") return start();
@@ -389,7 +392,59 @@ function start() {
   if (D) show(); else app.innerHTML = '<div class="load">Opening…</div>';
   seen = Date.now(); refresh();
 }
-if ("serviceWorker" in navigator && isSecureContext && SERVER) navigator.serviceWorker.register("../sw.js", { updateViaCache: "none" }).catch(function () {});
+/* ---------- notifications on this phone (web push). The words of a notification are in push-sw.js and name no child ---------- */
+var BELL = { reg: null, end: "", err: "" };
+function apple() { return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
+function bellState() {
+  if (!D || !D.push) return "";
+  if (!BELL.reg || !BELL.reg.pushManager || !("Notification" in window)) return apple() ? (navigator.standalone ? "old" : "add") : "none";
+  return Notification.permission === "denied" ? "blocked" : Notification.permission === "granted" && get("parentsBell") ? "on" : "off";
+}
+var ADD = '<ol class="steps"><li>Open this page in Safari.</li><li>Touch the Share button, then "Add to Home Screen".</li><li>Open The Globe from the new icon and sign in.</li><li>Touch "Turn on" there.</li></ol>';
+function bellErr() { return BELL.err ? '<p class="err" role="alert">' + esc(BELL.err) + "</p>" : ""; }
+function bellCard() {
+  var s = bellState(); if ((s !== "off" && s !== "add") || get("parentsBellLater") > D.today) return "";
+  return '<div class="box"><p class="bold">' + (s === "add" ? "Get notifications on this iPhone" : "Get notifications on this phone") + '</p><p class="mute">Your phone tells you when the child is absent, homework is ready, the bus is late or the school writes to you.</p>' + (s === "add" ? ADD : bellErr() + '<button class="big" data-do="bellOn" style="margin-top:14px">Turn on</button>') + '<button class="link" data-do="bellLater">Not now</button></div>';
+}
+function bellRow() {
+  var s = bellState(); if (!s) return "";
+  var t = { on: "This phone tells you when there is something new", off: "This phone does not tell you when there is something new", blocked: "Blocked on this phone. Open the phone's settings, find this app or Chrome, and allow notifications.", none: "This browser cannot show notifications. Please open this page in Chrome.", old: "The iPhone needs iOS 16.4 or newer.", add: "First add this page to the Home Screen" }[s], b = s === "on" || s === "off";
+  return '<div class="box rows">' + (b ? '<button data-do="' + (s === "on" ? "bellOff" : "bellOn") + '">' : "<div>") + "<span><b>Notifications on this phone</b><small>" + t + '</small></span><span class="tag ' + (s === "on" ? "" : "o") + '">' + (s === "on" ? "On" : "Off") + "</span>" + (b ? "</button>" : "</div>") + (s === "add" ? "<div>" + ADD + "</div>" : "") + "</div>" + bellErr();
+}
+function bellSub() {      // the address of this phone, for the school's present key
+  var key = Uint8Array.from(atob(D.push.replace(/-/g, "+").replace(/_/g, "/")), function (c) { return c.charCodeAt(0); }), pm = BELL.reg.pushManager;
+  var make = function () { return pm.subscribe({ userVisibleOnly: true, applicationServerKey: key }); };
+  return pm.getSubscription().then(function (s) {
+    if (!s) return make();
+    var k = new Uint8Array(s.options && s.options.applicationServerKey || []);
+    return k.length === key.length && k.every(function (x, i) { return x === key[i]; }) ? s : s.unsubscribe().then(make);
+  }).then(function (s) { return s.endpoint; });
+}
+function bellSend(end) {
+  var now = [end, get("parentsToken"), D.today.slice(0, 7)].join(" "); BELL.end = end;
+  return get("parentsBellSent") === now ? Promise.resolve() : call({ action: "push", on: true, endpoint: end }).then(function () { put("parentsBellSent", now); });
+}
+function bellOn(b) {
+  BELL.err = ""; b.disabled = true;
+  Promise.resolve(Notification.requestPermission()).then(function (p) {
+    if (p !== "granted") throw new Error(p === "denied" ? "" : "Please touch Allow when the phone asks.");
+    return bellSub().catch(function () { throw new Error("This phone could not turn on notifications. Check the internet and try again."); }).then(bellSend).then(function () {
+      put("parentsBell", "on"); return BELL.reg.showNotification("The Globe School", { body: "Notifications are on. This phone will tell you when there is something new.", icon: "../app_icon_192.png", tag: "globe-school" }).catch(function () {});
+    });
+  }).catch(function (e) { BELL.err = e.message; }).then(function () { if (D) show(true); BELL.err = ""; });
+}
+function bellOff(b) {
+  b.disabled = true;
+  var end = BELL.end; (end ? call({ action: "push", on: false, endpoint: end }) : Promise.resolve()).then(function () { put("parentsBell", ""); bellForget(); }).catch(function (e) { BELL.err = e.message; }).then(function () { if (D) show(true); BELL.err = ""; });
+}
+// Signed out: this phone must not be told any more, also when the school's server cannot be reached.
+function bellForget() { BELL.end = ""; put("parentsBellSent", ""); if (BELL.reg && BELL.reg.pushManager) BELL.reg.pushManager.getSubscription().then(function (s) { if (s) s.unsubscribe(); }).catch(function () {}); }
+// After a new PIN, a new key of the school or a new address of the phone, the school is told again.
+function bellKeep() { if (bellState() === "on") bellSub().then(function (end) { if (D && get("parentsToken")) return bellSend(end); }).catch(function () {}); }
+if ("serviceWorker" in navigator && isSecureContext && SERVER) {
+  navigator.serviceWorker.register("push-sw.js", { updateViaCache: "none" }).then(function () { return navigator.serviceWorker.ready; }).then(function (r) { BELL.reg = r; if (D && $("nav") && !typing()) show(true); bellKeep(); }).catch(function () {});
+  navigator.serviceWorker.addEventListener("message", function (e) { if (e.data === "new" && D && $("nav")) { seen = Date.now(); refresh(); } });
+}
 start();
 </script>
 </body>
