@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="globe_secure.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Class diary | Globe</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="globe_campus.css">
+  <style>
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; } .chips button { min-height: 44px; padding: 8px 15px; border: 1px solid #9fb0bd; border-radius: 11px; font-weight: 500; color: #12304a; background: #fff; } .chips button[aria-pressed=true] { color: #fff; background: #12304a; border-color: #12304a; }
+    .card { padding: 20px 22px; } .card h2 { font-size: 19px; font-weight: 600; color: #12304a; } .stack { display: grid; gap: 16px; } .lb { display: block; margin-bottom: 7px; font-size: 14.5px; font-weight: 500; }
+    .rows > * { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 14px; padding: 13px 0; border-top: 1px solid #e4eaef; } .rows > :first-child { border: 0; } .rows b { font-weight: 600; color: #12304a; } .rows .t { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; } .rows small, .words + small { display: block; color: #526270; font-size: 13.5px; } .words { white-space: pre-line; overflow-wrap: anywhere; } .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pair { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 16px; align-items: start; } .tip { padding: 11px 14px; border-radius: 11px; color: #5f3f08; background: #fbf1dc; }
+    @media (max-width: 900px) { .pair { grid-template-columns: minmax(0, 1fr); } .card { padding: 17px 16px; } .btn { min-height: 44px; } }
+  </style>
+  <link rel="stylesheet" href="globe_navy.css">
+  <script src="globe_navy.js"></script>
+  <link rel="stylesheet" href="globe_gloss.css">
+  <script src="globe_gloss.js"></script>
+  <script src="globe_campus.js"></script>
+</head>
+<body>
+  <div class="topbar">
+    <div><h1>Class diary</h1><span class="sub">Homework, assignments and what was taught. Parents see it.</span></div>
+    <div>
+      <button type="button" class="btn btn-white home-btn" onclick="goHome()">← Home</button>
+      <button type="button" class="btn btn-white" onclick="load()">Refresh</button>
+    </div>
+  </div>
+  <main class="workspace">
+    <div class="tabs-bar" id="tabs" role="tablist" aria-label="Class diary" hidden></div>
+    <div class="view" id="view"></div>
+  </main>
+  <dialog id="box" aria-labelledby="boxTitle"></dialog>
+  <div id="toast" role="status"></div>
+  <div id="loading"></div>
+
+  <script>
+    function place(k) { return cls((k.className + " " + k.section).trim()); }
+    function chips(name, list, now) { return '<div class="chips" role="group">' + list.map(function (x) { return '<button type="button" data-c="' + name + '" data-v="' + esc(x[0]) + '" aria-pressed="' + (x[0] === now) + '">' + esc(x[1]) + "</button>"; }).join("") + "</div>"; }
+    function failed(what) { return function (e) { $("view").innerHTML = emptyBox(what + " did not open", e.message, '<button type="button" class="btn btn-blue" onclick="load()">Try again</button>'); }; }
+    // One saving at a time: the button waits, a refusal is written under the form.
+    function doing(b, body, done) {
+      b.disabled = true;
+      return api(body).then(done).catch(function (e) { b.disabled = false; var m = $("err"); if (m && !$("box").open) { m.textContent = e.message; m.hidden = false; m.scrollIntoView({ block: "center" }); } else toast(e.message); });
+    }
+    var D = null, key = "", date = "", E = null;
+    var KIND = { HOMEWORK: ["Homework", "ok"], ASSIGNMENT: ["Assignment", "soon"], TAUGHT: ["Taught today", ""] };
+    function fresh() { var s = D.subjects.filter(function (x) { return x.mine; })[0]; return { id: "", subject: s ? s.subject : "", kind: "HOMEWORK", text: "", due: addDays(D.date, 1) }; }
+    function load(keep) {
+      busy(true, "Opening the diary");
+      return api({ action: "getDiary", key: key, date: date }).then(function (d) {
+        var old = keep === true && E; D = d; if (!d.classes.length) return $("view").innerHTML = emptyBox("No class yet", "The office gives you classes in Subject mapping.");
+        key = d.key; date = d.date; E = fresh(); if (old && D.subjects.some(function (s) { return s.mine && s.subject === old.subject; })) { E.subject = old.subject; E.kind = old.kind; } draw();
+      }).catch(failed("The diary")).finally(function () { busy(false); });
+    }
+    function draw() {
+      var mine = D.subjects.filter(function (s) { return s.mine; }), by = {}; D.items.forEach(function (x) { (by[x.subject] = by[x.subject] || []).push(x); });
+      var left = D.subjects.filter(function (s) { return !by[s.subject] && s.subject !== "GENERAL"; }), rows = D.subjects.filter(function (s) { return by[s.subject]; }).concat(Object.keys(by).filter(function (n) { return !D.subjects.some(function (s) { return s.subject === n; }); }).map(function (n) { return { subject: n }; }));
+      $("view").innerHTML = '<div class="panel tools">' + (D.classes.length > 6 ? '<label class="grow">Class<select class="sel" id="cl">' + options(D.classes.map(function (c) { return [c.key, place(c)]; }), key) + "</select></label>" : '<div class="grow"><span class="lb">Class</span>' + chips("cl", D.classes.map(function (c) { return [c.key, place(c)]; }), key) + "</div>") + '<label>Day<input class="inp" type="date" id="dt" max="' + D.today + '" value="' + date + '"></label></div>' +
+        (D.open ? "" : '<p class="tip">Parents of this class cannot sign in yet. The diary is kept, and they see it when Admin opens the class.</p>') +
+        '<div class="pair">' + (D.may && mine.length ? '<form class="panel card stack" id="form"><h2>' + (E.id ? "Change the entry" : "New entry") + '</h2><div><span class="lb">Subject</span>' + chips("subject", mine.map(function (s) { return [s.subject, nice(s.subject)]; }), E.subject) + '</div><div><span class="lb">Kind</span>' + chips("kind", Object.keys(KIND).map(function (k) { return [k, KIND[k][0]]; }), E.kind) + '</div><label class="f"><span>' + (E.kind === "TAUGHT" ? "What was taught" : "What to do") + '</span><textarea class="ta" id="tx" rows="3" maxlength="600">' + esc(E.text) + "</textarea></label>" +
+          (E.kind === "TAUGHT" ? "" : '<label class="f"><span>Give by</span><input class="inp" type="date" id="du" min="' + date + '" value="' + E.due + '"></label>') + '<div class="formerr" id="err" role="alert" hidden></div><div class="btns"><button type="submit" class="btn btn-gold" style="flex:1">Save and show to parents</button>' + (E.id ? '<button type="button" class="btn btn-white" id="no">Cancel</button>' : "") + "</div></form>"
+          : '<div class="panel card"><h2>' + (D.may ? "No subject of yours in this class" : "Only to read") + '</h2><p class="muted" style="margin-top:4px">' + (D.may ? "The office gives subjects in Subject mapping." : "Only today can be written. Admin can correct the last 7 days.") + "</p></div>") +
+        '<div class="panel card"><h2>' + (date === D.today ? "Today" : day(date)) + ", " + esc(place(D.classes.filter(function (c) { return c.key === key; })[0])) + '</h2><div class="rows" style="margin-top:8px">' + rows.map(function (s) {
+          return '<div style="display:block"><b>' + esc(nice(s.subject)) + "</b>" + by[s.subject].map(function (x) { return '<div style="display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:6px"><div class="t"><div class="words">' + esc(x.text) + "</div><small>" + esc(nice(x.name)) + ", " + clock(x.at.slice(0, 16)) + (x.due ? ". Give by " + shortDay(x.due) : "") + '</small></div><span class="pill ' + KIND[x.kind][1] + '" style="align-self:flex-start">' + KIND[x.kind][0] + "</span>" + (D.may && (x.by === D.me || D.admin) ? '<div class="btns" style="flex-basis:100%"><button type="button" class="btn btn-white" data-edit="' + x.id + '">Change</button><button type="button" class="btn btn-white" data-del="' + x.id + '">Remove</button></div>' : "") + "</div>"; }).join("") + "</div>";
+        }).join("") + left.map(function (s) { return '<div><div class="t"><b>' + esc(nice(s.subject)) + "</b><small>" + esc((s.names || []).map(nice).join(", ") || "No teacher in Subject mapping") + '</small></div><span class="pill soon">Not entered</span></div>'; }).join("") + "</div></div></div>";
+      if ($("cl")) $("cl").onchange = function () { key = this.value; load(); };
+      $("dt").onchange = function () { if (this.value) { date = this.value; load(); } };
+      if ($("no")) $("no").onclick = function () { E = fresh(); draw(); };
+      if ($("form")) $("form").onsubmit = function (e) {
+        e.preventDefault(); keep(); var b = this.querySelector(".btn-gold");
+        doing(b, { action: "saveDiary", key: key, date: date, id: E.id, subject: E.subject, kind: E.kind, text: E.text, due: E.kind === "TAUGHT" ? "" : E.due }, function () { toast(D.open ? "Saved. Parents see it within 15 minutes" : "Saved"); return load(true); });
+      };
+    }
+    function keep() { if ($("tx")) E.text = $("tx").value; if ($("du")) E.due = $("du").value; }
+    $("view").onclick = function (e) {
+      var b = e.target.closest("[data-c],[data-edit],[data-del]"), d = b && b.dataset; if (!b) return;
+      if (d.c === "cl") { key = d.v; return load(); }
+      if (d.c) { keep(); E[d.c] = d.v; return draw(); }
+      var x = D.items.filter(function (i) { return i.id === (d.edit || d.del); })[0];
+      if (d.edit) { E = { id: x.id, subject: x.subject, kind: x.kind, text: x.text, due: x.due || addDays(date, 1) }; draw(); $("form").scrollIntoView({ block: "start" }); return; }
+      askBox("Remove this entry?", nice(x.subject) + ": " + x.text, "Remove", function () { return api({ action: "saveDiary", key: key, date: date, id: x.id, remove: true }).then(function () { return load(true); }); });
+    };
+    load();
+  </script>
+</body>
+</html>

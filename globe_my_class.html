@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="globe_secure.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My class | Globe</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="globe_campus.css">
+  <style>
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; } .chips button { min-height: 44px; padding: 8px 15px; border: 1px solid #9fb0bd; border-radius: 11px; font-weight: 500; color: #12304a; background: #fff; } .chips button[aria-pressed=true] { color: #fff; background: #12304a; border-color: #12304a; }
+    .card { padding: 20px 22px; } .card h2 { font-size: 19px; font-weight: 600; color: #12304a; } .stack { display: grid; gap: 16px; } .lb { display: block; margin-bottom: 7px; font-size: 14.5px; font-weight: 500; }
+    .rows > * { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 14px; padding: 13px 0; border-top: 1px solid #e4eaef; } .rows > :first-child { border: 0; } .rows b { font-weight: 600; color: #12304a; } .rows .t { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; } .rows small, .words + small { display: block; color: #526270; font-size: 13.5px; } .words { white-space: pre-line; overflow-wrap: anywhere; } .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pair { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 16px; align-items: start; } .tip { padding: 11px 14px; border-radius: 11px; color: #5f3f08; background: #fbf1dc; }
+    @media (max-width: 900px) { .pair { grid-template-columns: minmax(0, 1fr); } .card { padding: 17px 16px; } .btn { min-height: 44px; } }
+  </style>
+  <link rel="stylesheet" href="globe_navy.css">
+  <script src="globe_navy.js"></script>
+  <link rel="stylesheet" href="globe_gloss.css">
+  <script src="globe_gloss.js"></script>
+  <script src="globe_campus.js"></script>
+</head>
+<body>
+  <div class="topbar">
+    <div><h1>My class</h1><span class="sub">Absent today, leave requests and messages from parents</span></div>
+    <div>
+      <button type="button" class="btn btn-white home-btn" onclick="goHome()">← Home</button>
+      <button type="button" class="btn btn-white" onclick="load()">Refresh</button>
+    </div>
+  </div>
+  <main class="workspace">
+    <div class="tabs-bar" id="tabs" role="tablist" aria-label="My class" hidden></div>
+    <div class="view" id="view"></div>
+  </main>
+  <dialog id="box" aria-labelledby="boxTitle"></dialog>
+  <div id="toast" role="status"></div>
+  <div id="loading"></div>
+
+  <script>
+    function place(k) { return cls((k.className + " " + k.section).trim()); }
+    function chips(name, list, now) { return '<div class="chips" role="group">' + list.map(function (x) { return '<button type="button" data-c="' + name + '" data-v="' + esc(x[0]) + '" aria-pressed="' + (x[0] === now) + '">' + esc(x[1]) + "</button>"; }).join("") + "</div>"; }
+    function failed(what) { return function (e) { $("view").innerHTML = emptyBox(what + " did not open", e.message, '<button type="button" class="btn btn-blue" onclick="load()">Try again</button>'); }; }
+    // One saving at a time: the button waits, a refusal is written under the form.
+    function doing(b, body, done) {
+      b.disabled = true;
+      return api(body).then(done).catch(function (e) { b.disabled = false; var m = $("err"); if (m && !$("box").open) { m.textContent = e.message; m.hidden = false; m.scrollIntoView({ block: "center" }); } else toast(e.message); });
+    }
+    var D = null, key = "", open = null, tab = "new";
+    var STATE = { NEW: ["Waiting for you", "soon"], ASKED: ["Parent must answer", ""], APPROVED: ["Approved", "ok"], REFUSED: ["Not approved", "bad"], ANSWERED: ["Answered", "ok"], DONE: ["Read", "ok"], OFFICE: ["With the office", ""] };
+    function first(v) { return v.charAt(0) + v.slice(1).toLowerCase(); }
+    function dates(x) { return x.from === x.to ? shortDay(x.from) : shortDay(x.from) + " to " + shortDay(x.to) + ", " + plural(daysBetween(x.from, x.to) + 1, "day"); }
+    function load() {
+      busy(true, "Opening your class");
+      return api({ action: "getMyClass", key: key }).then(function (d) {
+        D = d; if (!d.classes.length) { $("tabs").hidden = true; return $("view").innerHTML = emptyBox("You are not a class teacher", "Leave requests and messages of parents go to the class teacher. Admin sets the class teacher in the student directory."); }
+        key = d.key; var n = d.asks.filter(waits).length; $("tabs").hidden = false;
+        open = tabs([["new", "Waiting" + (n ? "<i>" + n + "</i>" : "")], ["day", "Absent today"], ["old", "Answered"]], function (id) { tab = id; draw(); }); open(tab);
+      }).catch(function (e) { $("tabs").hidden = true; failed("Your class")(e); }).finally(function () { busy(false); });
+    }
+    function waits(x) { return x.state === "NEW" && x.mine && (!D.office || x.office); }
+    function draw() {
+      var pick = D.classes.length > 1 || D.office ? '<div class="panel tools"><label class="grow">Class<select class="sel" id="cl">' + options((D.office ? [["", "All classes"]] : []).concat(D.classes.map(function (c) { return [c.key, place(c) + (c.teacher ? "" : " (no class teacher)")]; })), key) + "</select></label></div>" : "";
+      $("view").innerHTML = pick + (tab === "day" ? absent() : asks()); if ($("cl")) $("cl").onchange = function () { key = this.value; load(); };
+    }
+    function asks() {
+      var l = D.asks.filter(function (x) { return tab === "new" ? x.state === "NEW" : x.state !== "NEW"; });
+      if (tab === "new" && D.office) l = l.filter(function (x) { return x.office; }).concat(l.filter(function (x) { return !x.office; }));
+      if (!l.length) return tab === "new" ? emptyBox("Nothing is waiting", "Leave requests and messages of parents come here.") : emptyBox("Nothing answered yet", "Answers of the last 60 days are kept here.");
+      return l.map(function (x) {
+        var may = x.mine && (x.state === "NEW" || x.state === "ASKED"), leave = x.type === "LEAVE", b = function (a, t, c) { return '<button type="button" class="btn ' + c + '" data-act="' + a + '" data-id="' + x.id + '">' + t + "</button>"; };
+        return '<div class="panel card"><div class="line-title"><h2>' + esc(nice(x.name)) + ' <span class="muted" style="font-size:15px;font-weight:400">' + esc(place(x)) + '</span></h2><span class="pill ' + (x.state === "NEW" && (!x.mine || (D.office && !x.office)) ? "" : STATE[x.state][1]) + '">' + (x.old ? "Old number" : x.state === "NEW" && !x.mine ? "With the office" : x.state === "NEW" && D.office && !x.office ? "With the class teacher" : STATE[x.state][0]) + "</span></div><p><b style=\"font-weight:600\">" + (leave ? "Leave, " + dates(x) : x.about === "OFFICE" ? "Message only to the office" : "Message about " + esc(first(x.about).toLowerCase())) + "</b>" + (leave ? " · " + esc(first(x.about)) : "") + "</p>" + (x.old ? '<p class="tip" style="margin-top:8px">This was written from a number that is not the present number of the parent in Students. Please check with the parent. It cannot be approved or answered.</p>' : "") + '<div class="rows" style="margin:6px 0">' +
+          x.talk.map(function (t) { return '<div style="display:block"><small>' + (t.who ? esc(t.office ? "School office, " + nice(t.who) : nice(t.who)) : "Parent") + ", " + when(t.at.slice(0, 16)) + '</small><div class="words">' + esc(t.text || (t.act === "APPROVE" ? "Leave approved." : t.who ? "" : "Nothing more was written.")) + "</div></div>"; }).join("") + "</div>" +
+          (may ? '<div class="btns">' + (x.old ? b("DONE", "Close", "btn-white") : leave ? b("APPROVE", "Approve", "btn-gold") + b("ASK", "Ask the parent", "btn-blue") + b("REFUSE", "Do not approve", "btn-white") : b("ANSWER", "Answer", "btn-gold") + b("DONE", "No answer needed", "btn-white")) + (D.office || x.office || x.old ? "" : b("OFFICE", "Give to the office", "btn-white")) + "</div>" : "") + "</div>";
+      }).join("");
+    }
+    function absent() {
+      if (!key) return emptyBox("Choose a class", "Absent students are shown for one class.");
+      if (D.day.holiday) return emptyBox("Holiday today", D.day.holiday);
+      if (!D.day.marked) return emptyBox("The roll is not taken yet", "Absent students come here after today's roll call.");
+      var n = D.day.count;
+      return '<div class="hero-n"><div class="big"><b>' + n.A + "</b><span>absent today. " + (n.P + n.L) + " present" + (n.V ? ", " + n.V + " on leave" : "") + "</span></div></div>" + (D.absent.length ? '<div class="panel card rows">' + D.absent.map(function (s) {
+        var ok = isMobile(s.mobile);
+        return '<div><div class="t"><b>' + esc(nice(s.name)) + "</b><small>" + (s.days > 1 ? "Absent for " + s.days + " school days without a break" : "Absent today") + (s.leave ? "" : ". No leave request") + "</small></div>" + (s.leave ? '<span class="pill ' + (s.leave.state === "APPROVED" ? "ok" : "soon") + '">Leave ' + (s.leave.state === "APPROVED" ? "approved" : "asked") + ": " + esc(first(s.leave.about)) + "</span>" : s.days > 2 ? '<span class="pill bad">Please call</span>' : "") +
+          (s.told ? '<span class="pill ok">Parent told</span>' : "") + (ok ? '<div class="btns"><a class="btn btn-gold" data-way="WHATSAPP" data-kid="' + s.id + '" target="_blank" rel="noopener noreferrer" href="https://wa.me/91' + s.mobile + "?text=" + encodeURIComponent(letter(s)) + '">Tell parent</a><a class="btn btn-white" data-way="CALL" data-kid="' + s.id + '" href="tel:+91' + s.mobile + '">Call</a></div>' : '<span class="pill bad">No mobile number</span>') + "</div>";
+      }).join("") + "</div>" : '<div class="panel empty"><h2>Everyone is here</h2><p>No student is absent today.</p></div>');
+    }
+    // The same words as on the roll call page. It opens the teacher's own WhatsApp; nothing is sent by itself.
+    function letter(s) {
+      var c = D.classes.filter(function (x) { return x.key === key; })[0], inter = /INTER/.test(c.className);
+      return "నమస్కారం. " + s.name + " (" + place(c) + ") ఈ రోజు " + day(D.today) + (inter ? " కళాశాలకు" : " పాఠశాలకు") + " రాలేదు. దయచేసి కారణం తరగతి ఉపాధ్యాయులకు తెలియజేయండి.\n\nDear parent, " + s.name + " (" + place(c) + ") is absent on " + day(D.today) + ". Please tell the class teacher the reason. - The Globe " + (inter ? "Junior College" : "School");
+    }
+    $("view").onclick = function (e) {
+      var a = e.target.closest("[data-way]"), b = e.target.closest("[data-act]");
+      if (a) { api({ action: "noteStudentAlert", date: D.today, studentId: a.dataset.kid, way: a.dataset.way }).then(function () { D.absent.forEach(function (s) { if (s.id === a.dataset.kid) s.told = true; }); if (tab === "day") draw(); }).catch(function () {}); return; }
+      if (!b) return;
+      var x = D.asks.filter(function (i) { return i.id === b.dataset.id; })[0], act = b.dataset.act, send = function (text) { return api({ action: "answerParent", id: x.id, act: act, n: x.talk.length, text: text || "" }).then(function () { toast(act === "OFFICE" ? "Given to the office" : act === "DONE" ? "Closed" : "The parent sees it within 15 minutes"); return load(); }); };
+      if (act === "OFFICE" || act === "DONE") return askBox(act === "OFFICE" ? "Give this to the office?" : "Close without an answer?", act === "OFFICE" ? "The office answers the parent. You do not see what is written after this." : x.old ? "Nothing is sent to this number." : "The parent sees that the school has read it.", act === "OFFICE" ? "Give to the office" : "Close it", send);
+      var need = act !== "APPROVE";
+      formBox({ title: { APPROVE: "Approve the leave", REFUSE: "Do not approve", ASK: "Ask the parent", ANSWER: "Answer the parent" }[act], small: nice(x.name) + (x.type === "LEAVE" ? ", " + dates(x) : ""), saveText: "Send", fields: [{ k: "text", l: { APPROVE: "A few words, if you like", REFUSE: "Reason", ASK: "Your question", ANSWER: "Your answer" }[act], t: "textarea", w: true, req: need, h: "The parent reads this on the parents' page. Your phone number is not shown." }], ready: function () { $("f_text").maxLength = 600; $("f_text").rows = 4; }, save: function (v) { return send(v.text); } });
+    };
+    load();
+  </script>
+</body>
+</html>

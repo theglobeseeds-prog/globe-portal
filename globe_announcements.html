@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="globe_secure.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Announcements and events | Globe</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="globe_campus.css">
+  <style>
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; } .chips button { min-height: 44px; padding: 8px 15px; border: 1px solid #9fb0bd; border-radius: 11px; font-weight: 500; color: #12304a; background: #fff; } .chips button[aria-pressed=true] { color: #fff; background: #12304a; border-color: #12304a; }
+    .card { padding: 20px 22px; } .card h2 { font-size: 19px; font-weight: 600; color: #12304a; } .stack { display: grid; gap: 16px; } .lb { display: block; margin-bottom: 7px; font-size: 14.5px; font-weight: 500; }
+    .rows > * { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 14px; padding: 13px 0; border-top: 1px solid #e4eaef; } .rows > :first-child { border: 0; } .rows b { font-weight: 600; color: #12304a; } .rows .t { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; } .rows small, .words + small { display: block; color: #526270; font-size: 13.5px; } .words { white-space: pre-line; overflow-wrap: anywhere; } .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pair { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 16px; align-items: start; } .tip { padding: 11px 14px; border-radius: 11px; color: #5f3f08; background: #fbf1dc; }
+    @media (max-width: 900px) { .pair { grid-template-columns: minmax(0, 1fr); } .card { padding: 17px 16px; } .btn { min-height: 44px; } }
+    .ticks { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 2px 14px; margin-top: 10px; } .ticks label { display: flex; align-items: center; gap: 10px; min-height: 44px; } .ticks input { width: 21px; height: 21px; accent-color: #1f5f8b; }
+  </style>
+  <link rel="stylesheet" href="globe_navy.css">
+  <script src="globe_navy.js"></script>
+  <link rel="stylesheet" href="globe_gloss.css">
+  <script src="globe_gloss.js"></script>
+  <script src="globe_campus.js"></script>
+</head>
+<body>
+  <div class="topbar">
+    <div><h1>Announcements and events</h1><span class="sub">What parents read on their page</span></div>
+    <div>
+      <button type="button" class="btn btn-white home-btn" onclick="goHome()">← Home</button>
+      <button type="button" class="btn btn-white" onclick="load()">Refresh</button>
+    </div>
+  </div>
+  <main class="workspace">
+    <div class="tabs-bar" id="tabs" role="tablist" aria-label="Announcements and events" hidden></div>
+    <div class="view" id="view"></div>
+  </main>
+  <dialog id="box" aria-labelledby="boxTitle"></dialog>
+  <div id="toast" role="status"></div>
+  <div id="loading"></div>
+
+  <script>
+    function place(k) { return cls((k.className + " " + k.section).trim()); }
+    function chips(name, list, now) { return '<div class="chips" role="group">' + list.map(function (x) { return '<button type="button" data-c="' + name + '" data-v="' + esc(x[0]) + '" aria-pressed="' + (x[0] === now) + '">' + esc(x[1]) + "</button>"; }).join("") + "</div>"; }
+    function failed(what) { return function (e) { $("view").innerHTML = emptyBox(what + " did not open", e.message, '<button type="button" class="btn btn-blue" onclick="load()">Try again</button>'); }; }
+    // One saving at a time: the button waits, a refusal is written under the form.
+    function doing(b, body, done) {
+      b.disabled = true;
+      return api(body).then(done).catch(function (e) { b.disabled = false; var m = $("err"); if (m && !$("box").open) { m.textContent = e.message; m.hidden = false; m.scrollIntoView({ block: "center" }); } else toast(e.message); });
+    }
+    var D = null, E = null;
+    var KIND = { NEWS: "Announcement", EVENT: "Event", AWARD: "Achievement", ACTIVITY: "Activity", BUS: "Bus message" };
+    function fresh() { return { id: "", kind: "NEWS", title: "", text: "", date: D.today, place: "", until: addDays(D.today, 14), who: "ALL", classes: [] }; }
+    function load() {
+      busy(true, "Opening announcements");
+      return api({ action: "getNews" }).then(function (d) { D = d; E = fresh(); draw(); }).catch(failed("Announcements")).finally(function () { busy(false); });
+    }
+    // Who can see it: everyone, or some classes.
+    function whoHtml(w, classes, bus) {
+      return '<div><span class="lb">Who can see it</span>' + chips("who", [["ALL", "All parents"], ["CLASSES", "Some classes"]].concat(bus ? [["BUS", "Bus students"]] : []), w.who) + (w.who === "CLASSES" ? '<div class="ticks">' + classes.map(function (c) { return '<label><input type="checkbox" data-cls="' + esc(c.key) + '"' + (w.classes.indexOf(c.key) !== -1 ? " checked" : "") + "> " + esc(place(c)) + "</label>"; }).join("") + "</div>" : "") + "</div>";
+    }
+    function whoText(x) { return x.who === "ALL" ? "All parents" : x.who === "BUS" ? "Bus students" : x.who === "ROUTE" ? "One bus route" : x.target.split(",").map(function (k) { return cls(k.replace("|", " ").trim()); }).join(", "); }
+    function over(x) { return (x.kind === "NEWS" || x.kind === "BUS") && x.until < D.today; }
+    function draw() {
+      var dated = E.kind !== "NEWS";
+      $("view").innerHTML = '<div class="pair"><form class="panel card stack" id="form"><h2>' + (E.id ? "Change it" : "New for parents") + "</h2><div><span class=\"lb\">Kind</span>" + chips("kind", ["NEWS", "EVENT", "AWARD", "ACTIVITY"].map(function (k) { return [k, KIND[k]]; }), E.kind) + '</div><label class="f"><span>Heading</span><input class="inp" id="ti" maxlength="90" value="' + esc(E.title) + '"></label><label class="f"><span>' + (dated ? "More words, if needed" : "Message") + '</span><textarea class="ta" id="tx" rows="4" maxlength="1000">' + esc(E.text) + "</textarea></label>" +
+        (dated ? '<div class="grid"><label class="f"><span>Date</span><input class="inp" type="date" id="da" value="' + E.date + '"></label>' + (E.kind === "EVENT" ? '<label class="f"><span>Place</span><input class="inp" id="pl" maxlength="90" value="' + esc(E.place) + '"></label>' : "") + "</div>" : '<label class="f"><span>Show until</span><input class="inp" type="date" id="un" min="' + D.today + '" value="' + E.until + '"></label>') +
+        whoHtml(E, D.classes, true) + (D.open.length ? "" : '<p class="tip">No class is open for parents now.</p>') + '<div class="formerr" id="err" role="alert" hidden></div><div class="btns"><button type="submit" class="btn btn-gold" style="flex:1">Show to parents</button>' + (E.id ? '<button type="button" class="btn btn-white" id="no">Cancel</button>' : "") + "</div></form>" +
+        '<div class="panel card"><h2>Shown to parents</h2><div class="rows" style="margin-top:8px">' + (D.list.map(function (x) { return '<div><div class="t"><b>' + esc(x.title) + '</b><div class="words">' + esc(x.text) + "</div><small>" + KIND[x.kind] + (x.date && x.kind !== "BUS" ? ", " + day(x.date) : "") + (x.place ? ", " + esc(x.place) : "") + ". " + esc(whoText(x)) + "</small><small>" + when(x.at.slice(0, 16)) + ". Seen by " + x.seen + " of " + plural(x.to, "parent") + ' with a login</small></div><span class="pill ' + (over(x) ? "" : "ok") + '">' + (over(x) ? "Over" : "Showing") + '</span><div class="btns" style="flex-basis:100%">' + (x.kind === "BUS" ? "" : '<button type="button" class="btn btn-white" data-edit="' + x.id + '">Change</button>') + '<button type="button" class="btn btn-white" data-del="' + x.id + '">Remove</button></div></div>'; }).join("") || '<p class="muted">Nothing yet.</p>') + "</div></div></div>";
+      if ($("no")) $("no").onclick = function () { E = fresh(); draw(); };
+      $("form").onsubmit = function (e) { e.preventDefault(); keep(); doing(this.querySelector(".btn-gold"), Object.assign({ action: "saveNews" }, E), function () { toast("Parents see it within one minute"); return load(); }); };
+    }
+    function keep() { E.title = $("ti").value; E.text = $("tx").value; if ($("da")) E.date = $("da").value; if ($("pl")) E.place = $("pl").value; if ($("un")) E.until = $("un").value; if (E.who === "CLASSES") E.classes = [].map.call(document.querySelectorAll("[data-cls]:checked"), function (i) { return i.dataset.cls; }); }
+    $("view").onclick = function (e) {
+      var b = e.target.closest("[data-c],[data-edit],[data-del]"), d = b && b.dataset; if (!b) return;
+      if (d.c) { keep(); E[d.c] = d.v; return draw(); }
+      var x = D.list.filter(function (i) { return i.id === (d.edit || d.del); })[0];
+      if (d.edit) { E = { id: x.id, kind: x.kind, title: x.title, text: x.text, date: x.date || D.today, place: x.place, until: x.until && x.until >= D.today ? x.until : addDays(D.today, 14), who: x.who, classes: x.target ? x.target.split(",") : [] }; draw(); $("form").scrollIntoView({ block: "start" }); return; }
+      askBox("Remove this?", x.title + ". Parents do not see it any more.", "Remove", function () { return api({ action: "saveNews", id: x.id, remove: true }).then(load); });
+    };
+    load();
+  </script>
+</body>
+</html>

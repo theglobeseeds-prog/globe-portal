@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="globe_secure.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Photo gallery | Globe</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="globe_campus.css">
+  <style>
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; } .chips button { min-height: 44px; padding: 8px 15px; border: 1px solid #9fb0bd; border-radius: 11px; font-weight: 500; color: #12304a; background: #fff; } .chips button[aria-pressed=true] { color: #fff; background: #12304a; border-color: #12304a; }
+    .card { padding: 20px 22px; } .card h2 { font-size: 19px; font-weight: 600; color: #12304a; } .stack { display: grid; gap: 16px; } .lb { display: block; margin-bottom: 7px; font-size: 14.5px; font-weight: 500; }
+    .rows > * { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 14px; padding: 13px 0; border-top: 1px solid #e4eaef; } .rows > :first-child { border: 0; } .rows b { font-weight: 600; color: #12304a; } .rows .t { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; } .rows small, .words + small { display: block; color: #526270; font-size: 13.5px; } .words { white-space: pre-line; overflow-wrap: anywhere; } .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pair { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 16px; align-items: start; } .tip { padding: 11px 14px; border-radius: 11px; color: #5f3f08; background: #fbf1dc; }
+    @media (max-width: 900px) { .pair { grid-template-columns: minmax(0, 1fr); } .card { padding: 17px 16px; } .btn { min-height: 44px; } }
+    .ticks { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 2px 14px; margin-top: 10px; } .ticks label { display: flex; align-items: center; gap: 10px; min-height: 44px; } .ticks input { width: 21px; height: 21px; accent-color: #1f5f8b; }
+    .ticks.wide { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); } .ph { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; } .ph figure { position: relative; } .ph figure > button:first-child { display: block; width: 100%; aspect-ratio: 4 / 3; border: 0; border-radius: 12px; overflow: hidden; background: #e3edf4; } .ph img { width: 100%; height: 100%; object-fit: cover; display: block; } .ph .x { position: absolute; top: 6px; right: 6px; background: #ffffffe6; }
+  </style>
+  <link rel="stylesheet" href="globe_navy.css">
+  <script src="globe_navy.js"></script>
+  <link rel="stylesheet" href="globe_gloss.css">
+  <script src="globe_gloss.js"></script>
+  <script src="globe_campus.js"></script>
+</head>
+<body>
+  <div class="topbar">
+    <div><h1>Photo gallery</h1><span class="sub">Only parents who signed in can see the photos</span></div>
+    <div>
+      <button type="button" class="btn btn-white home-btn" onclick="goHome()">← Home</button>
+      <button type="button" class="btn btn-white" onclick="load()">Refresh</button>
+    </div>
+  </div>
+  <main class="workspace">
+    <div class="tabs-bar" id="tabs" role="tablist" aria-label="Photo gallery" hidden></div>
+    <div class="view" id="view"></div>
+  </main>
+  <dialog id="box" aria-labelledby="boxTitle"></dialog>
+  <div id="toast" role="status"></div>
+  <div id="loading"></div>
+
+  <script>
+    function place(k) { return cls((k.className + " " + k.section).trim()); }
+    function chips(name, list, now) { return '<div class="chips" role="group">' + list.map(function (x) { return '<button type="button" data-c="' + name + '" data-v="' + esc(x[0]) + '" aria-pressed="' + (x[0] === now) + '">' + esc(x[1]) + "</button>"; }).join("") + "</div>"; }
+    function failed(what) { return function (e) { $("view").innerHTML = emptyBox(what + " did not open", e.message, '<button type="button" class="btn btn-blue" onclick="load()">Try again</button>'); }; }
+    // One saving at a time: the button waits, a refusal is written under the form.
+    function doing(b, body, done) {
+      b.disabled = true;
+      return api(body).then(done).catch(function (e) { b.disabled = false; var m = $("err"); if (m && !$("box").open) { m.textContent = e.message; m.hidden = false; m.scrollIntoView({ block: "center" }); } else toast(e.message); });
+    }
+    var D = null, A = null, E = null, small = {}, tab = "albums";
+    var STATE = { DRAFT: ["Not sent yet", ""], WAITING: ["Waiting to approve", "soon"], APPROVED: ["Approved", "ok"] };
+    function load() {
+      busy(true, "Opening the gallery");
+      return api({ action: "getGallery" }).then(function (d) {
+        D = d; if (!d.may) { $("tabs").hidden = true; return $("view").innerHTML = emptyBox("You cannot add photos yet", "Admin chooses which teachers can add photos."); }
+        A = A && d.albums.filter(function (a) { return a.id === A.id; })[0] || null;
+        if (d.admin) { $("tabs").hidden = false; tabs([["albums", "Albums"], ["staff", "Who can add photos"]], function (t) { tab = t; draw(); })(tab); } else draw();
+      }).catch(failed("The gallery")).finally(function () { busy(false); });
+    }
+    // Who can see it: everyone, or some classes.
+    function whoHtml(w, classes, bus) {
+      return '<div><span class="lb">Who can see it</span>' + chips("who", [["ALL", "All parents"], ["CLASSES", "Some classes"]].concat(bus ? [["BUS", "Bus students"]] : []), w.who) + (w.who === "CLASSES" ? '<div class="ticks">' + classes.map(function (c) { return '<label><input type="checkbox" data-cls="' + esc(c.key) + '"' + (w.classes.indexOf(c.key) !== -1 ? " checked" : "") + "> " + esc(place(c)) + "</label>"; }).join("") + "</div>" : "") + "</div>";
+    }
+    function whoText(x) { return x.who === "ALL" ? "All parents" : x.who === "BUS" ? "Bus students" : x.who === "ROUTE" ? "One bus route" : x.target.split(",").map(function (k) { return cls(k.replace("|", " ").trim()); }).join(", "); }
+    function noList(a) { var l = D.no.filter(function (n) { return a.no.indexOf(n.id) !== -1; }); return l.length ? '<p class="tip"><b style="font-weight:600">Parents said no to photos of ' + (l.length === 1 ? "this child" : "these children") + ":</b> " + l.map(function (n) { return esc(nice(n.name)) + " (" + esc(place(n)) + ")"; }).join(", ") + ". Please check every photo before you send.</p>" : ""; }
+    function draw() { if (tab === "staff" && D.admin) return staff(); if (E) return form(); if (A) return one(); list(); }
+    function list() {
+      $("view").innerHTML = '<div class="line-title"><h2>Albums</h2><button type="button" class="btn btn-gold" data-do="new">New album</button></div>' + (D.albums.length ? '<div class="panel card rows">' + D.albums.map(function (a) { return '<div><div class="t"><b>' + esc(a.title) + "</b><small>" + day(a.date) + ", " + plural(a.photos.length, "photo") + ", " + esc(whoText(a)) + ". By " + esc(nice(a.by)) + "</small>" + (a.again.length ? '<small style="color:#a02b24">A parent said no to photos after this was approved. Check it again.</small>' : "") + (a.note ? '<small style="color:#7f5207">Sent back: ' + esc(a.note) + "</small>" : "") + '</div><span class="pill ' + (a.again.length ? "bad" : STATE[a.status][1]) + '">' + (a.again.length ? "Check again" : STATE[a.status][0]) + '</span><button type="button" class="btn btn-white" data-open="' + a.id + '">Open</button></div>'; }).join("") + "</div>" : emptyBox("No albums yet", "Make an album, add photos and send it to the Principal to approve."));
+    }
+    function form() {
+      $("view").innerHTML = '<form class="panel card stack" id="form" style="max-width:760px"><h2>' + (E.id ? "Change the album" : "New album") + '</h2><label class="f"><span>Album</span><input class="inp" id="ti" maxlength="80" value="' + esc(E.title) + '"></label><label class="f"><span>Day of the photos</span><input class="inp" type="date" id="da" max="' + D.today + '" value="' + E.date + '"></label>' + whoHtml(E, D.classes) + '<div class="formerr" id="err" role="alert" hidden></div><div class="btns"><button type="submit" class="btn btn-gold">Save</button><button type="button" class="btn btn-white" data-do="back">Cancel</button></div></form>';
+      $("form").onsubmit = function (e) { e.preventDefault(); keep(); doing(this.querySelector(".btn-gold"), Object.assign({ action: "saveAlbum", step: "SAVE" }, E), function (d) { A = { id: d.id }; E = null; return load(); }); };
+    }
+    function keep() { E.title = $("ti").value; E.date = $("da").value; if (E.who === "CLASSES") E.classes = [].map.call(document.querySelectorAll("[data-cls]:checked"), function (i) { return i.dataset.cls; }); }
+    function one() {
+      var a = A, mine = a.status === "DRAFT", b = function (d, t, c) { return '<button type="button" class="btn ' + c + '" data-do="' + d + '">' + t + "</button>"; };
+      $("view").innerHTML = '<div class="btns"><button type="button" class="btn btn-white" data-do="back">← All albums</button></div><div class="panel card stack"><div class="line-title"><div><h2>' + esc(a.title) + '</h2><p class="muted">' + day(a.date) + ", " + esc(whoText(a)) + ". By " + esc(nice(a.by)) + '</p></div><span class="pill ' + STATE[a.status][1] + '">' + STATE[a.status][0] + "</span></div>" + (a.note ? '<p class="tip">Sent back: ' + esc(a.note) + "</p>" : "") + noList(a) +
+        '<div class="ph">' + a.photos.map(function (p, i) { return '<figure><button type="button" data-big="' + p + '" aria-label="Open photo ' + (i + 1) + '">' + (small[p] ? '<img alt="" src="data:image/jpeg;base64,' + small[p] + '">' : "") + "</button>" + (mine || D.office ? '<button type="button" class="x" data-rm="' + p + '" aria-label="Remove photo ' + (i + 1) + '">✖</button>' : "") + "</figure>"; }).join("") + "</div>" + (a.photos.length ? "" : '<p class="muted">No photos yet.</p>') + '<p id="up" class="muted" role="status" hidden></p><div class="formerr" id="err" role="alert" hidden></div><div class="btns">' +
+        (mine ? '<label class="btn btn-blue" style="display:inline-flex;align-items:center;cursor:pointer">Add photos<input type="file" id="file" accept="image/*" multiple style="position:absolute;opacity:0;width:1px;height:1px"></label>' + (a.photos.length ? D.office ? b("APPROVE", "Approve and show to parents", "btn-gold") : b("SEND", "Send to the Principal to approve", "btn-gold") : "") + b("edit", "Change name or classes", "btn-white") : "") +
+        (a.status === "WAITING" && D.office ? b("APPROVE", "Approve and show to parents", "btn-gold") + b("BACK", "Send back", "btn-white") : "") + (a.again.length && D.office ? b("CHECKED", "Checked, keep showing", "btn-gold") : "") + (mine || D.office ? b("REMOVE", "Delete album", "btn-white") : "") + "</div></div>";
+      if ($("file")) $("file").onchange = function () { add([].slice.call(this.files)); };
+      if (a.photos.some(function (p) { return !small[p]; }) && !a.asked) { a.asked = true; api({ action: "getAlbumPhotos", id: a.id }).then(function (d) { Object.assign(small, d.small); if (A === a && !E) one(); }).catch(function (e) { toast(e.message); }); }
+    }
+    // The phone makes a large and a small JPEG; the place where the photo was taken is not kept in them.
+    function jpeg(img, side, max) {
+      var k = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas"), out = "", q = .82;
+      c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k)); var x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+      do { out = c.toDataURL("image/jpeg", q).split(",")[1]; q -= .12; } while (out.length > max && q > .2);
+      return out.length > max ? jpeg(img, side * .75, max) : out;
+    }
+    function add(files) {
+      var a = A, room = D.max - a.photos.length, all = Math.min(files.length, room), n = 0, bad = 0, i = 0; if (!files.length) return;
+      $("view").querySelectorAll("button, #file").forEach(function (b) { b.disabled = true; }); $("up").hidden = false;
+      var next = function () {
+        if (i >= all) { toast(plural(n, "photo") + " added" + (bad ? ", " + bad + " could not be read" : "") + (files.length > all ? ". An album has at most " + D.max : "")); return load(); }
+        $("up").textContent = "Adding photo " + (i + 1) + " of " + all + ". Please keep this page open.";
+        var url = URL.createObjectURL(files[i++]), img = new Image();
+        img.onerror = function () { bad++; URL.revokeObjectURL(url); next(); };
+        img.onload = function () { var big = jpeg(img, 1100, 260000), s = jpeg(img, 320, 14000); URL.revokeObjectURL(url); api({ action: "addAlbumPhoto", id: a.id, photoBase64: big, thumbBase64: s }).then(function (d) { small[d.photo] = s; n++; next(); }).catch(function (e) { load().then(function () { $("err").textContent = plural(n, "photo") + " added, then it stopped: " + e.message; $("err").hidden = false; }); }); };
+        img.src = url;
+      }; next();
+    }
+    function staff() {
+      $("view").innerHTML = '<form class="panel card stack" id="form"><div><h2>Teachers who can add photos</h2><p class="muted">Parents still see an album only after you or the Principal approves it.</p></div><div class="ticks wide">' + D.staff.map(function (s) { return '<label><input type="checkbox" value="' + esc(s.id) + '"' + (D.galleryBy.indexOf(s.id) !== -1 ? " checked" : "") + "> " + esc(nice(s.name)) + "</label>"; }).join("") + '</div><div class="formerr" id="err" role="alert" hidden></div><div class="btns"><button type="submit" class="btn btn-gold">Save</button></div></form>';
+      $("form").onsubmit = function (e) { e.preventDefault(); doing(this.querySelector(".btn-gold"), { action: "saveGalleryStaff", staff: [].map.call(this.querySelectorAll("input:checked"), function (i) { return i.value; }) }, function () { toast("Saved"); return load(); }); };
+    }
+    $("view").onclick = function (e) {
+      var b = e.target.closest("[data-c],[data-do],[data-open],[data-rm],[data-big]"), d = b && b.dataset; if (!b) return;
+      if (d.c) { keep(); E[d.c] = d.v; return draw(); }
+      if (d.open) { A = D.albums.filter(function (a) { return a.id === d.open; })[0]; return draw(); }
+      if (d.big) { busy(true, "Opening the photo"); return api({ action: "getAlbumPhotos", id: A.id, photo: d.big }).then(function (x) { openBox(A.title, "", '<img alt="Photo" style="display:block;width:100%;border-radius:12px" src="data:image/jpeg;base64,' + esc(x.photo) + '">'); }).catch(function (x) { toast(x.message); }).finally(function () { busy(false); }); }
+      if (d.rm) return askBox("Remove this photo?", "It is deleted and cannot be brought back.", "Remove", function () { return api({ action: "removeAlbumPhoto", id: A.id, photo: d.rm }).then(load); });
+      if (d.do === "new") { E = { id: "", title: "", date: D.today, who: "ALL", classes: [] }; return draw(); }
+      if (d.do === "edit") { E = { id: A.id, title: A.title, date: A.date, who: A.who, classes: A.target ? A.target.split(",") : [] }; return draw(); }
+      if (d.do === "back") { if (E) E = null; else A = null; return draw(); }
+      var step = function (x) { return api(Object.assign({ action: "saveAlbum", id: A.id, step: d.do }, x)).then(function () { if (d.do === "REMOVE") A = null; return load(); }); };
+      if (d.do === "REMOVE") return askBox("Delete this album?", "All its photos are deleted and cannot be brought back.", "Delete album", step);
+      if (d.do === "APPROVE" || d.do === "CHECKED") {
+        var a = A, kids = D.no.filter(function (n) { return a.no.indexOf(n.id) !== -1; }), sent = { photos: a.photos, who: a.who, target: a.target, no: a.no, checked: false };
+        openBox(d.do === "APPROVE" ? "Show this album to parents?" : "Keep showing this album?", whoText(a) + ", " + plural(a.photos.length, "photo"), (kids.length ? '<p>Parents said no to photos of:</p><ul style="margin:8px 0 12px 22px">' + kids.map(function (n) { return "<li>" + esc(nice(n.name)) + " (" + esc(place(n)) + ")</li>"; }).join("") + '</ul><label class="f tick"><input type="checkbox" id="saw"><span>I looked at every photo. These children are not in them.</span></label>' : "<p>Please look at every photo first.</p>") + '<div class="formerr" role="alert" hidden style="margin-top:12px"></div>',
+          '<span class="gap"></span><button type="button" class="btn btn-white" onclick="closeBox()">Close</button><button type="button" class="btn btn-gold" id="askYes">' + (d.do === "APPROVE" ? "Approve" : "Keep showing") + "</button>");
+        var tell = function (t) { var m = $("box").querySelector(".formerr"); m.textContent = t; m.hidden = false; };
+        $("askYes").onclick = function () { var y = this; if (kids.length && !$("saw").checked) return tell("Look at every photo, then tick the box"); sent.checked = true; y.disabled = true; step(sent).then(closeBox).catch(function (e) { y.disabled = false; tell(e.message); }); };
+        return;
+      }
+      if (d.do === "BACK") return formBox({ title: "Send back", small: A.title, saveText: "Send back", fields: [{ k: "note", l: "What should be changed", t: "textarea", w: true, req: true }], save: step });
+      doing(b, { action: "saveAlbum", id: A.id, step: d.do }, function () { toast("Sent to the Principal"); return load(); });
+    };
+    load();
+  </script>
+</body>
+</html>

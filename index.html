@@ -388,6 +388,10 @@
       { id: "hostel_mod", short: "Hostel", name: "Boys & Girls Hostel Manager", desc: "Room occupancy, roll-call & gate-pass.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "WARDEN"], file: "globe_hostel.html", live: true },
       { id: "bus_mod", short: "Buses", name: "School Buses & Transport", desc: "Routes, driver logs, Insurance & FC.", roles: ["ADMIN", "MANAGEMENT", "TRANSPORT"], file: "globe_transport.html", live: true },
       { id: "furniture", short: "Furniture", name: "Furniture", desc: "Benches, tables and chairs of every room, with a report to print or share.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL"], file: "globe_furniture.html", live: true },
+      { id: "diary", short: "Class diary", name: "Class Diary", desc: "Homework, assignments and what was taught today.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "TEACHER"], file: "globe_class_diary.html", live: true },
+      { id: "my_class", short: "My class", name: "My Class", desc: "Absent today, leave requests and messages from parents.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "TEACHER"], file: "globe_my_class.html", live: true },
+      { id: "news", short: "News", name: "Announcements & Events", desc: "What parents read: announcements, events and achievements.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL"], file: "globe_announcements.html", live: true },
+      { id: "gallery", short: "Gallery", name: "Photo Gallery", desc: "Photos of school events, only for parents who signed in.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "TEACHER"], file: "globe_gallery.html", live: true },
       { id: "parents", short: "Parents", name: "Parents’ Login", desc: "First PINs for parents, and what parents see.", roles: ["ADMIN", "MANAGEMENT"], file: "globe_parents.html", live: true },
       { id: "fest", short: "Festivals", name: "Festival Wishes", desc: "Dates and words of the founders’ festival greetings.", roles: ["ADMIN", "MANAGEMENT"], file: "globe_festivals.html", live: true }
     ];
@@ -595,6 +599,10 @@
       self_att: '<path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M9 10h.01M15 10h.01M9 14.500c1.800 1.600 4.200 1.600 6 0"/>',
       staff_attendance: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 9.500h16M8 3v4M16 3v4M9 14.500l2 2 4-4"/>',
       holidays: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/>',
+      diary: '<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM9 8h6M9 12h6"/>',
+      my_class: '<path d="M4 5h16v11H10l-4 4v-4H4zM8.500 9h7M8.500 12h4"/>',
+      news: '<path d="M4 10v4h3l8 4V6l-8 4zM18 9.500a4 4 0 010 5"/>',
+      gallery: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 16l5-5 4 4 2-2 5 4"/><circle cx="15.500" cy="9" r="1.300"/>',
       parents: '<circle cx="8.500" cy="8" r="3"/><circle cx="16.500" cy="10" r="2.300"/><path d="M3 19c0-6 11-6 11 0M14.500 15c3-1 6 .5 6 4"/>',
       furniture: '<path d="M7 3v18M7 12h10v9M7 5h7v5H7M7 16.500h10"/>',
       emp_leave: '<path d="M4 6h16v13H4zM4 7l8 6 8-6"/>',
@@ -751,6 +759,10 @@
       setHtml("waitList", rows.map(function (r) {
         return '<li><button type="button" onclick="openModule(\'' + r[3] + "','" + (r[4] || r[0]) + '\')">' + icon(r[0]) + '<span>' + r[1] + '</span><b>' + r[2] + '</b></button></li>';
       }).join(""));
+      if (rows.length && currentUser && ["ADMIN", "PRINCIPAL", "TEACHER"].indexOf(currentUser.role) !== -1 && rows[0][0] !== "my_class") {
+        var me = currentUser;      // leave requests and messages of parents; n is null for someone who is not a class teacher
+        api({ action: "getParentCount" }).then(function (d) { if (d.n !== null && currentUser === me && title === document.getElementById("waitTitle").innerText) showList(title, [["my_class", "From parents", d.n, "globe_my_class.html"]].concat(d.albums ? [["gallery", "Photo albums to check", d.albums, "globe_gallery.html"]] : [], rows)); }).catch(function () {});
+      }
     }
 
     function doLogout() {
