@@ -84,6 +84,14 @@
     .top-0 { padding: 16px; color: #526270; } .top-n { padding: 9px 16px 11px; font-size: 13.5px; color: #526270; border-top: 1px solid #e4eaef; } .top-n.soon { color: #7f5207; background: #fbf3e1; }
     .top-p td { vertical-align: top; } .top-p td div + div { margin-top: 4px; } .top-p tr { break-inside: avoid; } .top-p td:first-child { width: 27%; } .top-p td small { display: block; color: #7f5207; } .top-r { margin: 10px 0 0; font-size: 9pt; }
     @media (max-width: 700px) { .tops { grid-template-columns: minmax(0, 1fr); } .two-way { flex: 1 1 100%; } .two-way .chip { flex: 1; } }
+    .top-b { padding: 10px 16px 14px; border-top: 1px solid #e4eaef; } .top-b .btn { width: 100%; }
+    #box.po-box { width: min(980px, calc(100vw - 24px)); } .po { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; align-items: start; } .po h3 { margin: 0 0 8px; font-size: 15.5px; color: #12304a; } .po .note { margin: 0 0 14px; }
+    @media (min-width: 701px) { .po-l { position: sticky; top: 4px; } } .po-v { aspect-ratio: 4 / 5; border-radius: 14px; overflow: hidden; display: grid; place-items: center; color: #526270; background: #edf3f7; box-shadow: 0 6px 22px #12304a2e; } .po-v img { display: block; width: 100%; } .po-v span { padding: 20px; text-align: center; }
+    .po-t { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; } .po-t button { padding: 5px 5px 7px; border: 2px solid #d5dde4; border-radius: 12px; background: #fff; font: inherit; font-size: 13.5px; color: #12304a; cursor: pointer; } .po-t button[aria-pressed="true"] { border-color: #c08a2c; background: #fdf6e6; font-weight: 600; } .po-t i { display: block; aspect-ratio: 4 / 5; margin-bottom: 5px; border-radius: 7px; overflow: hidden; background: #edf3f7; } .po-t i img { display: block; width: 100%; }
+    .po-p { display: flex; align-items: center; gap: 10px; margin: 14px 0; padding: 11px 13px; border-radius: 12px; background: #edf3f7; font-weight: 600; color: #12304a; cursor: pointer; } .po-p input { width: 21px; height: 21px; accent-color: #1f5f8b; }
+    .po-s { list-style: none; margin: 0; padding: 0; } .po-s li { display: flex; align-items: center; gap: 11px; padding: 8px 0; border-top: 1px solid #e4eaef; } .po-s li:first-child { border: 0; } .po-s li > div { flex: 1; min-width: 0; } .po-s b { display: block; font-weight: 600; color: #12304a; overflow-wrap: anywhere; } .po-s small { font-size: 13.5px; color: #526270; } .po-s .btn { flex: none; }
+    .po-n { flex: 1 1 260px; align-self: center; margin: 0; font-size: 14px; color: #7f5207; } .po-paper { display: block; width: 190mm; margin: 0 auto; }
+    @media (max-width: 700px) { #box.po-box { width: 100vw; } .po { grid-template-columns: minmax(0, 1fr); gap: 16px; } .po-v { width: min(100%, 300px); margin: 0 auto; } .po-n { flex: 1 1 100%; } .po-box .b-foot .gap { display: none; } }
     #fillExam { flex-wrap: wrap; overflow: visible; } .sf-wrap + .sf-stop { margin-top: 12px; }
     .sf-more1 { margin: -4px 0 14px; color: #40515f; } .sf-two { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; } .sf-far { flex: 1 1 100%; font-size: 13.5px; color: #8a4b00; }
     .fillpick { display: grid; gap: 12px; justify-items: start; padding: 20px; } .fillpick p { color: #526270; }
@@ -114,6 +122,7 @@
   <script src="globe_campus.js"></script>
   <script src="globe_stay.js"></script>
   <script src="globe_exams_excel.js"></script>
+  <script src="globe_poster.js"></script>
 </head>
 <body>
   <div class="topbar">
@@ -463,10 +472,10 @@
       var by = {}, keys = [];
       got.forEach(function (g) {
         var c = classById(g.cls + "|" + g.sec); if (!c || !colsOf(c, e.id).length) return;
-        var k = whole ? c.key : c.id; if (!by[k]) { by[k] = { name: whole && c.wing === "SCHOOL" ? cls(c.cls) : cname(c), n: 0, wait: 0, secs: [], all: [], marks: false }; keys.push(k); }
+        var k = whole ? c.key : c.id; if (!by[k]) { by[k] = { cls: cls(c.cls), sec: whole && c.wing === "SCHOOL" ? "" : cls(c.sec), name: whole && c.wing === "SCHOOL" ? cls(c.cls) : cname(c), n: 0, wait: 0, secs: [], all: [], marks: false }; keys.push(k); }
         var o = by[k], d = { marks: {} }, some = false;
         g.students.forEach(function (s) { Object.keys(s.marks).forEach(function (sid) { var m = d.marks[e.id + "|" + sid] = d.marks[e.id + "|" + sid] || {}; m[s.id] = s.marks[sid]; }); });
-        var res = g.students.map(function (s) { var r = result(c, d, e.id, s.id); some = some || r.any; return { s: s, r: r, sec: cname(c) }; });
+        var res = g.students.map(function (s) { var r = result(c, d, e.id, s.id); some = some || r.any; return { s: s, r: r, sec: cname(c), part: cls(c.sec) }; });
         o.secs.push({ name: cname(c), some: some, off: !some && notHeld(c, e.id) });
         if (!some) return;
         o.marks = true; o.n += res.length; o.wait += res.filter(function (x) { return !x.r.full; }).length; o.all = o.all.concat(res);
@@ -487,17 +496,21 @@
     function drawTop(e, list, got) {
       var office = D.role !== "TEACHER", whole = office && topAt.whole && e.wing === "SCHOOL", all = topThree(e, got, whole), full = function (x) { return x.r.got + " / " + x.r.max; };
       var rule = "Only students with all marks who passed every subject get a rank. The same total has the same rank, and the next total has the next rank." + (whole ? " Sections of a class are taken together." : "");
-      var many = function (o) { return whole && o.secs.length > 1; };
+      var many = function (o) { return whole && o.secs.length > 1; }, postable = function (o) { return !o.none && !o.soon && o.top.length > 0; };
+      var poster = function (o) {      // with sections together, the section is written after the name
+        GlobePoster.open({ name: o.name, className: o.cls, section: o.sec, exam: e.name + ", " + D.year, school: GlobeGloss.school(e.wing === "COLLEGE" ? "GLOBE JUNIOR COLLEGE" : "GLOBE SCHOOL"),
+          students: [].concat.apply([], o.top.map(function (g, i) { return g.map(function (x) { return { id: x.s.id, rank: i + 1, name: nice(x.s.name) + (many(o) && x.part ? " (" + x.part + ")" : ""), percent: x.r.pct }; }); })) });
+      };
       $("view").innerHTML = '<div class="panel tools"><label>Exam<select class="sel" id="tExam">' + options(list.map(function (x) { return [x.id, x.name + (x.wing === "COLLEGE" ? " (Inter)" : "")]; }), e.id) + "</select></label>" +
         (office && e.wing === "SCHOOL" ? '<div class="two-way" role="group" aria-label="Rank by"><button type="button" class="chip" data-w="" aria-pressed="' + !whole + '">Section wise</button><button type="button" class="chip" data-w="1" aria-pressed="' + whole + '">Whole class</button></div>' : "") +
         '<span class="gap" style="flex:1"></span><button type="button" class="btn btn-blue" id="tPrint">Print</button><button type="button" class="btn btn-gold" id="tExcel">Excel</button></div><p class="muted">' + esc(rule) + "</p>" +
         '<div class="tops">' + all.map(function (o) {
           return '<section class="panel top-c' + (o.none ? " none" : "") + '"><header><h2>' + esc(o.name) + "</h2><span>" + (o.none ? "" : plural(o.n, "student")) + "</span></header>" +
             (o.none ? '<p class="top-0">' + esc(o.none) + "</p>" : "<ol>" + o.top.map(function (g, i) { return g.map(function (x) { return '<li><i class="md m' + (i + 1) + '" aria-label="Rank ' + (i + 1) + '">' + (i + 1) + "</i><div><b>" + esc(nice(x.s.name)) + "</b>" + (many(o) ? "<small>" + esc(x.sec) + "</small>" : "") + '</div><div class="pt"><b>' + full(x) + "</b><small>" + x.r.pct + "%</small></div></li>"; }).join(""); }).join("") + "</ol>") +
-            (o.notes.length ? '<p class="top-n' + (o.soon ? " soon" : "") + '">' + esc(o.notes.join(". ")) + ".</p>" : "") + "</section>";
+            (o.notes.length ? '<p class="top-n' + (o.soon ? " soon" : "") + '">' + esc(o.notes.join(". ")) + "." + (o.soon && !o.none ? " The poster comes when it is final." : "") + "</p>" : "") + (postable(o) ? '<div class="top-b"><button type="button" class="btn btn-gold" data-poster="' + all.indexOf(o) + '" aria-label="Poster of ' + esc(o.name) + '">Poster</button></div>' : "") + "</section>";
         }).join("") + "</div>";
       $("tExam").onchange = function () { topAt.exam = this.value; showTop(); };
-      $("view").onclick = function (ev) { var w = ev.target.closest("[data-w]"); if (w) { topAt.whole = !!w.dataset.w; drawTop(e, list, got); } };
+      $("view").onclick = function (ev) { var w = ev.target.closest("[data-w]"); if (w) { topAt.whole = !!w.dataset.w; drawTop(e, list, got); return; } var p = ev.target.closest("[data-poster]"); if (p) poster(all[p.dataset.poster]); };
       var model = { title: e.name + " Rank 1, 2, 3", sub: (whole ? "Class wise" : "Section wise") + ", " + D.year, wing: e.wing === "COLLEGE" ? "GLOBE JUNIOR COLLEGE" : "GLOBE SCHOOL" };
       $("tPrint").onclick = function () {
         paper('<section class="sheet top-p">' + reportHead(model) + '<table class="pr-tbl"><thead><tr><th>Class</th><th>Rank 1</th><th>Rank 2</th><th>Rank 3</th></tr></thead><tbody>' + all.map(function (o) {
