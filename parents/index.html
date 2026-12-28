@@ -99,6 +99,31 @@ var $ = function (s) { return document.querySelector(s); }, app = $("#app"), D =
 function esc(v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
 function get(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
 function put(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
+/* What this phone remembers for each family (parentsKept), also after Sign out: the notification choice, and up to when each page was read.
+   A family is only a short number from 0 to 65535, so very many phone numbers fit each one; a child is only its place in the family. Two families can
+   have the same short number, so a "yes" to notifications counts only while the same phone number signs in again (sameYes). The last five are kept. */
+function short(v) { var a = 5381, i; v = String(v); for (i = 0; i < v.length; i++) { a = Math.imul(a ^ v.charCodeAt(i), 0x9E3779B1); a ^= a >>> 15; } return ((a ^ a >>> 16) & 65535).toString(36); }
+function kept() { var o = null; try { o = JSON.parse(get("parentsKept")); } catch (e) {} if (o && o.salt && o.list) return o; o = { salt: Array.from(crypto.getRandomValues(new Uint32Array(3))).join(""), list: [] }; put("parentsKept", JSON.stringify(o)); return o; }
+function who() { return get("parentsToken").split(".")[0]; }
+function kidKey(id) { return "k" + (D ? D.kids.map(function (k) { return k.id; }).indexOf(id) : -1); }
+function sameYes(before) { if (String(before).replace(/\D/g, "").slice(-10) !== who().slice(-10) && fam().bell === "on") fam({ bell: "" }); }
+function fam(set) {
+  var o = kept(), me = who(), id = short(o.salt + me), x = o.list.filter(function (y) { return y.id === id; })[0] || { id: id };
+  if (!me) return {};
+  if (set) { Object.assign(x, set); o.list = [x].concat(o.list.filter(function (y) { return y !== x && y.id !== id; })).slice(0, 5); put("parentsKept", JSON.stringify(o)); }
+  return x;
+}
+// Once: takes over what the page before this one had kept.
+function moveOld() {
+  var old = null, set = {}; try { old = JSON.parse(get("parentsRead")); } catch (e) {}
+  if (who()) {
+    try { D = whole(JSON.parse(get("parentsData"))); } catch (e) { D = null; old = null; }
+    if (old) { set.read = {}; Object.keys(old).forEach(function (k) { var i = k.indexOf(":"); set.read[i < 0 ? k : k.slice(0, i + 1) + kidKey(k.slice(i + 1))] = k === "away" ? String(old[k]).split(" ").map(function (x) { return x.slice(0, 10) + kidKey(x.slice(10)); }).join(" ") : old[k]; }); }
+    if (get("parentsBell")) set.bell = "on"; else if (get("parentsBellLater")) set.bell = get("parentsBellLater");
+    if (Object.keys(set).length) fam(set);
+  }
+  ["parentsRead", "parentsBell", "parentsBellLater"].forEach(function (k) { put(k, ""); });
+}
 var I = function (d, s) { return '<svg width="' + (s || 24) + '" height="' + (s || 24) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>"; };
 var IC = { tt: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3 2"/>', hol: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/>', home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', att: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/>', fees: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>',
   marks: '<path d="M6 3h9l4 4v14H6zM9 17v-3M12 17v-6M15 17v-4"/>', me: '<circle cx="12" cy="8" r="4"/><path d="M4.500 20c0-8 15-8 15 0"/>', l: '<path d="M15 5l-7 7 7 7"/>', r: '<path d="M9 5l7 7-7 7"/>', ok: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', x: '<path d="M7 7l10 10M17 7L7 17"/>', wait: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3 2"/>', bell: '<path d="M6 17V11a6 6 0 0112 0v6l1.500 2h-15zM10 21h4"/>', diary: '<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM9 8h6M9 12h6"/>', news: '<path d="M4 10v4h3l8 4V6l-8 4zM18 9.500a4 4 0 010 5"/>', event: '<path d="M12 4l2.400 5 5.600.700-4.100 3.800 1.100 5.500-5-2.800-5 2.800 1.100-5.500L4 9.700 9.600 9z"/>', gal: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 16l5-5 4 4 2-2 5 4"/><circle cx="15.500" cy="9" r="1.300"/>', msg: '<path d="M4 5h16v11H10l-4 4v-4H4z"/>', bus: '<rect x="4" y="5" width="16" height="12" rx="2"/><path d="M4 11h16M8 17v2M16 17v2"/>', leave: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M10 15h4"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/>' };
@@ -113,8 +138,9 @@ function n1(n, one) { return n + " " + one + (n === 1 ? "" : "s"); }
 
 /* ---------- the server ---------- */
 function call(body) {
-  body.token = get("parentsToken");
+  body.token = get("parentsToken"); var me = who();
   return fetch(SERVER, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) }).then(function (r) { return r.json(); }, function () { throw new Error("No internet, or the school's server did not answer. Please try again."); }).then(function (d) {
+    if (who() !== me) throw new Error("");      // meanwhile signed out, or another family signed in
     if (d.ok) { if (d.token) put("parentsToken", d.token); return d; }
     if (d.code === "LOGIN_REQUIRED" || d.code === "CLOSED" && get("parentsToken")) { out(d.code === "CLOSED" ? d.error : ""); throw new Error(d.error); }
     if (d.code === "CHANGE_PIN") { pinPage(true); throw new Error(""); }
@@ -123,8 +149,8 @@ function call(body) {
 }
 // A saved answer of the time before the class diary has none of the new parts.
 function whole(d) { ["news", "albums"].forEach(function (k) { d[k] = d[k] || []; }); ["diary", "asks", "noPhoto"].forEach(function (k) { d[k] = d[k] || {}; }); d.seen = d.seen || ""; d.about = d.about || { LEAVE: [], MESSAGE: [] }; return d; }
-function keep(d) { D = whole(d); delete d.token; put("parentsData", JSON.stringify(d)); if (kid >= d.kids.length) kid = 0; }
-function out(why) { bellForget(); put("parentsToken", ""); put("parentsData", ""); put("parentsRead", ""); D = null; kid = 0; photos = {}; albums = {}; pics = {}; draft = {}; READ = {}; SHOWN = ""; WAIT = CAME = false; view = "home"; history.replaceState(null, "", location.pathname); loginPage(why); }
+function keep(d) { D = whole(d); READ = fam().read || {}; delete d.token; put("parentsData", JSON.stringify(d)); if (kid >= d.kids.length) kid = 0; }
+function out(why) { bellForget(); put("parentsToken", ""); put("parentsData", ""); D = null; kid = 0; photos = {}; albums = {}; pics = {}; draft = {}; READ = {}; SHOWN = ""; WAIT = CAME = false; view = "home"; history.replaceState(null, "", location.pathname); loginPage(why); }
 function refresh() { return call({ action: "home" }).then(function (d) { lastErr = ""; WAIT = false; keep(d); if (!typing()) show(true); bellKeep(); }, function (e) { WAIT = false; if (!e.message || !get("parentsToken")) return; lastErr = e.message; if (D) show(true); else app.innerHTML = '<section><main><div class="box none"><b>Could not open</b>' + esc(e.message) + '<button class="big" style="margin-top:18px" data-do="again">Try again</button></div></main></section>'; }); }
 
 // Someone is writing now: the page is drawn again later, so no word is lost.
@@ -147,7 +173,7 @@ function loginPage(msg) {
   sign('<form class="panel"><h3>Parents sign in</h3><p class="mute">See your child\'s attendance, fees and marks</p><label for="ph">Mobile number given to the school</label><input class="inp" id="ph" name="phone" type="tel" inputmode="numeric" autocomplete="username" maxlength="14" required value="' + esc(get("parentsPhone")) + '"><label for="pn">6-digit PIN</label><input id="pn" name="pin" autocomplete="current-password" ' + PIN + '><p class="err" role="alert"' + (msg ? "" : " hidden") + ">" + esc(msg || "") + '</p><button class="big">Sign in</button><button type="button" class="link" data-do="forgot">Forgot PIN?</button><p class="hint" id="forgot" hidden>Please go to the school office. If you call them, they call back the number you gave to the school.</p></form>', '<p class="foot">The first PIN is given by the school office.</p>');
   form(function (f) {
     var p = f.phone.value.trim();
-    return call({ action: "login", phone: p, pin: f.pin.value }).then(function (d) { put("parentsPhone", p); if (d.mustChange) pinPage(true); else { keep(d); view = "home"; show(); } });
+    return call({ action: "login", phone: p, pin: f.pin.value }).then(function (d) { var before = get("parentsPhone"); put("parentsPhone", p); sameYes(before); if (d.mustChange) pinPage(true); else { keep(d); view = "home"; show(); bellKeep(); } });
   });
 }
 function pinPage(first) {
@@ -156,7 +182,7 @@ function pinPage(first) {
   form(function (f) {
     if (f.a.value.length !== 6) throw new Error("The PIN must be 6 numbers");
     if (f.a.value !== f.b.value) throw new Error("The two PINs are not the same");
-    return call({ action: "setPin", oldPin: first ? "" : f.old.value, newPin: f.a.value }).then(function (d) { keep(d); view = "home"; show(); });
+    return call({ action: "setPin", oldPin: first ? "" : f.old.value, newPin: f.a.value }).then(function (d) { keep(d); view = "home"; show(); bellKeep(); });
   });
 }
 
@@ -217,7 +243,7 @@ function bell() {
   D.albums.forEach(function (a) { l.push({ go: "gal", t: "New photos", id: a.id, s: esc(a.title), at: a.at, kids: a.kids }); });
   return l.filter(function (x) { return x.at.slice(0, 10) >= from; }).sort(function (a, b) { return a.at < b.at ? 1 : -1; }).slice(0, 40);
 }
-function edge(go, id) { return [READ.start || add(D.today, -3), READ[go] || "", READ[go + ":" + id] || "", READ.bell || ""].sort().pop(); }
+function edge(go, id) { return [READ.start || add(D.today, -3), READ[go] || "", READ[go + ":" + kidKey(id)] || "", READ.bell || ""].sort().pop(); }
 function isNew(x) { return x.kids.every(function (id) { return x.at > edge(x.go, id); }); }
 // Written by the page under every announcement and once under the diary of a day. Nobody types it.
 var CLOSING = '<p class="closing">Thanking you<b>PRINCIPAL</b>The GLOBE SCHOOL &amp; COLLEGE</p>';
@@ -231,10 +257,10 @@ function enter(k) {
 }
 function pill(go, at) { return at > EDGE[go] ? RED : ""; }
 // A child who is absent today, while Home shows the other child: told until that child's Home was opened.
-function away() { return D.kids.map(function (x, i) { return { x: x, i: i }; }).filter(function (a) { return a.i !== kid && mark(a.x, D.today) === "A" && (READ.away || "").indexOf(D.today + a.x.id) === -1; }); }
+function away() { return D.kids.map(function (x, i) { return { x: x, i: i }; }).filter(function (a) { return a.i !== kid && mark(a.x, D.today) === "A" && (READ.away || "").indexOf(D.today + kidKey(a.x.id)) === -1; }); }
 // On top of Home: the new things themselves, and the bus message in full. The newer of the two comes first.
 function top2(k) {
-  if (mark(k, D.today) === "A" && (READ.away || "").indexOf(D.today + k.id) === -1) { READ.away = ((READ.away || "").indexOf(D.today) === -1 ? "" : READ.away + " ") + D.today + k.id; put("parentsRead", JSON.stringify(READ)); }
+  if (mark(k, D.today) === "A" && (READ.away || "").indexOf(D.today + kidKey(k.id)) === -1) { READ.away = ((READ.away || "").indexOf(D.today) === -1 ? "" : READ.away + " ") + D.today + kidKey(k.id); fam({ read: READ }); }
   var l = bell().filter(isNew), b = news(k, ["BUS"])[0], n = l.filter(function (x) { return x.go !== "bus"; })[0];
   return b && (!n || b.at > n.at) && !WAIT ? busNote(k) + whatsNew(k) : whatsNew(k) + busNote(k);
 }
@@ -249,8 +275,8 @@ function openNew() { WAIT = CAME = true; fail = ""; view = "home"; show(); if (h
 function fresh(go, k) { return bell().some(function (x) { return x.go === go && x.kids.indexOf(k.id) !== -1 && isNew(x); }); }
 // Opening a page makes its things old, after it was drawn. The school only counts how many parents opened the announcements.
 function read(go) {
-  var id = D.kids[kid].id, key = go === "bell" ? go : go + ":" + id, last = bell().filter(function (x) { return go === "bell" || (x.go === go && x.kids.indexOf(id) !== -1); })[0];
-  if (last && (READ[key] || "") < last.at) { READ[key] = last.at; put("parentsRead", JSON.stringify(READ)); }
+  var id = D.kids[kid].id, key = go === "bell" ? go : go + ":" + kidKey(id), last = bell().filter(function (x) { return go === "bell" || (x.go === go && x.kids.indexOf(id) !== -1); })[0];
+  if (last && (READ[key] || "") < last.at) { READ[key] = last.at; fam({ read: READ }); }
   if (["bell", "news", "event"].indexOf(go) !== -1 && D.news.some(function (n) { return n.at > D.seen; })) call({ action: "seen" }).then(function (d) { D.seen = d.seen; }, function () {});
 }
 function busNote(k) { return news(k, ["BUS"]).map(function (n) { return '<p class="note" role="status"><b>' + esc(n.title) + "</b>" + (n.text ? esc(n.text) + ". " : "") + "Written at " + when(n.at) + "</p>"; }).join(""); }
@@ -402,10 +428,10 @@ app.addEventListener("click", function (e) {
   if (d.dow) { dow = Number(d.dow); return show(true); }
   if (d.ex) { exam = Number(d.ex); return show(true); }
   if (d.rc) { exam = Number(d.rc); view = "rc"; return show(); }
-  if (d.do === "out") { if (BELL.end) call({ action: "push", on: false, endpoint: BELL.end }).catch(function () {}); put("parentsBell", ""); return out(); }
+  if (d.do === "out") { var end = BELL.end || get("parentsBellSent").split(" ")[0]; if (end) call({ action: "push", on: false, endpoint: end }).catch(function () {}); return out(); }
   if (d.do === "bellOn") return bellOn(b);
   if (d.do === "bellOff") return bellOff(b);
-  if (d.do === "bellLater") { put("parentsBellLater", add(D.today, 14)); return show(true); }
+  if (d.do === "bellLater") { fam({ bell: add(D.today, 14) }); return show(true); }
   if (d.do === "pin") return pinPage(false);
   if (d.do === "back") return show();
   if (d.do === "again") return start();
@@ -417,24 +443,25 @@ app.addEventListener("submit", function (e) { if (e.target.dataset.form) { e.pre
 var seen = 0;
 document.addEventListener("visibilitychange", function () { if (!document.hidden && D && $("nav") && Date.now() - seen > 3e5) { seen = Date.now(); refresh(); } });
 function start() {
+  moveOld();
   if (!SERVER || !get("parentsToken")) return loginPage();
-  try { READ = JSON.parse(get("parentsRead")) || {}; } catch (e) { READ = {}; }
+  READ = fam().read || {};
   try { D = whole(JSON.parse(get("parentsData"))); } catch (e) { D = null; }
   if (D) show(); else app.innerHTML = '<div class="load">Opening…</div>';
   seen = Date.now(); refresh();
 }
 /* ---------- notifications on this phone (web push). The words of a notification are in push-sw.js and name no child ---------- */
-var BELL = { reg: null, end: "", err: "" };
+var BELL = { reg: null, end: "", err: "", bad: false, gone: Promise.resolve() };      // gone: the address of the family before is being taken away
 function apple() { return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
 function bellState() {
   if (!D || !D.push) return "";
   if (!BELL.reg || !BELL.reg.pushManager || !("Notification" in window)) return apple() ? (navigator.standalone ? "old" : "add") : "none";
-  return Notification.permission === "denied" ? "blocked" : Notification.permission === "granted" && get("parentsBell") ? "on" : "off";
+  return Notification.permission === "denied" ? "blocked" : Notification.permission === "granted" && fam().bell === "on" && !BELL.bad ? "on" : "off";
 }
 var ADD = '<ol class="steps"><li>Open this page in Safari.</li><li>Touch the Share button, then "Add to Home Screen".</li><li>Open The Globe from the new icon and sign in.</li><li>Touch "Turn on" there.</li></ol>';
 function bellErr() { return BELL.err ? '<p class="err" role="alert">' + esc(BELL.err) + "</p>" : ""; }
 function bellCard() {
-  var s = bellState(); if ((s !== "off" && s !== "add") || get("parentsBellLater") > D.today) return "";
+  var s = bellState(); if ((s !== "off" && s !== "add") || (s === "off" && fam().bell === "on" && Notification.permission === "granted") || fam().bell === "off" || (/^2/.test(fam().bell) && fam().bell > D.today)) return "";
   return '<div class="box"><p class="bold">' + (s === "add" ? "Get notifications on this iPhone" : "Get notifications on this phone") + '</p><p class="mute">Your phone tells you when the child is absent, homework is ready, the bus is late or the school writes to you.</p>' + (s === "add" ? ADD : bellErr() + '<button class="big" data-do="bellOn" style="margin-top:14px">Turn on</button>') + '<button class="link" data-do="bellLater">Not now</button></div>';
 }
 function bellRow() {
@@ -445,7 +472,7 @@ function bellRow() {
 function bellSub() {      // the address of this phone, for the school's present key
   var key = Uint8Array.from(atob(D.push.replace(/-/g, "+").replace(/_/g, "/")), function (c) { return c.charCodeAt(0); }), pm = BELL.reg.pushManager;
   var make = function () { return pm.subscribe({ userVisibleOnly: true, applicationServerKey: key }); };
-  return pm.getSubscription().then(function (s) {
+  return BELL.gone.then(function () { return pm.getSubscription(); }).then(function (s) {
     if (!s) return make();
     var k = new Uint8Array(s.options && s.options.applicationServerKey || []);
     return k.length === key.length && k.every(function (x, i) { return x === key[i]; }) ? s : s.unsubscribe().then(make);
@@ -456,22 +483,29 @@ function bellSend(end) {
   return get("parentsBellSent") === now ? Promise.resolve() : call({ action: "push", on: true, endpoint: end }).then(function () { put("parentsBellSent", now); });
 }
 function bellOn(b) {
-  BELL.err = ""; b.disabled = true;
+  BELL.err = ""; b.disabled = true; var me = who();
   Promise.resolve(Notification.requestPermission()).then(function (p) {
     if (p !== "granted") throw new Error(p === "denied" ? "" : "Please touch Allow when the phone asks.");
-    return bellSub().catch(function () { throw new Error("This phone could not turn on notifications. Check the internet and try again."); }).then(bellSend).then(function () {
-      put("parentsBell", "on"); return BELL.reg.showNotification("The Globe School", { body: "Notifications are on. This phone will tell you when there is something new.", icon: "../app_icon_192.png", tag: "globe-school" }).catch(function () {});
+    return bellSub().catch(function () { throw new Error("This phone could not turn on notifications. Check the internet and try again."); }).then(function (end) { return bellMine(me) ? bellSend(end) : Promise.reject(new Error("")); }).then(function () {
+      BELL.bad = false; fam({ bell: "on" }); return BELL.reg.showNotification("The Globe School", { body: "Notifications are on. This phone will tell you when there is something new.", icon: "../app_icon_192.png", tag: "globe-school" }).catch(function () {});
     });
   }).catch(function (e) { BELL.err = e.message; }).then(function () { if (D) show(true); BELL.err = ""; });
 }
 function bellOff(b) {
   b.disabled = true;
-  var end = BELL.end; (end ? call({ action: "push", on: false, endpoint: end }) : Promise.resolve()).then(function () { put("parentsBell", ""); bellForget(); }).catch(function (e) { BELL.err = e.message; }).then(function () { if (D) show(true); BELL.err = ""; });
+  var end = BELL.end; (end ? call({ action: "push", on: false, endpoint: end }) : Promise.resolve()).then(function () { fam({ bell: "off" }); bellForget(); }).catch(function (e) { BELL.err = e.message; }).then(function () { if (D) show(true); BELL.err = ""; });
 }
 // Signed out: this phone must not be told any more, also when the school's server cannot be reached.
-function bellForget() { BELL.end = ""; put("parentsBellSent", ""); if (BELL.reg && BELL.reg.pushManager) BELL.reg.pushManager.getSubscription().then(function (s) { if (s) s.unsubscribe(); }).catch(function () {}); }
+function bellForget() { BELL.end = ""; BELL.bad = false; put("parentsBellSent", ""); if (BELL.reg && BELL.reg.pushManager) BELL.gone = BELL.gone.then(function () { return BELL.reg.pushManager.getSubscription(); }).then(function (s) { return s && s.unsubscribe(); }).catch(function () {}); }
+// The same family is still signed in. If not, an address made meanwhile is taken away again.
+function bellMine(me) { if (D && me && who() === me) return true; if (!D || bellState() !== "on") bellForget(); return false; }
 // After a new PIN, a new key of the school or a new address of the phone, the school is told again.
-function bellKeep() { if (bellState() === "on") bellSub().then(function (end) { if (D && get("parentsToken")) return bellSend(end); }).catch(function () {}); }
+// After Sign out and sign in the same family's notifications come back by themselves. If that fails, Profile says Off and the next opening tries again.
+function bellKeep() {
+  if (!get("parentsToken")) return bellForget();      // signed out before the service worker was ready
+  var me = who(), was = BELL.bad; BELL.bad = false; if (bellState() !== "on") return;
+  bellSub().then(function (end) { if (bellMine(me)) return bellSend(end); }).then(function () { if (was && who() === me && D && view === "me" && !typing()) show(true); }).catch(function () { if (who() === me && D) { BELL.bad = true; if (view === "me" && !typing()) show(true); } });
+}
 if ("serviceWorker" in navigator && isSecureContext && SERVER) {
   navigator.serviceWorker.register("push-sw.js", { updateViaCache: "none" }).then(function () { return navigator.serviceWorker.ready; }).then(function (r) { BELL.reg = r; if (D && $("nav") && !typing()) show(true); bellKeep(); }).catch(function () {});
   navigator.serviceWorker.addEventListener("message", function (e) { if (e.data === "open" && D && $("nav")) return openNew(); if (e.data === "new" && D && $("nav")) { seen = Date.now(); refresh(); } });
