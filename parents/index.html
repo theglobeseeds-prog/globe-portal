@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#12304a">
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Parents | The Globe</title>
 <link rel="icon" href="logo_full.webp">
 <link rel="manifest" href="parents.webmanifest">
@@ -74,8 +74,16 @@ table{width:100%;border-collapse:collapse}th{font-size:13.5px;font-weight:500;co
 .face{display:flex;align-items:center;gap:14px}.face i,.face img{width:76px;height:76px;border-radius:20px;flex:none;object-fit:cover}.face i{display:grid;place-items:center;background:var(--soft);color:var(--blue);font-style:normal;font-weight:600;font-size:27px}.face b{font-size:20px;font-weight:600;color:var(--navy);display:block;line-height:1.2}
 dl{display:grid;grid-template-columns:auto 1fr;gap:0}dt{padding-right:16px!important}dt,dd{padding:10px 0;border-top:1px solid var(--line)}dt:first-of-type,dt:first-of-type+dd{border:0}dt{color:var(--muted);font-size:15px}dd{text-align:right;font-weight:500;overflow-wrap:anywhere}
 .exam{overflow-x:auto}.exam button{white-space:nowrap}.i{border:0}.i i{width:42px!important;height:42px!important}
-.load{display:grid;place-items:center;min-height:60vh;color:var(--muted)}.off{color:var(--muted)!important}.tag.g{background:var(--soft);color:var(--blue)}
+.load{display:grid;place-items:center;min-height:60vh;color:var(--muted)}.off{color:var(--muted)!important}.rows strong.n{color:var(--blue)}.tag.g{background:var(--soft);color:var(--blue)}
 .today .h{background:var(--soft);color:var(--blue)}.rows .per b{display:inline}
+.brand .bell{position:relative;width:46px;height:46px;padding:0;display:grid;place-items:center}.bell u{position:absolute;top:-6px;right:-6px;min-width:21px;height:21px;padding:0 4px;border-radius:11px;background:var(--gold);color:var(--navy);font-size:13px;font-weight:700;text-decoration:none;display:grid;place-items:center}
+.ico{width:44px;height:44px;border-radius:12px;background:var(--soft);color:var(--blue);display:grid;place-items:center;flex:none!important}.rows .ico+span{flex:1;min-width:0}.rows .ico~strong{font-size:15px}
+.f label,.f .lb{display:block;font-weight:500;margin:16px 0 7px;font-size:15px}.f label:first-child,.f .lb:first-child{margin-top:0}.f .inp{height:50px;font-size:17px;min-width:0;-webkit-appearance:none;appearance:none}textarea.inp{height:auto!important;min-height:96px;padding:11px 14px;font:inherit;color:inherit;font-size:17px;resize:vertical;display:block}.f .big{margin-top:16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{border:1px solid #9fb0bd;border-radius:11px;min-height:44px;padding:8px 14px;font-weight:500;background:#fff}.chips .on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.new{width:10px;height:10px;border-radius:50%;background:#c97a12;flex:none!important}
+.ph{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ph button{aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:var(--soft)}.ph img{width:100%;height:100%;object-fit:cover;display:block}.pic{display:block;width:100%;border-radius:12px;background:var(--soft);min-height:200px}
+.say{border-radius:14px;padding:12px 14px;margin-bottom:10px;max-width:88%;overflow-wrap:anywhere}.say.me{background:#d9e7f1;margin-left:auto}.say.sc{background:#fff;border:1px solid var(--line)}.say b{display:block;font-size:14px;font-weight:600;color:var(--navy)}.say p,.words{white-space:pre-line;overflow-wrap:anywhere}.say small{display:block;font-size:13px;color:var(--muted);margin-top:4px}
+.lead{font-size:20px;font-weight:600;color:var(--navy);line-height:1.25;margin-bottom:4px}.bold{font-weight:600;color:var(--navy);font-size:18px}.note b{display:block;font-size:17px;font-weight:600;color:var(--navy)}.fresh{color:var(--blue);font-weight:600;padding:10px 6px;text-decoration:underline;text-underline-offset:3px}
 @media print{nav,.back,.exam,.big,.noprint{display:none!important}.top{background:none;color:#000;padding:0 0 10px}.bar small{color:#333}body{background:#fff}main{padding:0}.box{break-inside:avoid}section{padding:0;max-width:none}}
 @media (prefers-reduced-motion:no-preference){.box{animation:in .18s ease-out}@keyframes in{from{opacity:.4}}}</style>
 </head>
@@ -84,13 +92,13 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:0}dt{padding-right:16px!impor
 /* The parents' page. It only knows the parents' server; the staff portal and its login are not used here.
    Everything shown comes from "home" of ParentsServer.gs, for this phone number's own children. */
 var SERVER = "https://script.google.com/macros/s/AKfycbzIEbhsdEOuRlJLxgrhyhpAOMRXaYIoxEB4wo2cwlQfVt5lU1kdExSGWnbVm_QbrzPaYg/exec";      // the /exec address of the parents' Apps Script project. Empty = not open yet.
-var $ = function (s) { return document.querySelector(s); }, app = $("#app"), D = null, kid = 0, view = "home", month = "", dow = 0, exam = 0, photos = {}, lastErr = "";
+var $ = function (s) { return document.querySelector(s); }, app = $("#app"), D = null, kid = 0, view = "home", month = "", dow = 0, exam = 0, photos = {}, lastErr = "", dday = "", draft = {}, album = "", pic = "", albums = {}, pics = {}, fail = "", READ = {};
 function esc(v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
 function get(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
 function put(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
 var I = function (d, s) { return '<svg width="' + (s || 24) + '" height="' + (s || 24) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>"; };
-var IC = { home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', att: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/>', fees: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>',
-  marks: '<path d="M6 3h9l4 4v14H6zM9 17v-3M12 17v-6M15 17v-4"/>', me: '<circle cx="12" cy="8" r="4"/><path d="M4.500 20c0-8 15-8 15 0"/>', l: '<path d="M15 5l-7 7 7 7"/>', r: '<path d="M9 5l7 7-7 7"/>', ok: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', x: '<path d="M7 7l10 10M17 7L7 17"/>', wait: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3 2"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/>' };
+var IC = { tt: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3 2"/>', hol: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/>', home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', att: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/>', fees: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>',
+  marks: '<path d="M6 3h9l4 4v14H6zM9 17v-3M12 17v-6M15 17v-4"/>', me: '<circle cx="12" cy="8" r="4"/><path d="M4.500 20c0-8 15-8 15 0"/>', l: '<path d="M15 5l-7 7 7 7"/>', r: '<path d="M9 5l7 7-7 7"/>', ok: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', x: '<path d="M7 7l10 10M17 7L7 17"/>', wait: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3 2"/>', bell: '<path d="M6 17V11a6 6 0 0112 0v6l1.500 2h-15zM10 21h4"/>', diary: '<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM9 8h6M9 12h6"/>', news: '<path d="M4 10v4h3l8 4V6l-8 4zM18 9.500a4 4 0 010 5"/>', event: '<path d="M12 4l2.400 5 5.600.700-4.100 3.800 1.100 5.500-5-2.800-5 2.800 1.100-5.500L4 9.700 9.600 9z"/>', gal: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 16l5-5 4 4 2-2 5 4"/><circle cx="15.500" cy="9" r="1.300"/>', msg: '<path d="M4 5h16v11H10l-4 4v-4H4z"/>', bus: '<rect x="4" y="5" width="16" height="12" rx="2"/><path d="M4 11h16M8 17v2M16 17v2"/>', leave: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M10 15h4"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/>' };
 var MON = "January February March April May June July August September October November December".split(" "), DAY = "Sunday Monday Tuesday Wednesday Thursday Friday Saturday".split(" ");
 function at(d) { return new Date(d + "T00:00:00Z"); }
 function dm(d, y) { return Number(d.slice(8)) + " " + MON[d.slice(5, 7) - 1] + (y ? " " + d.slice(0, 4) : ""); }
@@ -110,9 +118,14 @@ function call(body) {
     throw new Error(d.error || "Please try again.");
   });
 }
-function keep(d) { D = d; delete d.token; put("parentsData", JSON.stringify(d)); if (kid >= d.kids.length) kid = 0; }
-function out(why) { put("parentsToken", ""); put("parentsData", ""); D = null; kid = 0; photos = {}; view = "home"; history.replaceState(null, "", location.pathname); loginPage(why); }
-function refresh() { return call({ action: "home" }).then(function (d) { lastErr = ""; keep(d); show(true); }, function (e) { if (!e.message || !get("parentsToken")) return; lastErr = e.message; if (D) show(true); else app.innerHTML = '<section><main><div class="box none"><b>Could not open</b>' + esc(e.message) + '<button class="big" style="margin-top:18px" data-do="again">Try again</button></div></main></section>'; }); }
+// A saved answer of the time before the class diary has none of the new parts.
+function whole(d) { ["news", "albums"].forEach(function (k) { d[k] = d[k] || []; }); ["diary", "asks", "noPhoto"].forEach(function (k) { d[k] = d[k] || {}; }); d.seen = d.seen || ""; d.about = d.about || { LEAVE: [], MESSAGE: [] }; return d; }
+function keep(d) { D = whole(d); delete d.token; put("parentsData", JSON.stringify(d)); if (kid >= d.kids.length) kid = 0; }
+function out(why) { put("parentsToken", ""); put("parentsData", ""); put("parentsRead", ""); D = null; kid = 0; photos = {}; albums = {}; pics = {}; draft = {}; READ = {}; view = "home"; history.replaceState(null, "", location.pathname); loginPage(why); }
+function refresh() { return call({ action: "home" }).then(function (d) { lastErr = ""; keep(d); if (!typing()) show(true); }, function (e) { if (!e.message || !get("parentsToken")) return; lastErr = e.message; if (D) show(true); else app.innerHTML = '<section><main><div class="box none"><b>Could not open</b>' + esc(e.message) + '<button class="big" style="margin-top:18px" data-do="again">Try again</button></div></main></section>'; }); }
+
+// Someone is writing now: the page is drawn again later, so no word is lost.
+function typing() { var a = document.activeElement; return !!a && app.contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName); }
 
 /* ---------- sign in and PIN ---------- */
 function sign(body, foot) { document.body.style.background = "#12304a"; app.innerHTML = '<section class="sign"><div class="hd"><span><img src="logo_full.webp" alt="The Globe logo"></span><h1>The Globe</h1><p>School &amp; Junior College, Madhurawada</p></div>' + body + (foot || "") + "</section>"; scrollTo(0, 0); }
@@ -158,11 +171,11 @@ function sum(k) {
 }
 
 /* ---------- pages ---------- */
-var NAV = [["home", "Home"], ["att", "Attendance"], ["fees", "Fees"], ["marks", "Marks"], ["me", "Profile"]], OPEN = {};
-function nav() { return '<nav aria-label="Menu">' + NAV.filter(function (n) { return n[0] !== "fees" || D.showFees; }).map(function (n) { return '<button data-go="' + n[0] + '" class="' + (n[0] === view ? "on" : "") + '"' + (n[0] === view ? ' aria-current="page"' : "") + ">" + I(IC[n[0]]) + n[1] + "</button>"; }).join("") + "</nav>"; }
-function bar(t, k) { return '<div class="top bar"><button class="back" data-go="home" aria-label="Back to Home">' + I(IC.l) + "</button><h1>" + t + "<small>" + esc(nice(k.name) + ", " + cls(k)) + "</small></h1></div>"; }
+var NAV = [["home", "Home"], ["att", "Attendance"], ["diary", "Diary"], ["msg", "Messages"], ["me", "Profile"]], OPEN = {}, UP = { rc: "fees", leave: "msg", pic: "gal" };
+function nav() { return '<nav aria-label="Menu">' + NAV.map(function (n) { return '<button data-go="' + n[0] + '" class="' + (n[0] === (UP[view] || view) ? "on" : "") + '"' + (n[0] === (UP[view] || view) ? ' aria-current="page"' : "") + ">" + I(IC[n[0]]) + n[1] + "</button>"; }).join("") + "</nav>"; }
+function bar(t, k, sub) { return '<div class="top bar"><button class="back" data-go="home" aria-label="Back">' + I(IC.l) + "</button><h1>" + t + "<small>" + esc(sub || nice(k.name) + ", " + cls(k)) + "</small></h1></div>"; }
 function none(t, p) { return '<div class="box none"><b>' + t + "</b>" + p + "</div>"; }
-function row(go, t, s, v, c) { return '<button data-go="' + go + '"><span><b>' + t + "</b><small>" + s + '</small></span><strong class="' + (c || "") + '">' + v + '</strong><span class="chev">' + I(IC.r, 18) + "</span></button>"; }
+function row(go, t, s, v, c) { return '<button data-go="' + go + '"><span class="ico">' + I(IC[go], 22) + "</span><span><b>" + t + "</b><small>" + s + '</small></span><strong class="' + (c || "") + '">' + v + '</strong><span class="chev">' + I(IC.r, 18) + "</span></button>"; }
 function callBtn() { return D.officePhone ? '<a class="call" href="tel:' + esc(D.officePhone) + '">Call the school office</a>' : ""; }
 function bars(x) {
   return '<div class="bars">' + x.rows.map(function (r) { return '<div class="b"><span>' + esc(nice(r.name)) + '</span><div class="t"><i style="width:' + (r.pc || 0) + '%"></i></div><strong>' + (r.pc === null ? "Absent" : Math.round(r.pc) + "%") + "</strong></div>"; }).join("") + '<div class="ax"><span></span><div><span>0</span><span>50</span><span>100%</span></div><span></span></div></div>';
@@ -170,14 +183,125 @@ function bars(x) {
 function nextOff() { return D.holidays.filter(function (h) { return h.to >= D.today; }).sort(function (a, b) { return a.from < b.from ? -1 : 1; })[0]; }
 function table(k, d) { return (D.tables[k.className + "|" + k.section] || []).filter(function (p) { return p[0] === d; }); }
 
+
+/* ---------- class diary, announcements, messages ---------- */
+function first(v) { v = String(v || ""); return v.charAt(0).toUpperCase() + v.slice(1).toLowerCase(); }
+function add(d, n) { return new Date(at(d).getTime() + n * 864e5).toISOString().slice(0, 10); }
+function sm(d) { return Number(d.slice(8, 10)) + " " + MON[d.slice(5, 7) - 1].slice(0, 3); }
+function span(a, b) { return a === b ? dm(a) : dm(a) + " to " + dm(b); }
+function ck(k) { return k.className + "|" + k.section; }
+function news(k, kinds) { return D.news.filter(function (n) { return kinds.indexOf(n.kind) !== -1 && (!k || n.kids.indexOf(k.id) !== -1); }); }
+function asks(k) { return D.asks[k.id] || []; }
+function names(ids) { return D.kids.length < 2 ? "" : ids.length === D.kids.length ? (ids.length === 2 ? "Both children" : "All children") : D.kids.filter(function (x) { return ids.indexOf(x.id) !== -1; }).map(function (x) { return nice(x.name).split(" ")[0]; }).join(", "); }
+function state(a) { return { NEW: ["Sent", "y"], ASKED: ["Please answer", "o"], APPROVED: ["Approved", ""], REFUSED: ["Not approved", "o"], ANSWERED: ["Answered", ""], DONE: ["Read", ""] }[a.state]; }
+function first2(v) { return v === "OFFICE" ? "Only to the office" : first(v); }
+function readers(k, about) { return k.reads && ["FEES", "OFFICE"].indexOf(about) === -1 ? "The class teacher and the office read this." : "Only the school office reads this."; }
+function people(k) { return k.reads ? nice(k.teacher) + ", class teacher" : "the school office"; }
+
+// Everything of the last 30 days that the bell shows, newest first: { go, icon, t, s, at, kids }
+function bell() {
+  var l = [], from = add(D.today, -30), done = {};
+  D.kids.forEach(function (k) {
+    if (!done[ck(k)]) { done[ck(k)] = 1; (D.diary[ck(k)] || []).forEach(function (d) {
+      var h = d.items.filter(function (x) { return x[1] !== "TAUGHT"; }), sub = h.map(function (x) { return nice(x[0]); }).filter(function (x, i, a) { return a.indexOf(x) === i; });
+      if (h.length) l.push({ go: "diary", day: d.date, t: "Homework, " + esc(cls(k)), s: esc(sub.join(", ")), at: h.map(function (x) { return x[5]; }).sort().pop(), kids: D.kids.filter(function (x) { return ck(x) === ck(k); }).map(function (x) { return x.id; }) });
+    }); }
+    asks(k).forEach(function (a) { var t = a.talk[a.talk.length - 1]; if (t.who) l.push({ go: a.type === "LEAVE" ? "leave" : "msg", t: { APPROVE: "Leave approved", REFUSE: "Leave not approved", ASK: "The school asks about the leave" }[t.act] || "Answer from the school", s: a.type === "LEAVE" ? span(a.from, a.to) : esc(t.text.slice(0, 80)), at: t.at, kids: [k.id] }); });
+    k.exams.forEach(function (e) { if (e.at) l.push({ go: "marks", t: "Marks are ready", s: esc(e.name), at: e.at, kids: [k.id] }); });
+    if (D.showFees && k.fees && k.fees.receipts) k.fees.receipts.forEach(function (x) { l.push({ go: "fees", t: "Fee receipt", s: rs(x.total) + ", receipt " + esc(x.no), at: x.date + " 00:00:00", kids: [k.id] }); });
+  });
+  D.news.forEach(function (n) { l.push({ go: n.kind === "NEWS" ? "news" : n.kind === "BUS" ? "bus" : "event", t: esc(n.title), s: n.kind === "EVENT" ? long(n.date) + (n.place ? ", " + esc(n.place) : "") : esc(n.text.replace(/\s+/g, " ").slice(0, 90)), at: n.at, kids: n.kids, news: 1 }); });
+  D.albums.forEach(function (a) { l.push({ go: "gal", t: "New photos", s: esc(a.title), at: a.at, kids: a.kids }); });
+  return l.filter(function (x) { return x.at.slice(0, 10) >= from; }).sort(function (a, b) { return a.at < b.at ? 1 : -1; }).slice(0, 40);
+}
+function isNew(x) { return x.at > [READ.start || add(D.today, -3), READ[x.go] || "", READ.bell || "", x.news ? D.seen : ""].sort().pop(); }
+function fresh(go, k) { return bell().some(function (x) { return x.go === go && x.kids.indexOf(k.id) !== -1 && isNew(x); }); }
+// Opening a page makes its things old, after it was drawn. The school only counts how many parents opened the announcements.
+function read(go) {
+  var last = bell().filter(function (x) { return go === "bell" || x.go === go; })[0];
+  if (last && (READ[go] || "") < last.at) { READ[go] = last.at; put("parentsRead", JSON.stringify(READ)); }
+  if (["bell", "news", "event"].indexOf(go) !== -1 && D.news.some(function (n) { return n.at > D.seen; })) call({ action: "seen" }).then(function (d) { D.seen = d.seen; }, function () {});
+}
+function busNote(k) { return news(k, ["BUS"]).map(function (n) { return '<p class="note" role="status"><b>' + esc(n.title) + "</b>" + (n.text ? esc(n.text) + ". " : "") + "Written at " + when(n.at) + "</p>"; }).join(""); }
+
+OPEN.bell = function (k) {
+  var l = bell(), one = function (x, i) { return '<button data-bell="' + i + '"><span class="ico">' + I(IC[x.go], 22) + "</span><span><b>" + x.t + "</b><small>" + x.s + "</small><small>" + esc([names(x.kids), x.at.slice(11) === "00:00:00" ? dm(x.at.slice(0, 10)) : when(x.at)].filter(Boolean).join(", ")) + "</small></span>" + (isNew(x) ? '<span class="new" role="img" aria-label="New"></span>' : "") + "</button>"; };
+  var now = [], old = []; l.forEach(function (x, i) { (x.at.slice(0, 10) === D.today ? now : old).push(one(x, i)); });
+  return bar("New for you", k, names(D.kids.map(function (x) { return x.id; }))) + "<main>" + (now.length ? '<h2 style="margin-top:4px">Today</h2><div class="box rows">' + now.join("") + "</div>" : "") + (old.length ? "<h2" + (now.length ? "" : ' style="margin-top:4px"') + '>Before</h2><div class="box rows">' + old.join("") + "</div>" : "") + (l.length ? "" : none("Nothing new", "Homework, announcements and answers from the school come here.")) + "</main>";
+};
+OPEN.diary = function (k) {
+  var l = D.diary[ck(k)] || [], days = l.map(function (d) { return d.date; }); if (days.indexOf(D.today) === -1) days.unshift(D.today);
+  var i = Math.max(0, days.indexOf(dday)), d = days[i], x = (l.filter(function (y) { return y.date === d; })[0] || { items: [] }).items, work = x.filter(function (y) { return y[1] !== "TAUGHT"; }), done = x.filter(function (y) { return y[1] === "TAUGHT"; });
+  var due = function (y) { return y[3] === add(d, 1) && d === D.today ? "For tomorrow" : "Give by " + dm(y[3]); };
+  return bar("Class diary", k) + '<main><div class="month"><button data-day="' + (days[i + 1] || "") + '" aria-label="Day before"' + (days[i + 1] ? "" : " disabled") + ">" + I(IC.l, 18) + "</button><b>" + long(d) + '</b><button data-day="' + (days[i - 1] || "") + '" aria-label="Next day"' + (i ? "" : " disabled") + ">" + I(IC.r, 18) + "</button></div>" +
+    work.map(function (y) { return '<div class="box"><div class="two"><b class="bold">' + esc(nice(y[0])) + '</b><span class="tag' + (y[1] === "HOMEWORK" ? "" : " y") + '" style="align-self:center">' + first(y[1]) + '</span></div><p class="words" style="margin:6px 0">' + esc(y[2]) + '</p><div class="two mute"><span>' + esc(nice(y[4])) + "</span><span>" + due(y) + "</span></div></div>"; }).join("") +
+    (done.length ? '<div class="box"><b class="bold" style="font-size:16px">' + (d === D.today ? "Taught today" : "Taught on this day") + "</b>" + done.map(function (y) { return '<p class="words" style="margin-top:4px"><span class="mute">' + esc(nice(y[0])) + ":</span> " + esc(y[2]) + "</p>"; }).join("") + "</div>" : "") +
+    (x.length ? "" : none(d === D.today ? "Nothing entered today yet" : "Nothing entered", off(d) ? esc(off(d)) : "Teachers write homework here, mostly in the afternoon.")) + "</main>";
+};
+OPEN.news = function (k) {
+  var l = news(k, ["NEWS"]);
+  return bar("Announcements", k) + "<main>" + (l.map(function (n) { return '<div class="box"><p class="lead">' + esc(n.title) + '</p><p class="words">' + esc(n.text) + '</p><p class="mute" style="margin-top:8px">' + when(n.at) + "</p></div>"; }).join("") || none("No announcements now", "Messages of the school to parents come here.")) + "</main>";
+};
+OPEN.event = function (k) {
+  var all = news(k, ["EVENT"]), up = all.filter(function (n) { return n.date >= D.today; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; }), by = function (a, b) { return a.date < b.date ? 1 : -1; }, won = news(k, ["AWARD"]).sort(by), act = news(k, ["ACTIVITY"]).concat(all.filter(function (n) { return n.date < D.today; })).sort(by);
+  var one = function (n) { return '<div style="align-items:flex-start"><span class="date"><b>' + Number(n.date.slice(8)) + "</b>" + MON[n.date.slice(5, 7) - 1].slice(0, 3) + '</span><span style="flex:1;min-width:0"><b>' + esc(n.title) + "</b>" + (n.place ? "<small>" + esc(n.place) + "</small>" : "") + (n.text ? '<small class="words">' + esc(n.text) + "</small>" : "") + "</span></div>"; }, part = function (t, l) { return l.length ? "<h2>" + t + '</h2><div class="box rows">' + l.map(one).join("") + "</div>" : ""; };
+  return bar("Events", k) + "<main>" + (part("Coming", up) + part("Achievements", won) + part("Over", act)).replace("<h2>", '<h2 style="margin-top:4px">') + (all.length + won.length + act.length ? "" : none("No events now", "Events and achievements of the school come here.")) + "</main>";
+};
+OPEN.gal = function (k) {
+  var l = D.albums.filter(function (a) { return a.kids.indexOf(k.id) !== -1; }); if (!l.some(function (a) { return a.id === album; })) album = l.length ? l[0].id : "";
+  if (album && !albums[album]) loadAlbum(album);
+  return bar("Gallery", k, "Only parents who signed in can see") + "<main>" + (l.map(function (a, i) {
+    var open = a.id === album, p = albums[a.id];
+    return (open ? "<h2" + (i ? "" : ' style="margin-top:4px"') + ">" + esc(a.title) + '</h2><p class="mute" style="margin:-6px 2px 9px">' + dm(a.date, 1) + ", " + n1(a.n, "photo") + '</p><div class="ph" style="margin-bottom:14px">' + (Array.isArray(p) ? p.map(function (x, j) { return '<button data-pic="' + esc(x[0]) + '" aria-label="Open photo ' + (j + 1) + '"><img alt="" src="data:image/jpeg;base64,' + esc(x[1]) + '"></button>'; }).join("") : '<p class="mute" style="grid-column:1/-1;padding:20px 2px">' + (p ? esc(p) : "Opening the photos…") + "</p>") + "</div>" : '<div class="box rows"><button data-album="' + esc(a.id) + '"><span class="ico">' + I(IC.gal, 22) + "</span><span><b>" + esc(a.title) + "</b><small>" + dm(a.date, 1) + ", " + n1(a.n, "photo") + '</small></span><span class="chev">' + I(IC.r, 18) + "</span></button></div>");
+  }).join("") || none("No photos yet", "Photos of school events come here.")) + '<p class="hint" style="margin-top:4px">Please do not put photos of other children on the internet. If you do not want your child in photos, say so in Profile.</p></main>';
+};
+function loadAlbum(id) { albums[id] = " "; call({ action: "album", albumId: id }).then(function (d) { albums[id] = d.photos; }, function (e) { albums[id] = e.message; }).then(function () { if (D && view === "gal") show(true); if (!Array.isArray(albums[id])) delete albums[id]; }); }
+OPEN.pic = function (k) {
+  var l = Array.isArray(albums[album]) ? albums[album] : [], i = l.map(function (x) { return x[0]; }).indexOf(pic); if (i < 0) { view = "gal"; return OPEN.gal(k); }
+  if (!pics[pic]) { var id = pic; pics[id] = l[i][1]; call({ action: "picture", albumId: album, photoId: id }).then(function (d) { pics[id] = d.photo; if (D && view === "pic" && pic === id) show(true); }, function () { delete pics[id]; }); }
+  var a = D.albums.filter(function (x) { return x.id === album; })[0] || { title: "" };
+  return bar(esc(a.title), k, "Photo " + (i + 1) + " of " + l.length) + '<main><img class="pic" alt="Photo ' + (i + 1) + '" src="data:image/jpeg;base64,' + esc(pics[pic]) + '"><div class="month" style="margin-top:12px"><button data-pic="' + esc(i ? l[i - 1][0] : "") + '" aria-label="Photo before"' + (i ? "" : " disabled") + ">" + I(IC.l, 18) + '</button><button data-pic="' + esc(l[i + 1] ? l[i + 1][0] : "") + '" aria-label="Next photo"' + (l[i + 1] ? "" : " disabled") + ">" + I(IC.r, 18) + "</button></div></main>";
+};
+OPEN.bus = function (k) {
+  var b = k.bus, c = function (t) { return t ? when(D.today + " " + t) : ""; }; if (!b) return bar("Bus", k) + "<main>" + none("No school bus", "The school list has no bus for this child." + callBtn()) + "</main>";
+  var am = b.trip !== "EVENING", pm = b.trip !== "MORNING";
+  return bar("Bus", k) + "<main>" + busNote(k) + '<div class="box"><p class="lead">' + esc(nice(b.route)) + '</p><p class="mute">Your stop: ' + esc(nice(b.stop)) + "</p>" + ((am && b.am) || (pm && b.pm) ? '<div class="three" style="margin-top:14px;grid-template-columns:repeat(' + ((am && b.am ? 1 : 0) + (pm && b.pm ? 1 : 0)) + ',1fr)">' + (am && b.am ? "<div><b>" + c(b.am) + '</b><span class="mute">morning</span></div>' : "") + (pm && b.pm ? "<div><b>" + c(b.pm) + '</b><span class="mute">evening</span></div>' : "") + "</div>" : '<p class="mute" style="margin-top:8px">The time of this stop is not entered yet.</p>') + "</div>" +
+    (b.busNo || b.driver || b.helper ? '<div class="box rows">' + (b.busNo ? '<div><span class="ico">' + I(IC.bus, 22) + "</span><span><b>" + esc(/^\d/.test(b.busNo) ? "Bus " + b.busNo : nice(b.busNo)) + "</b><small>" + esc(b.regNo) + "</small></span></div>" : "") + [[b.driver, "Driver"], [b.helper, "Helper"]].filter(function (x) { return x[0]; }).map(function (x) { return '<div><span class="ico">' + I(IC.me, 22) + "</span><span><b>" + esc(nice(x[0])) + "</b><small>" + x[1] + "</small></span></div>"; }).join("") + "</div>" : "") +
+    (b.phone ? '<a class="call" style="margin-top:0" href="tel:' + esc(b.phone) + '">Call the bus</a>' : callBtn()) + "</main>";
+};
+function chips(name, list, now) { return '<div class="chips" role="group">' + list.map(function (x) { return '<button type="button" data-chip="' + name + '" data-v="' + esc(x) + '" class="' + (x === now ? "on" : "") + '" aria-pressed="' + (x === now) + '">' + esc(first2(x)) + "</button>"; }).join("") + "</div>"; }
+function say(t) { return '<div class="say ' + (t.who ? "sc" : "me") + '"><b>' + (t.who ? esc(t.office ? "School office" : nice(t.who) + ", teacher") : "You") + "</b><p>" + esc(t.text || (t.act === "APPROVE" ? "Leave approved." : "")) + "</p><small>" + when(t.at) + "</small></div>"; }
+function wrong() { return '<p class="err" role="alert"' + (fail ? "" : " hidden") + ">" + esc(fail) + "</p>"; }
+OPEN.msg = function (k) {
+  var m = draft.msg = draft.msg || { about: D.about.MESSAGE[0], text: "" }, l = []; asks(k).filter(function (a) { return a.type === "MESSAGE"; }).forEach(function (a) { a.talk.forEach(function (t) { l.push(t); }); }); l.sort(function (a, b) { return a.at < b.at ? -1 : 1; });
+  var open = asks(k).filter(function (a) { return a.type === "LEAVE"; }).pop();
+  return bar("Messages", k) + '<main><div class="box rows"><button data-go="leave"><span class="ico">' + I(IC.leave, 22) + "</span><span><b>Ask for leave</b><small>" + (open ? "Last: " + span(open.from, open.to) : (k.reads ? "Tell the class teacher" : "Tell the school office")) + "</small></span>" + (open ? '<span class="tag ' + state(open)[1] + '">' + state(open)[0] + "</span>" : "") + '<span class="chev">' + I(IC.r, 18) + '</span></button></div><p class="mute" style="text-align:center;margin-bottom:10px">Answers come in school hours. If it is urgent, please call.</p>' + l.map(say).join("") +
+    '<form class="box f" data-form="msg" style="margin-top:14px"><span class="lb">New message about</span>' + chips("msg", D.about.MESSAGE, m.about) + '<p class="mute" id="rd" role="status" style="margin-top:9px">' + readers(k, m.about) + '</p><label for="mt">Message</label><textarea class="inp" id="mt" data-d="msg" maxlength="600" required>' + esc(m.text) + "</textarea>" + wrong() + '<button class="big">Send to the school</button></form></main>';
+};
+OPEN.leave = function (k) {
+  var v = draft.leave = draft.leave || { about: D.about.LEAVE[0], from: D.today, to: D.today, text: "" }, l = asks(k).filter(function (a) { return a.type === "LEAVE"; }).reverse();
+  return bar("Ask for leave", k) + "<main>" + l.filter(function (a) { return a.state === "ASKED"; }).map(function (a) { return '<form class="box f" data-form="reply" data-id="' + esc(a.id) + '"><b class="bold">Leave, ' + span(a.from, a.to) + '</b><p class="mute" style="margin-bottom:10px">Please answer the school</p>' + a.talk.map(say).join("") + '<label for="r' + esc(a.id) + '">Your answer</label><textarea class="inp" id="r' + esc(a.id) + '" data-d="' + esc(a.id) + '" maxlength="600" required>' + esc((draft[a.id] || {}).text) + "</textarea>" + (draft.at === a.id ? wrong() : "") + '<button class="big">Send the answer</button></form>'; }).join("") +
+    '<form class="box f" data-form="leave"><label for="lf">From</label><input class="inp" id="lf" type="date" data-d="leave" data-k="from" required min="' + add(D.today, -3) + '" max="' + add(D.today, 90) + '" value="' + esc(v.from) + '"><label for="lt">To</label><input class="inp" id="lt" type="date" data-d="leave" data-k="to" required min="' + add(D.today, -3) + '" max="' + add(D.today, 120) + '" value="' + esc(v.to) + '"><span class="lb">Reason</span>' + chips("leave", D.about.LEAVE, v.about) + '<label for="lw">Write to ' + (k.reads ? "the class teacher" : "the school office") + '</label><textarea class="inp" id="lw" data-d="leave" maxlength="600">' + esc(v.text) + "</textarea>" + (draft.at ? "" : wrong()) + '<button class="big">Send to ' + esc(people(k)) + "</button></form>" +
+    (l.length ? '<h2>Before</h2><div class="box rows">' + l.map(function (a) { var t = a.talk[a.talk.length - 1]; return '<div><span style="flex:1;min-width:0"><b>' + span(a.from, a.to) + "</b><small>" + esc(first(a.about)) + "</small>" + (t.who && t.text && a.state !== "ASKED" ? '<small class="words">' + esc((t.office ? "School office" : nice(t.who)) + ": " + t.text) + "</small>" : "") + '</span><span class="tag ' + state(a)[1] + '">' + state(a)[0] + "</span></div>"; }).join("") + "</div>" : "") + "</main>";
+};
+function send(form) {
+  var k = D.kids[kid], what = form.dataset.form, v = what === "reply" ? { text: (draft[form.dataset.id] || {}).text } : draft[what], b = form.querySelector(".big");
+  fail = ""; draft.at = what === "reply" ? form.dataset.id : ""; b.disabled = true; b.textContent = "Sending…";
+  call({ action: "ask", kind: { msg: "MESSAGE", leave: "LEAVE", reply: "REPLY" }[what], studentId: k.id, askId: form.dataset.id || "", about: v.about || "", from: v.from || "", to: v.to || "", text: (v.text || "").trim() }).then(function (d) {
+    delete draft[what === "reply" ? form.dataset.id : what]; delete draft.at; D.asks[d.studentId] = d.asks; put("parentsData", JSON.stringify(D)); if (document.activeElement) document.activeElement.blur(); show(what === "leave" ? false : true); if (what === "msg") { var l = document.querySelectorAll(".say"); if (l.length) l[l.length - 1].scrollIntoView({ block: "center" }); }
+  }, function (e) { fail = e.message; if (fail && D) show(true); fail = ""; });
+}
+
 OPEN.home = function (k) {
   var m = mark(k, D.today), h = off(D.today), s = sum(k), f = k.fees, e = k.exams[0], t = table(k, at(D.today).getUTCDay()).filter(function (p) { return !p[4]; }), n = nextOff();
   var now = m === "P" ? ["p", "ok", "Present today"] : m === "L" ? ["p", "ok", "Present, came late"] : m === "A" ? ["a", "x", "Absent today"] : m === "V" ? ["", "wait", "On leave today"] : m === "H" ? ["", "wait", "Half day today"] : h ? ["", "sun", h === "Sunday" || h === "Second Saturday" ? "No school today" : "Holiday today"] : ["", "wait", "Not marked yet"];
+  var nu = bell().filter(isNew).length, wk = ((D.diary[ck(k)] || [])[0] || { items: [] }), hw = wk.items.filter(function (x) { return x[1] !== "TAUGHT"; }).map(function (x) { return x[0]; }).filter(function (x, i, a) { return a.indexOf(x) === i; }).length, nw = news(k, ["NEWS"])[0], ev = news(k, ["EVENT"]).filter(function (x) { return x.date >= D.today; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; })[0], won = news(k, ["AWARD", "ACTIVITY"])[0], ask = asks(k).slice().sort(function (a, b) { return a.last < b.last ? 1 : -1; })[0], al = D.albums.filter(function (a) { return a.kids.indexOf(k.id) !== -1; })[0], tag = function (go) { return fresh(go, k) ? "New" : ""; };
   var fees = !f || !D.showFees ? "" : f.none ? row("fees", "Fees", "Not entered yet", "", "") : row("fees", "Fees", f.due ? "Last date is over" : f.balance ? "Paid up to date" : "All paid", f.due ? rs(f.due) + " due" : "No due", f.due ? "r" : "g");
-  return '<div class="top"><div class="brand"><span><img src="logo_full.webp" alt=""></span><b>The Globe<small>School &amp; Junior College</small></b></div><div class="kids">' + D.kids.map(function (x, i) { return '<button data-kid="' + i + '" class="' + (i === kid ? "on" : "") + '" aria-pressed="' + (i === kid) + '"><b>' + esc(nice(x.name)) + "</b>" + esc(cls(x)) + "</button>"; }).join("") + "</div></div><main>" +
-    '<div class="box"><div class="today ' + now[0] + '"><i class="h">' + I(IC[now[1]], 28) + "</i><div><b>" + now[2] + '</b><span class="mute">' + esc(long(D.today)) + (h && !m && h !== "Sunday" ? ". " + esc(h) : "") + "</span></div></div>" + (k.teacher ? '<div class="who"><span class="mute">Class teacher</span><b>' + esc(nice(k.teacher)) + "</b></div>" : "") + (m === "A" ? callBtn() : "") + "</div>" +
-    '<div class="box rows">' + row("att", "Attendance", s.all ? (s.A ? n1(s.A, "day") + " absent" : "No day absent") + " since " + dm(D.attFrom) : "No days marked yet", s.all ? s.pc + "%" : "") + fees + "</div>" +
-    '<div class="box rows">' + row("tt", "Time table", t.length ? "Today starts with " + esc(nice(t[0][2])) : "See the week", t.length ? n1(t.length, "period") : "") + row("marks", "Report card", e ? esc(e.name) + (e.grade ? ", grade " + esc(e.grade) : "") : "No marks are shown yet", e && e.got !== null ? e.got + " / " + e.max : "") + row("hol", "Holidays", n ? "Next: " + esc(n.title) : "See the list", n ? Number(n.from.slice(8)) + " " + MON[n.from.slice(5, 7) - 1].slice(0, 3) : "") + "</div>" +
+  return '<div class="top"><div class="brand"><span><img src="logo_full.webp" alt=""></span><b>The Globe<small>School &amp; Junior College</small></b><button class="bell" data-go="bell" aria-label="' + (nu ? nu + " new" : "Nothing new") + '">' + I(IC.bell) + (nu ? "<u>" + nu + "</u>" : "") + '</button></div><div class="kids">' + D.kids.map(function (x, i) { return '<button data-kid="' + i + '" class="' + (i === kid ? "on" : "") + '" aria-pressed="' + (i === kid) + '"><b>' + esc(nice(x.name)) + "</b>" + esc(cls(x)) + "</button>"; }).join("") + "</div></div><main>" +
+    '<div class="box"><div class="today ' + now[0] + '"><i class="h">' + I(IC[now[1]], 28) + "</i><div><b>" + now[2] + '</b><span class="mute">' + esc(long(D.today)) + (h && !m && h !== "Sunday" ? ". " + esc(h) : "") + "</span></div></div>" + (k.teacher ? '<div class="who"><span class="mute">Class teacher</span><b>' + esc(nice(k.teacher)) + "</b></div>" : "") + (m === "A" ? callBtn() : "") + "</div>" + busNote(k) +
+    '<div class="box rows">' + row("diary", "Class diary", hw ? (wk.date === D.today ? "Today: " : dm(wk.date) + ": ") + n1(hw, "subject") : "No homework entered", tag("diary"), "n") + row("news", "Announcements", nw ? esc(nw.title) : "Nothing now", tag("news"), "n") + row("msg", "Leave and messages", ask ? (ask.type === "LEAVE" ? "Leave, " + span(ask.from, ask.to) : "Message, " + esc(ask.about === "OFFICE" ? "to the office" : first(ask.about).toLowerCase())) : "Write to the school", ask ? state(ask)[0] : "", ask ? { "": "g", o: "r" }[state(ask)[1]] || "off" : "") + "</div>" +
+    '<div class="box rows">' + fees + row("marks", "Report card", e ? esc(e.name) + (e.grade ? ", grade " + esc(e.grade) : "") : "No marks are shown yet", e && e.got !== null ? e.got + " / " + e.max : "") + row("tt", "Time table", t.length ? "Today starts with " + esc(nice(t[0][2])) : "See the week", t.length ? n1(t.length, "period") : "") + row("hol", "Holidays", n ? "Next: " + esc(n.title) : "See the list", n ? sm(n.from) : "") + "</div>" +
+    '<div class="box rows">' + row("event", "Events", ev ? esc(ev.title) + ", " + dm(ev.date) : won ? esc(won.title) : "Events and achievements", tag("event"), "n") + row("gal", "Gallery", al ? esc(al.title) + ", " + n1(al.n, "photo") : "No photos yet", tag("gal"), "n") + (k.bus ? row("bus", "Bus", esc(nice(k.bus.route)), k.bus.trip !== "EVENING" && k.bus.am ? when(D.today + " " + k.bus.am) : k.bus.pm ? when(D.today + " " + k.bus.pm) : "") : "") + "</div>" +
     (e ? '<div class="box"><div class="head2"><b>Performance</b><span class="mute">' + esc(e.name) + "</span></div>" + bars(e) + "</div>" : "") + "</main>";
 };
 OPEN.att = function (k) {
@@ -217,24 +341,32 @@ OPEN.hol = function (k) {
 OPEN.me = function (k) {
   var f = [["Class", cls(k)], ["Class teacher", nice(k.teacher)], ["Admission number", k.adm], ["Roll number", k.roll], ["Birth date", /^\d{4}-\d\d-\d\d$/.test(k.dob) ? dm(k.dob, 1) : k.dob], ["Father", nice(k.father)], ["Mother", nice(k.mother)], ["Mobile", get("parentsToken").split(".")[0]]].filter(function (x) { return x[1]; });
   if (k.photo && photos[k.id] === undefined) { photos[k.id] = ""; call({ action: "photo", studentId: k.id }).then(function (d) { photos[k.id] = d.photo; if (view === "me") show(true); }, function () {}); }
-  return bar("Profile", k) + '<main><div class="box"><div class="face">' + (photos[k.id] ? '<img alt="" src="data:image/jpeg;base64,' + esc(photos[k.id]) + '">' : "<i>" + esc(k.name.trim().charAt(0)) + "</i>") + "<div><b>" + esc(nice(k.name)) + '</b><span class="mute">The Globe, ' + esc(D.year) + '</span></div></div></div><div class="box"><dl>' + f.map(function (x) { return "<dt>" + x[0] + "</dt><dd>" + esc(x[1]) + "</dd>"; }).join("") + '</dl></div><p class="mute" style="padding:0 4px 14px">If something is wrong, please tell the school office.</p>' + (D.officePhone ? '<div style="margin:-14px 0 14px">' + callBtn() + "</div>" : "") + '<div class="box rows"><button data-do="pin"><span><b>Change PIN</b></span><span class="chev">' + I(IC.r, 18) + '</span></button><button data-do="out"><span><b class="r">Sign out</b></span></button></div></main>';
+  return bar("Profile", k) + '<main><div class="box"><div class="face">' + (photos[k.id] ? '<img alt="" src="data:image/jpeg;base64,' + esc(photos[k.id]) + '">' : "<i>" + esc(k.name.trim().charAt(0)) + "</i>") + "<div><b>" + esc(nice(k.name)) + '</b><span class="mute">The Globe, ' + esc(D.year) + '</span></div></div></div><div class="box"><dl>' + f.map(function (x) { return "<dt>" + x[0] + "</dt><dd>" + esc(x[1]) + "</dd>"; }).join("") + '</dl></div><p class="mute" style="padding:0 4px 14px">If something is wrong, please tell the school office.</p>' + (D.officePhone ? '<div style="margin:-14px 0 14px">' + callBtn() + "</div>" : "") + '<div class="box rows"><button data-do="photos"><span><b>My child in gallery photos</b><small>' + (D.noPhoto[k.id] ? "You said no. Teachers are told." : "Photos of school events, only for parents who signed in") + '</small></span><span class="tag ' + (D.noPhoto[k.id] ? "o" : "") + '">' + (D.noPhoto[k.id] ? "No" : "Yes") + '</span></button></div><p class="err" role="alert" id="phErr" hidden style="margin:0 0 14px"></p><div class="box rows"><button data-do="pin"><span><b>Change PIN</b></span><span class="chev">' + I(IC.r, 18) + '</span></button><button data-do="out"><span><b class="r">Sign out</b></span></button></div></main>';
 };
 
 function show(stay) {
   if (!D) return; document.body.style.background = "";
   if (!D.kids.length) { app.innerHTML = "<section><main>" + none("No child is linked to this number", "Please ask the school office." + callBtn()) + '<button class="link" data-do="out">Sign out</button></main></section>'; return; }
   if (view === "fees" && !D.showFees) view = "home";
+  if (view === "bus" && !D.kids[kid].bus) view = "home";
   var y = scrollY, k = D.kids[kid], h = OPEN[view](k);
-  app.innerHTML = '<section class="v-' + view + '">' + (lastErr ? h.replace("<main>", '<main><p class="note">Not refreshed. This is from ' + esc(when(D.at)) + ".</p>") : h) + '<p class="mute noprint" style="text-align:center">Updated ' + esc(when(D.at)) + "</p></section>" + nav();
+  app.innerHTML = '<section class="v-' + view + '">' + (lastErr ? h.replace("<main>", '<main><p class="note">Not refreshed. This is from ' + esc(when(D.at)) + ".</p>") : h) + '<p class="mute noprint" style="text-align:center">Updated ' + esc(when(D.at)) + '<button class="fresh" data-do="fresh">Refresh</button></p></section>' + nav(); read(view);
   scrollTo(0, stay ? y : 0); var on = app.querySelector(".kids .on"); if (on && on.parentNode.scrollWidth > on.parentNode.clientWidth) on.parentNode.scrollLeft = on.offsetLeft - 40;
 }
 function when(t) { var h = Number(t.slice(11, 13)); return (t.slice(0, 10) === D.today ? "" : dm(t.slice(0, 10)) + ", ") + (h % 12 || 12) + ":" + t.slice(14, 16) + (h < 12 ? " am" : " pm"); }
 function go(v) { if (v === view) return; if (view === "home") history.pushState({ p: 1 }, ""); view = v; show(); }
-addEventListener("popstate", function () { if (D && view !== "home") { view = view === "rc" ? "fees" : "home"; if (view === "fees") history.pushState({ p: 1 }, ""); show(); } });
+addEventListener("popstate", function () { if (D && view !== "home") { view = UP[view] || "home"; if (view !== "home") history.pushState({ p: 1 }, ""); show(); } });
 app.addEventListener("click", function (e) {
   var b = e.target.closest("button"); if (!b) return; var d = b.dataset;
-  if (d.go) { if (d.go === "home" && view === "rc") { view = "fees"; return show(); } month = ""; dow = 0; exam = 0; if (d.go === "home" && view !== "home") return history.state && history.state.p ? history.back() : (view = "home", show()); return go(d.go); }
-  if (d.kid) { kid = Number(d.kid); return show(true); }
+  if (d.go) { fail = ""; if (d.go === "home" && UP[view] && b.classList.contains("back")) { view = UP[view]; return show(); } month = ""; dow = 0; exam = 0; dday = ""; if (d.go === "home" && view !== "home") return history.state && history.state.p ? history.back() : (view = "home", show()); return go(d.go); }
+  if (d.kid) { kid = Number(d.kid); draft = {}; album = ""; return show(true); }
+  if (d.bell) { var x = bell()[d.bell]; if (!x) return show(true); if (x.kids.indexOf(D.kids[kid].id) === -1) { kid = Math.max(0, D.kids.map(function (y) { return y.id; }).indexOf(x.kids[0])); draft = {}; } dday = x.day || ""; exam = 0; return go(x.go); }
+  if (d.day) { dday = d.day; return show(true); }
+  if (d.album) { album = d.album; return show(true); }
+  if (d.pic) { pic = d.pic; view = "pic"; return show(); }
+  if (d.chip) { draft[d.chip].about = d.v; b.parentNode.querySelectorAll("button").forEach(function (c) { var on = c === b; c.classList.toggle("on", on); c.setAttribute("aria-pressed", on); }); if ($("#rd")) $("#rd").textContent = readers(D.kids[kid], d.v); return; }
+  if (d.do === "fresh") { b.disabled = true; b.textContent = "Please wait…"; seen = Date.now(); return refresh(); }
+  if (d.do === "photos") { var k = D.kids[kid]; b.disabled = true; return call({ action: "ask", kind: "PHOTO", studentId: k.id, text: D.noPhoto[k.id] ? "YES" : "NO" }).then(function (z) { D.noPhoto[k.id] = z.noPhoto; put("parentsData", JSON.stringify(D)); show(true); }, function (e) { b.disabled = false; var p = $("#phErr"); if (p) { p.textContent = e.message; p.hidden = !e.message; } }); }
   if (d.mon) { var m = new Date(Date.UTC(month.slice(0, 4), month.slice(5) - 1 + Number(d.mon), 1)); month = m.toISOString().slice(0, 7); return show(true); }
   if (d.dow) { dow = Number(d.dow); return show(true); }
   if (d.ex) { exam = Number(d.ex); return show(true); }
@@ -246,11 +378,14 @@ app.addEventListener("click", function (e) {
   if (d.do === "print") return print();
   if (d.do === "forgot") $("#forgot").hidden = false;
 });
+app.addEventListener("input", function (e) { var d = e.target.dataset; if (d.d) { (draft[d.d] = draft[d.d] || {})[d.k || "text"] = e.target.value; if (d.k === "from" && draft.leave.to < e.target.value) $("#lt").value = draft.leave.to = e.target.value; } });
+app.addEventListener("submit", function (e) { if (e.target.dataset.form) { e.preventDefault(); send(e.target); } });
 var seen = 0;
 document.addEventListener("visibilitychange", function () { if (!document.hidden && D && $("nav") && Date.now() - seen > 3e5) { seen = Date.now(); refresh(); } });
 function start() {
   if (!SERVER || !get("parentsToken")) return loginPage();
-  try { D = JSON.parse(get("parentsData")); } catch (e) { D = null; }
+  try { READ = JSON.parse(get("parentsRead")) || {}; } catch (e) { READ = {}; }
+  try { D = whole(JSON.parse(get("parentsData"))); } catch (e) { D = null; }
   if (D) show(); else app.innerHTML = '<div class="load">Opening…</div>';
   seen = Date.now(); refresh();
 }
