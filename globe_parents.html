@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="globe_secure.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Parents' login | Globe</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="globe_campus.css">
+  <style>
+    .front { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 40px; }
+    .front dl { display: flex; flex-wrap: wrap; gap: 10px 30px; } .front dt { font-size: 15px; color: #d5e1ea; } .front dd { font-size: 27px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .fam { display: grid; grid-template-columns: 30px 118px minmax(0, 1fr) auto auto; gap: 6px 16px; align-items: center; padding: 12px 18px; border-bottom: 1px solid #e4eaef; }
+    .fam:last-child { border: 0; } .fam input { width: 21px; height: 21px; accent-color: #1f5f8b; }
+    .fam .ph { font-weight: 600; color: #12304a; } .fam b { font-weight: 600; color: #12304a; } .fam small { color: #526270; font-size: 13.5px; } .fam .warn { display: block; color: #7f5207; }
+    .bar { position: sticky; bottom: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 12px 18px; color: #fff; background: #12304a; border-radius: 16px; box-shadow: 0 10px 28px #12304a59; } .bar span { flex: 1; }
+    .set { display: grid; gap: 16px; padding: 22px 24px; max-width: 760px; } .set h2 { font-size: 19px; font-weight: 600; color: #12304a; } .set p { color: #526270; margin-top: 2px; }
+    .ticks { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 18px; } .ticks label, .one { display: flex; align-items: center; gap: 10px; min-height: 44px; } .ticks input, .one input, .kid input { width: 21px; height: 21px; accent-color: #1f5f8b; }
+    .kid { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid #e4eaef; } .kid b { display: block; font-weight: 600; color: #12304a; } .kid small { color: #526270; }
+    .slips { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
+    .slip { padding: 14px 16px; border: 1px dashed #7d93a5; border-radius: 12px; background: #fff; color: #142636; font-size: 14px; line-height: 1.4; break-inside: avoid; } .slip h3 { font-size: 15px; font-weight: 600; color: #12304a; } .slip .p { display: flex; justify-content: space-between; margin: 8px 0; padding: 8px 12px; border-radius: 9px; background: #edf1f5; } .slip .p b { display: block; font-size: 19px; font-weight: 600; letter-spacing: .04em; } .slip ol { margin: 6px 0 0 18px; }
+    @media (max-width: 700px) { .fam { grid-template-columns: 30px minmax(0, 1fr) auto; padding: 12px 14px; } .fam .kids { grid-column: 2 / -1; grid-row: 2; } .fam .act { grid-column: 2 / -1; } .set { padding: 18px 16px; } .bar .btn { flex: 1 1 100%; min-height: 46px; } }
+    @media print { #printStage .slips { grid-template-columns: 1fr 1fr; gap: 5mm; } @page { size: A4; margin: 10mm; } }
+  </style>
+  <link rel="stylesheet" href="globe_navy.css">
+  <script src="globe_navy.js"></script>
+  <link rel="stylesheet" href="globe_gloss.css">
+  <script src="globe_gloss.js"></script>
+  <script src="globe_campus.js"></script>
+</head>
+<body>
+  <div class="topbar">
+    <div><h1>Parents' login</h1><span class="sub">First PINs, and what parents see</span></div>
+    <div>
+      <button type="button" class="btn btn-white home-btn" onclick="goHome()">← Home</button>
+      <button type="button" class="btn btn-white" onclick="load()">Refresh</button>
+    </div>
+  </div>
+  <main class="workspace">
+    <div class="tabs-bar" id="tabs" role="tablist" aria-label="Parents" hidden></div>
+    <div class="view" id="view"></div>
+  </main>
+  <dialog id="box" aria-labelledby="boxTitle"></dialog>
+  <div id="toast" role="status"></div>
+  <div id="loading"></div>
+  <div id="printStage"></div>
+
+  <script>
+    var PAGE = new URL("parents/", location.href).href.replace(/[?#].*/, "");
+    var D = null, openTab = null, tab = "list", cl = "OPEN", st = "", q = "", pick = {}, slips = null;
+    var STATE = { NONE: ["No PIN yet", ""], GIVEN: ["PIN given", "soon"], ENDED: ["PIN too old", "bad"], USING: ["Using", "ok"], OFF: ["Stopped", "bad"] };
+    function place(k) { return cls((k.className + " " + k.section).trim()); }
+    function fam(p) { return D.families.filter(function (f) { return f.phone === p; })[0]; }
+    function load() {
+      busy(true, "Opening parents");
+      return api({ action: "getParents" }).then(function (d) {
+        D = d; pick = {}; $("tabs").hidden = false;
+        openTab = tabs([["list", "Parents"], ["bad", "Numbers to correct" + (d.bad.length ? "<i>" + d.bad.length + "</i>" : "")], ["set", "What parents see"]], function (id) { tab = id; ({ list: showList, bad: showBad, set: showSet })[id](); });
+        openTab(tab);
+      }).catch(function (e) { $("tabs").hidden = true; $("view").innerHTML = emptyBox("The parents list did not open", e.message, '<button type="button" class="btn btn-blue" onclick="load()">Try again</button>'); }).finally(function () { busy(false); });
+    }
+
+    /* ---------- the list ---------- */
+    // Different fathers' names on one number: the office must look before a PIN is given.
+    function toCheck(f) { return f.odd && f.state === "NONE"; }
+    function fresh(f) { return f.state !== "NONE" ? f.kids.filter(function (k) { return !k.linked; }) : []; }
+    function rows() {
+      var w = q.toLowerCase().split(/\s+/).filter(Boolean);
+      return D.families.filter(function (f) {
+        var t = (f.phone + " " + f.kids.map(function (k) { return [k.name, k.father, k.mother, place(k)].join(" "); }).join(" ")).toLowerCase();
+        return (!cl || (cl === "OPEN" && (f.open || f.state === "USING" || f.state === "GIVEN")) || f.kids.some(function (k) { return k.className + "|" + k.section === cl; })) && (!st || (st === "CHECK" ? toCheck(f) || fresh(f).length : f.state === st)) && w.every(function (x) { return t.indexOf(x) !== -1; });
+      });
+    }
+    function tries() {
+      var s = D.status; if (!s) return "";
+      var n = Number(s.wrong) || 0;
+      return '<p class="' + (n >= 100 ? "formerr" : "muted") + '" style="padding:12px 4px">Wrong PINs on ' + day(s.day) + ": " + n + (n >= 400 ? ". Only first PINs from the office work until tomorrow" : "") + ". Tries with unknown numbers: " + (Number(s.unknown) || 0) + ". Refused: " + (Number(s.refused) || 0) + ". Seen at " + when(s.at) + ".</p>";
+    }
+    function classList() {
+      var order = Object.keys(D.classes), seen = {};
+      D.families.forEach(function (f) { f.kids.forEach(function (k) { seen[k.className + "|" + k.section] = place(k); }); });
+      return Object.keys(seen).sort(function (a, b) { return order.indexOf(a.split("|")[0]) - order.indexOf(b.split("|")[0]) || natural(a, b); }).map(function (c) { return [c, seen[c]]; });
+    }
+    function showList() {
+      var op = D.families.filter(function (f) { return f.open; }), n = function (s) { return op.filter(function (f) { return f.state === s; }).length; }, classes = classList();
+      $("view").innerHTML = '<section class="hero-n front"><div class="big"><b>' + n("USING") + "</b><span>of " + plural(op.length, "parent") + " in open classes are using the login</span></div><dl><div><dd>" + (n("GIVEN") + n("ENDED")) + "</dd><dt>PIN given, not used</dt></div><div><dd>" + n("NONE") + "</dd><dt>No PIN yet</dt></div><div><dd>" + D.bad.length + "</dd><dt>Children without a correct number</dt></div></dl></section>" +
+        '<div class="panel tools"><label>Class<select class="sel" id="cl">' + options([["OPEN", "Open classes"], ["", "All classes"]].concat(classes), cl) + '</select></label><label>Show<select class="sel" id="st">' + options([["", "Everyone"], ["NONE", "No PIN yet"], ["GIVEN", "PIN given, not used"], ["ENDED", "PIN too old"], ["USING", "Using"], ["OFF", "Stopped"], ["CHECK", "To check"]], st) + '</select></label><label class="grow">Search<input class="inp" id="q" type="search" placeholder="Name or mobile" value="' + esc(q) + '"></label></div><div id="list"></div>' + tries();
+      $("cl").onchange = function () { cl = this.value; pick = {}; list(); }; $("st").onchange = function () { st = this.value; pick = {}; list(); }; $("q").oninput = function () { q = this.value; list(); };
+      list();
+    }
+    function free(f) { return f.open && f.kids.length && !toCheck(f) && (f.state === "NONE" || f.state === "ENDED"); }
+    function list() {
+      var r = rows(), can = r.filter(free), n = Object.keys(pick).length;
+      $("list").innerHTML = (r.length ? '<div class="line-title" style="margin:4px 4px 10px"><h2>' + plural(r.length, "parent") + "</h2>" + (can.length ? '<button type="button" class="btn btn-white" data-all="1">' + (n ? "Clear choice" : "Choose " + (can.length > 60 ? "the first 60" : "all " + can.length) + " without a PIN") + "</button>" : "") + '</div><div class="panel">' + r.slice(0, 150).map(function (f) {
+        var s = !f.open && f.kids.length && f.state !== "OFF" ? ["Class not open", ""] : STATE[f.state], nw = fresh(f).length;
+        return '<div class="fam">' + (free(f) ? '<input type="checkbox" data-p="' + f.phone + '" aria-label="Choose ' + f.phone + '"' + (pick[f.phone] ? " checked" : "") + ">" : "<span></span>") + '<span class="ph num">' + f.phone + '</span><div class="kids">' + (f.kids.map(function (k) { return "<div><b>" + esc(nice(k.name)) + "</b> <small>" + esc(place(k)) + (k.father ? ", father " + esc(nice(k.father)) : "") + "</small></div>"; }).join("") || "<small>No student has this number now. The parent sees nothing.</small>") +
+          (toCheck(f) ? '<small class="warn">The fathers\' names are different or not entered. Please check.</small>' : nw && f.kids.length ? '<small class="warn">' + plural(nw, "child", "children") + " not shown to this parent yet</small>" : "") + '</div><span class="pill ' + s[1] + '">' + s[0] + '</span><button type="button" class="btn btn-white act" data-open="' + f.phone + '">' + (toCheck(f) ? "Check" : "Open") + "</button></div>";
+      }).join("") + "</div>" + (r.length > 150 ? '<p class="muted" style="padding:12px">Choose a class or search to see the other ' + (r.length - 150) + ".</p>" : "") : !D.settings.classes.length && cl === "OPEN" ? emptyBox("No class is open for parents yet", "Open a class first. Then make the PINs here.", '<button type="button" class="btn btn-blue" data-set="1">Open a class</button>') : emptyBox("No parent matches", "Choose another class, or clear the search.")) +
+        (n ? '<div class="bar" style="margin-top:12px"><span>' + plural(n, "parent") + ' chosen</span><button type="button" class="btn btn-gold" id="give">Make ' + plural(n, "PIN") + "</button></div>" : "");
+    }
+    $("view").addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.all) { if (Object.keys(pick).length) pick = {}; else rows().filter(free).slice(0, 60).forEach(function (f) { pick[f.phone] = true; }); list(); }
+      else if (b.dataset.set) openTab("set");
+      else if (b.dataset.open) open1(fam(b.dataset.open));
+      else if (b.id === "give") {
+        var l = Object.keys(pick).map(fam);
+        askBox("Make " + plural(l.length, "PIN") + "?", "The PINs are shown once, on slips to print. Give each slip in person. If a parent calls, call back the number in Students. Do not tell a PIN to someone who only calls.", "Make PINs", function () { return give(l.map(function (f) { return { phone: f.phone, ids: f.kids.map(function (k) { return k.id; }), sure: f.odd }; })); });
+      }
+    });
+    $("view").addEventListener("change", function (e) { var p = e.target.dataset.p; if (!p) return; if (e.target.checked) { if (Object.keys(pick).length >= 60) toast("60 parents at a time"); else pick[p] = true; } else delete pick[p]; list(); });
+
+    function give(l) { return api({ action: "giveParentPins", list: l }).then(function (d) { slips = d.pins; setTimeout(showSlips, 0); }); }
+    function slip(x) { return '<div class="slip"><h3>The Globe School &amp; Junior College</h3>Parents\' login for ' + esc(x.kids.map(function (k) { return nice(k.name) + " (" + place(k) + ")"; }).join(", ")) + '<div class="p"><span>Mobile<b class="num">' + x.phone + '</b></span><span>First PIN<b class="num">' + x.pin + "</b></span></div><ol><li>Open " + esc(PAGE.replace(/^https?:\/\//, "")) + "</li><li>Enter this mobile number and PIN</li><li>Make your own PIN</li></ol>Use it within 30 days. Do not show the PIN to anyone.</div>"; }
+    function showSlips() {
+      var h = '<div class="slips">' + slips.map(slip).join("") + "</div>", done = false;
+      $("printStage").innerHTML = h;
+      openBox(plural(slips.length, "PIN is", "PINs are") + " ready", "Shown only now. If a slip is lost, make a new PIN.", h, '<span class="gap"></span><button type="button" class="btn btn-white" id="slipEnd">Close</button><button type="button" class="btn btn-gold" id="slipPrint">Print slips</button>');
+      $("slipPrint").onclick = function () { done = true; print(); };
+      var end = function () { if (!done && !confirm("The PINs are not printed. Close?")) return false; closeBox(); return true; };
+      $("slipEnd").onclick = end; $("box").querySelector(".x").onclick = end;
+      $("box").oncancel = function (e) { if (slips) { e.preventDefault(); end(); } };
+      $("box").onclose = function () { if (!slips || this.open) return;   // the question box closes a moment later than this one opens
+        slips = null; $("printStage").innerHTML = ""; $("box").oncancel = $("box").onclose = null; load(); };
+    }
+
+    // One parent: the children of the number, a new PIN, stop or open the login.
+    function open1(f) {
+      var has = f.state !== "NONE", ids = function () { return [].map.call($("box").querySelectorAll("[data-kid]:checked"), function (i) { return i.dataset.kid; }); };
+      openBox(f.phone, STATE[f.state][0] + (f.lastLogin ? ", last sign in " + when(f.lastLogin) : f.pinAt ? " on " + day(f.pinAt) : ""), (f.kids.length && !f.open ? '<p class="formerr" style="margin-bottom:8px">This class is not open for parents, so this number cannot sign in now.</p>' : "") + (f.kids.length ? "<p class=\"muted\">Tick only this parent's own children.</p>" : '<p class="muted">No student has this number now, so this parent sees nothing.</p>') + (f.odd ? '<p class="formerr" style="margin-top:8px">The fathers\' names are different or not entered. Is one of the numbers typed wrongly?</p>' : "") +
+        f.kids.map(function (k) { return '<label class="kid"><input type="checkbox" data-kid="' + esc(k.id) + '"' + (k.linked || (!has && !f.odd) ? " checked" : "") + "><span><b>" + esc(nice(k.name)) + "</b><small>" + esc(place(k)) + ". Father: " + esc(nice(k.father) || "not entered") + ". Mother: " + esc(nice(k.mother) || "not entered") + "</small></span></label>"; }).join("") + '' + (has ? '<p class="muted" style="margin-top:12px">Give a new PIN in person, or call back this number. Lost phone: stop the login, open it again and make a new PIN.</p>' : "") + '<div class="formerr" role="alert" id="e1" hidden style="margin-top:12px"></div>',
+        (has ? '<button type="button" class="btn btn-white" id="off">' + (f.state === "OFF" ? "Open the login" : "Stop the login") + "</button>" : "") + '<span class="gap"></span>' + (has && f.kids.length ? '<button type="button" class="btn btn-white" id="kidsSave">Save children</button>' : "") + (f.kids.length && f.open ? '<button type="button" class="btn btn-gold" id="new">' + (has ? "Make a new PIN" : "Make PIN") + "</button>" : ""));
+      var run = function (b, fn) { b.disabled = true; fn().catch(function (e) { b.disabled = false; $("e1").textContent = e.message; $("e1").hidden = false; }); };
+      var chosen = function () { var l = ids(); return l.length ? Promise.resolve(l) : Promise.reject(new Error("Tick at least one child")); };
+      if ($("off")) $("off").onclick = function () { run(this, function () { return api({ action: "saveParentLogin", phone: f.phone, off: f.state !== "OFF" }).then(function () { closeBox(); toast("Saved"); load(); }); }); };
+      if ($("kidsSave")) $("kidsSave").onclick = function () { run(this, function () { return chosen().then(function (l) { return api({ action: "saveParentLogin", phone: f.phone, ids: l, sure: true }); }).then(function () { closeBox(); toast("Children saved"); load(); }); }); };
+      if ($("new")) $("new").onclick = function () { run(this, function () { return chosen().then(function (l) { return give([{ phone: f.phone, ids: l, sure: true }]); }); }); };
+    }
+
+    /* ---------- numbers to correct ---------- */
+    function showBad() {
+      $("view").innerHTML = D.bad.length ? '<p class="muted">These children have no correct mobile number, so their parents cannot get a login. Correct the number in Students, then press Refresh.</p><div class="panel tbl"><table><thead><tr><th>Student</th><th>Class</th><th>Father</th><th>Number now</th></tr></thead><tbody>' + D.bad.map(function (k) { return "<tr><td><b>" + esc(nice(k.name)) + "</b></td><td>" + esc(place(k)) + "</td><td>" + esc(nice(k.father)) + "</td><td>" + (esc(k.mobile) || '<span class="muted">Empty</span>') + "</td></tr>"; }).join("") + "</tbody></table></div>" : emptyBox("Every child has a mobile number", "Nothing to correct here.");
+    }
+
+    /* ---------- what parents see ---------- */
+    function showSet() {
+      var s = D.settings;
+      $("view").innerHTML = '<form class="panel set" id="set"><div><h2>Classes that can sign in</h2><p>Only parents of these classes can sign in, and they see only their children in these classes. If you take a tick away, that class cannot sign in any more.</p></div><div class="ticks">' + classList().map(function (c) { return '<label><input type="checkbox" data-c="' + esc(c[0]) + '"' + (s.classes.indexOf(c[0]) !== -1 ? " checked" : "") + "><span>" + esc(c[1]) + "</span></label>"; }).join("") + '</div><div><h2>Exams</h2><p>Parents see the marks of an exam only after you tick it. Tick it when all marks are entered.</p></div><div class="ticks">' + (D.exams.map(function (e) { return '<label><input type="checkbox" data-e="' + esc(e.id) + '"' + (s.exams.indexOf(e.id) !== -1 ? " checked" : "") + "><span>" + esc(e.name) + (e.wing === "COLLEGE" ? " (Inter)" : "") + (e.open ? ' <small class="muted">teachers are still entering</small>' : "") + "</span></label>"; }).join("") || '<p>No marks are entered yet.</p>') + '</div><div><h2>Fees</h2><label class="one"><input type="checkbox" id="sf"' + (s.showFees ? " checked" : "") + '><span>Show fees, receipts and balance to parents</span></label></div><div><h2>School office</h2><p>Parents see a “Call the school office” button for this number.</p><input class="inp" id="op" type="tel" maxlength="15" aria-label="Office phone number" style="margin-top:8px;width:min(260px,100%)" value="' + esc(s.officePhone) + '"></div><div class="formerr" id="e2" role="alert" hidden></div><div><button class="btn btn-gold">Save</button></div></form>';
+      $("set").onsubmit = function (ev) {
+        ev.preventDefault(); var b = this.querySelector(".btn-gold"); b.disabled = true; $("e2").hidden = true;
+        // An exam that is not in the list now (no marks left) keeps its tick.
+        var shown = D.exams.map(function (e) { return e.id; }), on = [].map.call(this.querySelectorAll("[data-e]:checked"), function (i) { return i.dataset.e; }).concat(s.exams.filter(function (x) { return shown.indexOf(x) === -1; }));
+        api({ action: "saveParentSettings", classes: [].map.call(this.querySelectorAll("[data-c]:checked"), function (i) { return i.dataset.c; }), exams: on, showFees: $("sf").checked, officePhone: $("op").value }).then(function () { toast("Saved. Exams and fees change within 15 minutes"); load(); }).catch(function (e) { b.disabled = false; $("e2").textContent = e.message; $("e2").hidden = false; });
+      };
+    }
+    load();
+  </script>
+</body>
+</html>
