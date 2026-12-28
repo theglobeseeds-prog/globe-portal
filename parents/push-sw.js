@@ -11,7 +11,10 @@ self.addEventListener("push", function (e) {
 });
 self.addEventListener("notificationclick", function (e) {
   e.notification.close();
-  e.waitUntil(pages().then(function (l) { return l.length ? l[0].focus() : self.clients.openWindow(self.registration.scope); }));
+  e.waitUntil(pages().then(function (l) { 
+    if (!l.length) return self.clients.openWindow(self.registration.scope + "?new");      // the page then shows first what is new
+    l[0].postMessage("open"); return l[0].focus();
+  }));
 });
 function pages() {
   return self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (l) { return l.filter(function (c) { return c.url.indexOf(self.registration.scope) === 0; }); });
