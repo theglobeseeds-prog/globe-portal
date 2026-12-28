@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#12304a">
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Parents | The Globe</title>
 <link rel="icon" href="logo_full.webp">
 <link rel="manifest" href="parents.webmanifest">
@@ -511,6 +511,55 @@ if ("serviceWorker" in navigator && isSecureContext && SERVER) {
   navigator.serviceWorker.addEventListener("message", function (e) { if (e.data === "open" && D && $("nav")) return openNew(); if (e.data === "new" && D && $("nav")) { seen = Date.now(); refresh(); } });
 }
 start();
+/* ---------- a new version of this page comes by itself, also when the app is never closed. As globe_update.js of the staff portal ----------
+   HEAD tells whether anything was published; only then this one file is compared. It counts when that publish is more than 10 minutes old
+   (GitHub's copies live 10 minutes) or when two looks find the same. A look that fails, or gets a copy older than the running page, changes nothing. The same version is loaded once in an hour, and never more than three. */
+(function () {
+  if (!("caches" in window) || !window.crypto || !crypto.subtle) return;
+  var EVERY = 900000, GAP = 300000, FIRST = 60000, AGAIN = 65000, OLD = 600000, ONCE = 3600000, IDLE = 20000;
+  var was = "", last = "", known = "", next = "", at = 0, on = false, wait = 0, again = 0, ticking = 0, sent = 0, used = Date.now(), front = 0, line = null, ask = call, mine = 0;      // mine: when the running page was published
+  call = function (b) { sent++; var p = ask(b), over = function () { sent--; }; p.then(over, over); return p; };
+  function sum(r) { if (!r.ok || r.redirected) throw new Error("no answer"); return r.arrayBuffer().then(function (b) { return crypto.subtle.digest("SHA-256", b); }).then(function (h) { return Array.from(new Uint8Array(h)).join("."); }); }
+  function look() {
+    if (on || !was || document.hidden) return; on = true; at = Date.now(); clearTimeout(again);
+    fetch(location.pathname, { method: "HEAD", cache: "no-store" }).then(function (r) {
+      if (!r.ok) throw new Error("no answer"); var tag = r.headers.get("etag") || r.headers.get("last-modified") || String(at); if (tag === known && !wait) return;
+      return fetch(location.pathname, { cache: "no-cache" }).then(function (f) {
+        var sure = Date.parse(f.headers.get("date")) - Date.parse(f.headers.get("last-modified")) > OLD;
+        return sum(f).then(function (h) {
+          if (h !== was && Date.parse(f.headers.get("last-modified")) < mine) { last = ""; return later(); }      // GitHub gave an old copy
+          var same = h === last; last = h; next = h !== was && (sure || same) ? h : "";
+          if (h === was || next) { wait = 0; known = tag; } else later(); tick();
+        });
+      });
+    }).catch(function () { last = ""; if (wait) later(); }).then(function () { on = false; });
+  }
+  function later() { wait = Math.min(wait ? wait * 2 : AGAIN, EVERY); again = setTimeout(look, wait); }
+  function words() { return Object.keys(draft).some(function (k) { return draft[k] && draft[k].text; }) || [].some.call(app.querySelectorAll("input,textarea"), function (i) { return i.value !== i.defaultValue; }); }
+  function away() { return !!$("nav") && (view !== "home" || kid > 0); }      // reading another page or about another child: a line, not by itself
+  function busy() { return document.hidden || sent || away() || WAIT || CAME || typing() || words() || !($("nav") || $("#ph")) || !!$("button:disabled") || used > front && Date.now() - used < IDLE; }
+  function note() { try { var o = JSON.parse(sessionStorage.getItem("appNew")); if (o && Date.now() - o.at < ONCE) return o; } catch (e) {} return { n: 0 }; }
+  function tried() { var o = note(); return o.v === next || o.n >= 3; }      // the same version once, and never more than three times in an hour
+  function load() { try { sessionStorage.setItem("appNew", JSON.stringify({ v: next, at: Date.now(), n: note().n + 1 })); if (!sessionStorage.getItem("appNew")) return; } catch (e) { return; } location.reload(); }
+  function tick() {
+    clearTimeout(ticking); var go = next && !tried(); if (go && !busy()) return load();
+    if (go && away() && !line) {
+      line = document.createElement("div"); line.className = "noprint"; line.setAttribute("role", "status"); line.style.cssText = "position:sticky;top:0;z-index:9;display:flex;align-items:center;justify-content:center;gap:14px;padding:8px 16px;background:#fbf0d6;color:#12304a;font-size:16px";
+      line.innerHTML = '<span>There is a new version.</span><button style="min-height:44px;padding:0 18px;border-radius:12px;background:#e3b45c;font-weight:600">Update</button>';
+      line.lastChild.onclick = function () { if (!sent && (!words() || confirm("What you typed is not sent. It will be cleared. Update now?"))) load(); }; document.body.prepend(line);
+    }
+    if (line && !(go && away())) { line.remove(); line = null; }
+    if (go) ticking = setTimeout(tick, 3000);
+  }
+  ["pointerdown", "touchstart", "keydown", "wheel", "input"].forEach(function (n) { addEventListener(n, function () { used = Date.now(); }, { capture: true, passive: true }); });
+  document.addEventListener("visibilitychange", function () { if (document.hidden) return; front = Date.now(); if (Date.now() - at > (wait || GAP)) look(); tick(); });
+  addEventListener("load", function () {
+    setTimeout(function () {      // what was just loaded: the copy that ../sw.js keeps, else the browser's own
+      (navigator.serviceWorker && navigator.serviceWorker.controller ? caches.match(location.origin + location.pathname) : Promise.resolve()).then(function (r) { return r || fetch(location.pathname, { cache: "force-cache" }); }).then(function (r) { mine = Date.parse(r.headers.get("last-modified")) || 0; return sum(r); }).then(function (h) { was = h; }).catch(function () {});
+    }, 1000);
+    setTimeout(look, FIRST); setInterval(function () { if (Date.now() - at >= EVERY - 1000) look(); }, 60000);
+  });
+})();
 </script>
 </body>
 </html>
