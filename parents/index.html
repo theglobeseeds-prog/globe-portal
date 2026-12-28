@@ -366,8 +366,8 @@ OPEN.marks = function (k) {
 };
 OPEN.hol = function (k) {
   var one = function (h, i, next) { var n = Math.round((at(h.to) - at(h.from)) / 864e5) + 1; return '<div><span class="date" style="flex:none"><b>' + Number(h.from.slice(8)) + "</b>" + MON[h.from.slice(5, 7) - 1].slice(0, 3) + '</span><span style="flex:1"><b>' + esc(h.title) + "</b><small>" + (n > 1 ? dm(h.from) + " to " + dm(h.to) + ", " + n + " days" : DAY[at(h.from).getUTCDay()]) + "</small></span>" + (next && !i ? '<span class="tag y">' + (h.from <= D.today ? "Now" : "Next") + "</span>" : "") + "</div>"; };
-  var a = D.holidays.slice().sort(function (x, y) { return x.from < y.from ? -1 : 1; }), c = a.filter(function (h) { return h.to >= D.today; }), o = a.filter(function (h) { return h.to < D.today; }).reverse();
-  return bar("Holidays", k) + "<main>" + (c.length ? '<h2 style="margin-top:4px">Coming</h2><div class="box rows">' + c.map(function (h, i) { return one(h, i, true); }).join("") + "</div>" : none("No holidays coming", "")) + (o.length ? '<h2>Over</h2><div class="box rows">' + o.map(function (h) { return one(h); }).join("") + "</div>" : "") + '<p class="mute" style="padding:0 4px">Sundays and second Saturdays are also holidays. A sudden holiday is shown here and on Home.</p></main>';
+  var a = D.holidays.slice().sort(function (x, y) { return x.from < y.from ? -1 : 1; }), c = a.filter(function (h) { return h.to >= D.today; });
+  return bar("Holidays", k) + "<main>" + (c.length ? '<h2 style="margin-top:4px">Coming</h2><div class="box rows">' + c.map(function (h, i) { return one(h, i, true); }).join("") + "</div>" : none("No holidays coming", "")) + '<p class="mute" style="padding:0 4px">Sundays and second Saturdays are also holidays. A sudden holiday is shown here and on Home.</p></main>';
 };
 OPEN.me = function (k) {
   var f = [["Class", cls(k)], ["Class teacher", nice(k.teacher)], ["Admission number", k.adm], ["Roll number", k.roll], ["Birth date", /^\d{4}-\d\d-\d\d$/.test(k.dob) ? dm(k.dob, 1) : k.dob], ["Father", nice(k.father)], ["Mother", nice(k.mother)], ["Mobile", get("parentsToken").split(".")[0]]].filter(function (x) { return x[1]; });
