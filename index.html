@@ -228,6 +228,52 @@
       .mod b { font-size: 14px; font-weight: 500; }
       #moduleFrame { height: calc(100vh - 74px); height: calc(100dvh - 74px - env(safe-area-inset-bottom)); }
     }
+    /* ---------- one soft colour for each group. --t icon ground, --c icon and heading, --p panel, --n icon on the navy menu ---------- */
+    .g-staff { --t: #e1ecf7; --c: #1f5f9b; --p: #f1f6fc; --n: #a5cdf2; }
+    .g-money { --t: #e4f2de; --c: #3a7328; --p: #f2f9ef; --n: #b0dc9f; }
+    .g-stu { --t: #dcf1ec; --c: #156c60; --p: #eef8f5; --n: #92dccd; }
+    .g-class { --t: #ece6f8; --c: #65489f; --p: #f6f2fc; --n: #cbbaf2; }
+    .g-par { --t: #fdeedd; --c: #a34c0a; --p: #fef7ef; --n: #f7c193; }
+    .g-camp { --t: #fbe5ec; --c: #a93663; --p: #fdf3f6; --n: #f4b0c8; }
+    .g-leave { --t: #fbf0cd; --c: #7f5b05; }
+    #activeModules { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .grp { padding: 16px; border-radius: 24px; background: var(--p); box-shadow: inset 0 0 0 1px var(--t); }
+    .grp h3 { display: flex; align-items: center; gap: 9px; margin: 0 4px 12px; font-size: 17px; font-weight: 600; line-height: 1.2; color: var(--c); }
+    .grp h3::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+    .grp > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+    .mod { padding: 16px; gap: 14px; }
+    .mod i { background: var(--t); color: var(--c); }
+    .mod:hover { outline-color: var(--c); }
+    .mod .s { display: none; }
+    #waitList svg { background: var(--t); color: var(--c); }
+    #figures div { background: #e6f0fa; }
+    #figures .tint { background: #fbf3da; }
+    #figures span, #figures small { color: #465664; }
+    .nav-pill:not(.active) svg { color: var(--n, #dbe6ee); }
+    @media (min-width: 1340px) {
+      #activeModules { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .grp { grid-column: 1 / -1; }
+      .grp > div { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .grp.half { grid-column: span 2; }
+      .grp.half > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .g-staff.with { grid-column: span 3; }
+      .g-staff.with > div { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .g-staff.with + .grp { grid-column: span 1; }
+      .g-staff.with + .grp { display: flex; flex-direction: column; }
+      .g-staff.with + .grp > div { flex: 1; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; }
+    }
+    @media (max-width: 760px) {
+      #activeModules { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+      .grp { padding: 14px 8px 10px; border-radius: 20px; }
+      .grp h3 { margin: 0 6px 8px; font-size: 16px; }
+      .grp > div { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+      .mod { padding: 10px 0; gap: 6px; border-radius: 16px; }
+      .mod b { font-size: 13.5px; margin: 0; }
+      .mod .l { display: none; }
+      .mod .s { display: inline; }
+      .nav-pill:not(.active) svg { color: var(--c, var(--muted)); }
+    }
+    @media (max-width: 345px) { .grp > div { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     @media (prefers-reduced-motion: reduce) { #logoArt *, .face circle { animation: none !important; } }
   </style>
   <link rel="stylesheet" href="globe_gloss.css">
@@ -395,6 +441,18 @@
       { id: "parents", short: "Parents", name: "Parents’ Login", desc: "First PINs for parents, and what parents see.", roles: ["ADMIN", "MANAGEMENT"], file: "globe_parents.html", live: true },
       { id: "fest", short: "Festivals", name: "Festival Wishes", desc: "Dates and words of the founders’ festival greetings.", roles: ["ADMIN", "MANAGEMENT"], file: "globe_festivals.html", live: true }
     ];
+
+    // Home and the menu show the modules in these groups, each with its own soft colour (.g-... in the page head).
+    // A module that is in no group is still shown, at the end of the last one.
+    var GROUPS = [
+      ["staff", "Staff", ["staff_reg", "staff_dir", "staff_attendance", "staff_payroll", "emp_leave", "self_att"]],
+      ["money", "Fees and accounts", ["stu_fee", "exp_book"]],
+      ["stu", "Students", ["stu_list", "stu_adm", "stu_att", "my_class"]],
+      ["class", "Classes and exams", ["subject_map", "timetable", "diary", "stu_exam"]],
+      ["par", "Parents and events", ["parents", "news", "gallery", "fest"]],
+      ["camp", "School and campus", ["holidays", "hostel_mod", "bus_mod", "furniture"]]
+    ];
+    function groupOf(id) { return GROUPS.filter(function (g) { return g[2].indexOf(id) !== -1; })[0] || GROUPS[GROUPS.length - 1]; }
 
     function normalizeRole(raw) {
       var r = String(raw || "STAFF").trim().toUpperCase();
@@ -572,8 +630,10 @@
         (user.wingClass && user.wingClass !== "ALL" ? "Wing/Class: " + user.wingClass + ". " : "") +
         (acc.accessMode === "ADMIN_EDIT" ? "Full edit access" : (acc.accessMode === "VIEW_ALL" ? "View only, all staff" : "Your own records"));
 
-      var nav = navButton("HOME", "Home", "closeModule()", true), cards = "", soon = "";
-      ALL_MODULES.forEach(function (m) {
+      var nav = navButton("HOME", "Home", "closeModule()", true), cards = "", soon = "", sets = [];
+      GROUPS.forEach(function (g) {
+        cards = "";
+        ALL_MODULES.filter(function (m) { return groupOf(m.id) === g; }).sort(function (a, b) { return (g[2].indexOf(a.id) + 99) % 99 - (g[2].indexOf(b.id) + 99) % 99; }).forEach(function (m) {
         var allowed = m.roles.indexOf(user.role) !== -1 || (acc.scope === "SELF" && m.id === "self_att");
         if (!allowed) return;
         if (!m.live) {
@@ -582,10 +642,18 @@
         }
         var go = "openModule('" + m.file + "','" + m.id + "')";
         nav += navButton(m.id, m.short, go, MOBILE_TABS.indexOf(m.id) !== -1);
-        cards += '<button type="button" class="mod" onclick="' + go + '"><i>' + icon(m.id) + '</i><span><b>' + m.name + '</b>' + m.desc + '</span></button>';
+        cards += '<button type="button" class="mod" onclick="' + go + '"><i>' + icon(m.id) + '</i><span><b><span class="l">' + m.name + '</span><span class="s">' + m.short + '</span></b>' + m.desc + '</span></button>';
+        });
+        if (cards) sets.push([g, cards]);
       });
       document.getElementById("topNavPills").innerHTML = nav;
-      document.getElementById("activeModules").innerHTML = cards;
+      var half = {};      // two small groups one after the other share a row on a wide screen
+      var small = function (s) { return s && s[0][0] !== "staff" && s[0][0] !== "money" && s[1].split('class="mod"').length < 4; };
+      sets.forEach(function (s, i) { if (!half[i] && small(s) && small(sets[i + 1])) half[i] = half[i + 1] = 1; });
+      document.getElementById("activeModules").innerHTML = sets.map(function (s, i) {
+        var beside = s[0][0] === "staff" && sets[i + 1] && sets[i + 1][0][0] === "money";      // on a wide screen these two share a row
+        return '<section class="grp g-' + s[0][0] + (beside ? " with" : "") + (half[i] ? " half" : "") + '"><h3>' + s[0][1] + '</h3><div>' + s[1] + '</div></section>';
+      }).join("");
       document.getElementById("upcomingModules").innerHTML = soon;
       document.getElementById("upcomingTitle").style.display = soon ? "" : "none";
       closeModule();
@@ -625,7 +693,7 @@
       return '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[id] || ICONS.HOME) + '</svg>';
     }
     function navButton(id, label, go, onPhone) {
-      return '<button type="button" class="nav-pill' + (onPhone ? '' : ' wide') + '" id="pill_' + id + '" onclick="' + go + '">' + icon(id) + '<span>' + label + '</span></button>';
+      return '<button type="button" class="nav-pill' + (id === 'HOME' ? '' : ' g-' + groupOf(id)[0]) + (onPhone ? '' : ' wide') + '" id="pill_' + id + '" onclick="' + go + '">' + icon(id) + '<span>' + label + '</span></button>';
     }
     function markNav(id) {
       document.querySelectorAll(".nav-pill").forEach(function (el) { el.classList.remove("active"); el.removeAttribute("aria-current"); });
@@ -721,9 +789,10 @@
       var wings = {};
       active.forEach(function (s) { var w = names[clean(s.EmpID)]; (wings[w] = wings[w] || { all: 0, in: 0 }).all++; });
       today.filter(here).forEach(function (r) { wings[names[clean(r.EmpID)]].in++; });
+      var wingColour = function (w) { return /BOTH/.test(w) ? "#1f8a7a" : /COLLEGE/.test(w) ? "#7a5bbd" : /SCHOOL/.test(w) ? "#2478b5" : /HOSTEL/.test(w) ? "#c2477a" : /TRANSPORT|BUS/.test(w) ? "#c26a1d" : "#526270"; };
       setHtml("wingBars", Object.keys(wings).map(function (w) {
         var label = w.charAt(0) + w.slice(1).toLowerCase().replace(/\b(school|college|junior|globe)\b/g, function (x) { return x.charAt(0).toUpperCase() + x.slice(1); });
-        return '<div><span>' + safe(label) + '</span><em>' + wings[w].in + ' of ' + wings[w].all + '</em><i><u style="width:' + (wings[w].in / wings[w].all * 100) + '%"></u></i></div>';
+        return '<div><span>' + safe(label) + '</span><em>' + wings[w].in + ' of ' + wings[w].all + '</em><i><u style="width:' + (wings[w].in / wings[w].all * 100) + '%;background:' + wingColour(w) + '"></u></i></div>';
       }).join(""));
 
       var pending = function (list) { return list.filter(function (r) { return status(r) === "PENDING"; }).length; };
@@ -733,7 +802,7 @@
         wait.push(["staff_payroll", "Payslip requests", pending(slips), "globe_staff_payroll.html"]);
         wait.push(["staff_reg", "New staff to approve", pending(staff), "globe_staff_directory.html", "staff_dir"]);
       }
-      wait.push(["staff_attendance", "Staff not marked today", off ? 0 : Math.max(0, active.length - today.length), "globe_staff_attendance.html"]);
+      wait.push(["staff_attendance", "Staff not marked today", off ? 0 : Math.max(0, active.length - today.filter(function (r) { return ["", "-", "N"].indexOf(status(r)) === -1; }).length), "globe_staff_attendance.html"]);
       showList("Waiting for you", wait);
       document.getElementById("wideRow").style.display = "";
       document.getElementById("wingCard").style.display = "";
@@ -754,10 +823,11 @@
       document.getElementById("chartCard").style.display = "none";
     }
 
+    var WAIT_COLOUR = { my_class: "stu", gallery: "par", emp_leave: "leave", staff_payroll: "money", staff_reg: "staff", staff_attendance: "camp" };
     function showList(title, rows) {
       document.getElementById("waitTitle").innerText = title;
       setHtml("waitList", rows.map(function (r) {
-        return '<li><button type="button" onclick="openModule(\'' + r[3] + "','" + (r[4] || r[0]) + '\')">' + icon(r[0]) + '<span>' + r[1] + '</span><b>' + r[2] + '</b></button></li>';
+        return '<li class="g-' + (WAIT_COLOUR[r[0]] || 'staff') + '"><button type="button" onclick="openModule(\'' + r[3] + "','" + (r[4] || r[0]) + '\')">' + icon(r[0]) + '<span>' + r[1] + '</span><b>' + r[2] + '</b></button></li>';
       }).join(""));
       if (rows.length && currentUser && ["ADMIN", "PRINCIPAL", "TEACHER"].indexOf(currentUser.role) !== -1 && rows[0][0] !== "my_class") {
         var me = currentUser;      // leave requests and messages of parents; n is null for someone who is not a class teacher
