@@ -65,7 +65,7 @@ table{width:100%;border-collapse:collapse}th{font-size:13.5px;font-weight:500;co
 .panel .big{margin-top:22px}.link{display:block;text-align:center;color:var(--blue);font-weight:600;padding:15px 0 2px}
 .hint{background:var(--goldsoft);color:#5f3f08;border-radius:12px;padding:12px 14px;font-size:15px;margin-top:16px}.foot{text-align:center;color:var(--pale);font-size:15px;margin-top:20px}
 .inp.pin{letter-spacing:.5em;font-size:24px;text-align:center;padding-left:.5em}
-.big:disabled{opacity:.6}.err{background:var(--redbg);color:#8f2a23;border-radius:12px;padding:11px 14px;margin-top:16px;font-size:15px}.link{width:100%}
+.big:disabled{opacity:.6}.err{background:var(--redbg);color:#8f2a23;border-radius:12px;padding:11px 14px;margin-top:16px;font-size:15px}.link{width:100%}.fin{width:100%;background:var(--blue);color:#fff;border-radius:12px;padding:14px;font-weight:600;font-size:17px}.fin:disabled{opacity:.6}.ferr{background:var(--redbg);color:#8f2a23;border-radius:12px;padding:11px 14px;margin-top:16px;font-size:15px}.fbtn{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:18px!important}.fp{text-align:center}.fp>i{display:inline-grid;place-items:center;width:72px;height:72px;border-radius:22px;background:var(--goldsoft);color:var(--navy)}.or{text-align:center;color:var(--muted);margin:18px 0 -4px}
 .note{background:var(--goldsoft);color:#5f3f08;border-radius:12px;padding:10px 14px;font-size:14.5px;margin-bottom:14px}
 .none{text-align:center;color:var(--muted);padding:30px 18px}.none b{display:block;color:var(--navy);font-weight:600;font-size:18px;margin-bottom:4px}
 .bars .b{display:grid;grid-template-columns:minmax(74px,26%) 1fr 48px;gap:10px;align-items:center;padding:7px 0;font-size:15px}.bars .b>span:first-child{font-weight:500;color:var(--navy);overflow-wrap:anywhere}.bars .t{height:14px;background:linear-gradient(90deg,#dde6ed 1px,transparent 1px) 0 0/25% 100%;border-right:1px solid #dde6ed}.bars .t i{display:block;height:14px;background:var(--blue);border-radius:0 4px 4px 0}.bars .b strong{text-align:right;font-weight:600}
@@ -106,7 +106,8 @@ function short(v) { var a = 5381, i; v = String(v); for (i = 0; i < v.length; i+
 function kept() { var o = null; try { o = JSON.parse(get("parentsKept")); } catch (e) {} if (o && o.salt && o.list) return o; o = { salt: Array.from(crypto.getRandomValues(new Uint32Array(3))).join(""), list: [] }; put("parentsKept", JSON.stringify(o)); return o; }
 function who() { return get("parentsToken").split(".")[0]; }
 function kidKey(id) { return "k" + (D ? D.kids.map(function (k) { return k.id; }).indexOf(id) : -1); }
-function sameYes(before) { if (String(before).replace(/\D/g, "").slice(-10) !== who().slice(-10) && fam().bell === "on") fam({ bell: "" }); }
+function digits(p) { return String(p).replace(/\D/g, "").slice(-10); }
+function sameYes(before) { if (digits(before) !== digits(who()) && fam().bell === "on") fam({ bell: "" }); }
 function fam(set) {
   var o = kept(), me = who(), id = short(o.salt + me), x = o.list.filter(function (y) { return y.id === id; })[0] || { id: id };
   if (!me) return {};
@@ -126,7 +127,7 @@ function moveOld() {
 }
 var I = function (d, s) { return '<svg width="' + (s || 24) + '" height="' + (s || 24) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>"; };
 var IC = { tt: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3 2"/>', hol: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/>', home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', att: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/>', fees: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>',
-  marks: '<path d="M6 3h9l4 4v14H6zM9 17v-3M12 17v-6M15 17v-4"/>', me: '<circle cx="12" cy="8" r="4"/><path d="M4.500 20c0-8 15-8 15 0"/>', l: '<path d="M15 5l-7 7 7 7"/>', r: '<path d="M9 5l7 7-7 7"/>', ok: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', x: '<path d="M7 7l10 10M17 7L7 17"/>', wait: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3 2"/>', bell: '<path d="M6 17V11a6 6 0 0112 0v6l1.500 2h-15zM10 21h4"/>', diary: '<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM9 8h6M9 12h6"/>', news: '<path d="M4 10v4h3l8 4V6l-8 4zM18 9.500a4 4 0 010 5"/>', event: '<path d="M12 4l2.400 5 5.600.700-4.100 3.800 1.100 5.500-5-2.800-5 2.800 1.100-5.500L4 9.700 9.600 9z"/>', gal: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 16l5-5 4 4 2-2 5 4"/><circle cx="15.500" cy="9" r="1.300"/>', msg: '<path d="M4 5h16v11H10l-4 4v-4H4z"/>', bus: '<rect x="4" y="5" width="16" height="12" rx="2"/><path d="M4 11h16M8 17v2M16 17v2"/>', leave: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M10 15h4"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/>' };
+  marks: '<path d="M6 3h9l4 4v14H6zM9 17v-3M12 17v-6M15 17v-4"/>', finger: '<path d="M7 19c1-2 1.500-4 1.500-7a3.500 3.500 0 017 0c0 3-.300 5.500-1.300 8M12 12c0 3.500-.600 6-2 8.500M5 15.500c.400-1 .500-2.200.500-3.500a6.500 6.500 0 0113 0c0 2-.100 3.800-.500 5.500M5 7a8.500 8.500 0 0114 0"/>', me: '<circle cx="12" cy="8" r="4"/><path d="M4.500 20c0-8 15-8 15 0"/>', l: '<path d="M15 5l-7 7 7 7"/>', r: '<path d="M9 5l7 7-7 7"/>', ok: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', x: '<path d="M7 7l10 10M17 7L7 17"/>', wait: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3 2"/>', bell: '<path d="M6 17V11a6 6 0 0112 0v6l1.500 2h-15zM10 21h4"/>', diary: '<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM9 8h6M9 12h6"/>', news: '<path d="M4 10v4h3l8 4V6l-8 4zM18 9.500a4 4 0 010 5"/>', event: '<path d="M12 4l2.400 5 5.600.700-4.100 3.800 1.100 5.500-5-2.800-5 2.800 1.100-5.500L4 9.700 9.600 9z"/>', gal: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 16l5-5 4 4 2-2 5 4"/><circle cx="15.500" cy="9" r="1.300"/>', msg: '<path d="M4 5h16v11H10l-4 4v-4H4z"/>', bus: '<rect x="4" y="5" width="16" height="12" rx="2"/><path d="M4 11h16M8 17v2M16 17v2"/>', leave: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M10 15h4"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/>' };
 var MON = "January February March April May June July August September October November December".split(" "), DAY = "Sunday Monday Tuesday Wednesday Thursday Friday Saturday".split(" ");
 function at(d) { return new Date(d + "T00:00:00Z"); }
 function dm(d, y) { return Number(d.slice(8)) + " " + MON[d.slice(5, 7) - 1] + (y ? " " + d.slice(0, 4) : ""); }
@@ -137,24 +138,64 @@ function cls(k) { var c = nice(k.className).replace(/^(lkg|ukg|[ivx]+)$/i, funct
 function n1(n, one) { return n + " " + one + (n === 1 ? "" : "s"); }
 
 /* ---------- the server ---------- */
-function call(body) {
+var RENEW = null;
+function renew() { if (!RENEW) { RENEW = asked({ action: "phone" }, who()); var over = function () { RENEW = null; }; RENEW.then(over, over); } return RENEW; }
+function call(body, last) {
   body.token = get("parentsToken"); var me = who();
   return fetch(SERVER, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) }).then(function (r) { return r.json(); }, function () { throw new Error("No internet, or the school's server did not answer. Please try again."); }).then(function (d) {
     if (who() !== me) throw new Error("");      // meanwhile signed out, or another family signed in
     if (d.ok) { if (d.token) put("parentsToken", d.token); return d; }
     if (d.code === "LOGIN_REQUIRED" || d.code === "CLOSED" && get("parentsToken")) { out(d.code === "CLOSED" ? d.error : ""); throw new Error(d.error); }
+    if (d.code === "RENEW" && !last) return renew().then(function () { if (who() !== me) throw new Error(""); return call(body, true); });
     if (d.code === "CHANGE_PIN") { pinPage(true); throw new Error(""); }
-    throw new Error(d.error || "Please try again.");
+    var bad = new Error(d.error || "Please try again."); bad.code = d.code; throw bad;
   });
 }
 // A saved answer of the time before the class diary has none of the new parts.
 function whole(d) { ["news", "albums"].forEach(function (k) { d[k] = d[k] || []; }); ["diary", "asks", "noPhoto"].forEach(function (k) { d[k] = d[k] || {}; }); d.seen = d.seen || ""; d.about = d.about || { LEAVE: [], MESSAGE: [] }; return d; }
 function keep(d) { D = whole(d); READ = fam().read || {}; delete d.token; put("parentsData", JSON.stringify(d)); if (kid >= d.kids.length) kid = 0; }
 function out(why) { bellForget(); put("parentsToken", ""); put("parentsData", ""); D = null; kid = 0; photos = {}; albums = {}; pics = {}; draft = {}; READ = {}; SHOWN = ""; WAIT = CAME = false; view = "home"; history.replaceState(null, "", location.pathname); loginPage(why); }
-function refresh() { return call({ action: "home" }).then(function (d) { lastErr = ""; WAIT = false; keep(d); if (!typing()) show(true); bellKeep(); }, function (e) { WAIT = false; if (!e.message || !get("parentsToken")) return; lastErr = e.message; if (D) show(true); else app.innerHTML = '<section><main><div class="box none"><b>Could not open</b>' + esc(e.message) + '<button class="big" style="margin-top:18px" data-do="again">Try again</button></div></main></section>'; }); }
+function refresh() { return call({ action: "home" }).then(function (d) { lastErr = ""; WAIT = false; keep(d); if (!typing()) show(true); bellKeep(); phoneOld(); }, function (e) { WAIT = false; if (!e.message || !get("parentsToken")) return; lastErr = e.message; if (D) show(true); else app.innerHTML = '<section><main><div class="box none"><b>Could not open</b>' + esc(e.message) + '<button class="big" style="margin-top:18px" data-do="again">Try again</button></div></main></section>'; }); }
 
 // Someone is writing now: the page is drawn again later, so no word is lost.
-function typing() { var a = document.activeElement; return !!a && app.contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName); }
+function typing() { if (D && $(".sign")) return true; var a = document.activeElement; return !!a && app.contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName); }
+
+/* ---------- this phone. A number works on one phone (ParentsPhone.gs of the school's server) ----------
+   The phone's key is made here once and cannot be read out of the browser. It stays after Sign out. Not the key of the staff portal. */
+var KEY = null;
+function keyBox(mode, run) {
+  return new Promise(function (ok, no) {
+    var o = indexedDB.open("globe-parents-phone", 1);
+    o.onupgradeneeded = function () { o.result.createObjectStore("keys"); }; o.onerror = function () { no(o.error); };
+    o.onsuccess = function () { var t = o.result.transaction("keys", mode), q = run(t.objectStore("keys")); t.oncomplete = function () { o.result.close(); ok(q.result); }; t.onerror = t.onabort = function () { no(t.error); }; };
+  });
+}
+function phoneKey() {
+  if (!KEY) KEY = keyBox("readonly", function (b) { return b.get("phone"); }).then(function (pair) {
+    if (pair) return pair;
+    return crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign", "verify"]).then(function (made) {
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+      // Two open windows: the key that is there already stays. It is kept before the school hears of it.
+      return keyBox("readwrite", function (b) { return b.add(made, "phone"); }).then(function () { return made; }, function () { return keyBox("readonly", function (b) { return b.get("phone"); }); });
+    });
+  }).then(function (pair) { return crypto.subtle.exportKey("spki", pair.publicKey).then(function (k) { return { pair: pair, open: b64u(k) }; }); }).catch(function () { KEY = null; throw new Error("This browser cannot remember the phone. Please open the page in Chrome, not in a private window."); });
+  return KEY;
+}
+function signed(body, text) {
+  return phoneKey().then(function (k) { return crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, k.pair.privateKey, letters(text)).then(function (x) { body.phoneKey = k.open; body.phoneSig = b64u(x); return body; }); });
+}
+// With a question of the school that works once. If it was too old, once more with a new one: the PIN was not looked at then.
+// HOLD: the automatic update (end of this file) does not load the page again before the whole of it is over.
+var HOLD = 0;
+function hold(p) { HOLD++; var over = function () { HOLD--; }; p.then(over, over); return p; }
+function asked(body, phone, last) {
+  return hold(phoneKey().then(function () { return fingerAsked({ action: "fingerStart" }); }).then(function (o) { FING.ask = null; body.challenge = o.challenge; return signed(body, body.action + "|" + o.challenge + "|" + digits(phone)); }).then(function (x) { return call(x); }).catch(function (e) { if (e.code !== "AGAIN" || last) throw e; return asked(body, phone, true); }));
+}
+// An iPhone keeps Safari and the Home Screen app apart, like two phones.
+function inSafari() { return apple() && !navigator.standalone; }
+// Signed in before this rule: the first phone of the number that opens the page becomes its phone. In Safari of an iPhone not by itself, because the Home Screen app is the better one.
+var OLDASK = "";
+function phoneOld() { if (D && D.phone === false && !inSafari() && OLDASK !== get("parentsToken")) { OLDASK = get("parentsToken"); asked({ action: "phone" }, who()).then(function () { OLDASK = get("parentsToken"); return refresh(); }).catch(function () {}); } }
 
 /* ---------- sign in and PIN ---------- */
 function sign(body, foot) { document.body.style.background = "#12304a"; app.innerHTML = '<section class="sign"><div class="hd"><span><img src="logo_full.webp" alt="The Globe logo"></span><h1>The Globe</h1><p>School &amp; Junior College, Madhurawada</p></div>' + body + (foot || "") + "</section>"; scrollTo(0, 0); }
@@ -168,21 +209,23 @@ function form(run) {
     try { run(f.elements).catch(bad); } catch (x) { bad(x); }
   };
 }
-function loginPage(msg) {
+function loginPage(msg, here) {
   if (!SERVER) return sign('<div class="panel"><h3>Opening soon</h3><p class="mute" style="margin-top:6px">The parents\' login is not open yet.</p></div>');
-  sign('<form class="panel"><h3>Parents sign in</h3><p class="mute">See your child\'s attendance, fees and marks</p><label for="ph">Mobile number given to the school</label><input class="inp" id="ph" name="phone" type="tel" inputmode="numeric" autocomplete="username" maxlength="14" required value="' + esc(get("parentsPhone")) + '"><label for="pn">6-digit PIN</label><input id="pn" name="pin" autocomplete="current-password" ' + PIN + '><p class="err" role="alert"' + (msg ? "" : " hidden") + ">" + esc(msg || "") + '</p><button class="big">Sign in</button><button type="button" class="link" data-do="forgot">Forgot PIN?</button><p class="hint" id="forgot" hidden>Please go to the school office. If you call them, they call back the number you gave to the school.</p></form>', '<p class="foot">The first PIN is given by the school office.</p>');
+  if (inSafari() && !here && !get("parentsSafari")) { sign('<div class="panel"><h3>First add it to the Home Screen</h3>' + (msg ? '<p class="err" role="alert">' + esc(msg) + "</p>" : "") + '<ol class="steps"><li>Open this page in Safari.</li><li>Touch the Share button, then "Add to Home Screen".</li><li>Open The Globe from the new icon and sign in there.</li></ol><p class="hint">Your number works in one place only. If you sign in here in the browser, the Home Screen app will not open with this number. Safari also forgets this phone when you do not open the page for 7 days; then only the school office can help. The Home Screen app does not have this problem.</p><button class="link" data-do="here">Sign in here in the browser</button></div>'); return; }
+  sign('<form class="panel"><h3>Parents sign in</h3><p class="mute">See your child\'s attendance, fees and marks</p><div id="fg" hidden><button type="button" class="fin fbtn" data-do="fingerIn">' + I(IC.finger) + '<span>Sign in with fingerprint</span></button><p class="ferr" role="alert" hidden></p><p class="or">or use your PIN</p></div><label for="ph">Mobile number given to the school</label><input class="inp" id="ph" name="phone" type="tel" inputmode="numeric" autocomplete="username" maxlength="14" required value="' + esc(get("parentsPhone")) + '"><label for="pn">6-digit PIN</label><input id="pn" name="pin" autocomplete="current-password" ' + PIN + '><p class="err" role="alert"' + (msg ? "" : " hidden") + ">" + esc(msg || "") + '</p><button class="big">Sign in</button><button type="button" class="link" data-do="forgot">Forgot PIN?</button><p class="hint" id="forgot" hidden>Please go to the school office. If you call them, they call back the number you gave to the school.</p></form>', '<p class="foot">The first PIN is given by the school office.<br>One number works on one phone only. Sign in on the phone you will use.</p>');
+  fingerShow();
   form(function (f) {
     var p = f.phone.value.trim();
-    return call({ action: "login", phone: p, pin: f.pin.value }).then(function (d) { var before = get("parentsPhone"); put("parentsPhone", p); sameYes(before); if (d.mustChange) pinPage(true); else { keep(d); view = "home"; show(); bellKeep(); } });
+    return asked({ action: "login", phone: p, pin: f.pin.value }, p).then(function (d) { var before = get("parentsPhone"); put("parentsPhone", p); put("parentsSafari", inSafari() ? "1" : ""); sameYes(before); if (d.mustChange || digits(before) !== digits(who())) put("parentsFinger", ""); if (d.mustChange) pinPage(true); else { keep(d); view = "home"; show(); bellKeep(); } });
   });
 }
 function pinPage(first) {
-  sign('<form class="panel"><h3>' + (first ? "Make your own PIN" : "Change PIN") + '</h3><p class="mute">' + (first ? "Only the first time. The school's PIN stops working after this." : "Other phones signed in with this number are signed out.") + "</p>" + (first ? "" : '<label for="p0">Present PIN</label><input id="p0" name="old" autocomplete="current-password" ' + PIN + ">") +
+  sign('<form class="panel"><h3>' + (first ? "Make your own PIN" : "Change PIN") + '</h3><p class="mute">' + (first ? "Only the first time. The school's PIN stops working after this." : "You stay signed in on this phone.") + "</p>" + (first ? "" : '<label for="p0">Present PIN</label><input id="p0" name="old" autocomplete="current-password" ' + PIN + ">") +
     '<label for="p1">New 6-digit PIN</label><input id="p1" name="a" autocomplete="new-password" ' + PIN + '><label for="p2">Same PIN again</label><input id="p2" name="b" autocomplete="new-password" ' + PIN + '><p class="hint">Do not use 123456, a birth date or your phone number. Do not tell the PIN to anyone.</p><p class="err" role="alert" hidden></p><button class="big">Save and open</button><button type="button" class="link" data-do="' + (first ? "out" : "back") + '">' + (first ? "Sign out" : "Go back") + "</button></form>");
   form(function (f) {
     if (f.a.value.length !== 6) throw new Error("The PIN must be 6 numbers");
     if (f.a.value !== f.b.value) throw new Error("The two PINs are not the same");
-    return call({ action: "setPin", oldPin: first ? "" : f.old.value, newPin: f.a.value }).then(function (d) { keep(d); view = "home"; show(); bellKeep(); });
+    return call({ action: "setPin", oldPin: first ? "" : f.old.value, newPin: f.a.value }).then(function (d) { put("parentsFinger", ""); keep(d); view = "home"; show(); bellKeep(); });
   });
 }
 
@@ -355,7 +398,7 @@ OPEN.home = function (k) {
   var nu = bell().filter(isNew).length, wk = ((D.diary[ck(k)] || [])[0] || { items: [] }), hw = wk.items.filter(function (x) { return x[1] !== "TAUGHT"; }).map(function (x) { return x[0]; }).filter(function (x, i, a) { return a.indexOf(x) === i; }).length, nw = news(k, ["NEWS"])[0], ev = news(k, ["EVENT"]).filter(function (x) { return x.date >= D.today; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; })[0], won = news(k, ["AWARD", "ACTIVITY"])[0], ask = asks(k).slice().sort(function (a, b) { return a.last < b.last ? 1 : -1; })[0], al = D.albums.filter(function (a) { return a.kids.indexOf(k.id) !== -1; })[0], tag = function (go) { return fresh(go, k); };
   var fees = !f || !D.showFees ? "" : f.none ? row("fees", "Fees", "Not entered yet", "", "") : row("fees", "Fees", f.due ? "Last date is over" : f.balance ? "Paid up to date" : "All paid", f.due ? rs(f.due) + " due" : "No due", f.due ? "r" : "g", tag("fees"));
   return '<div class="top"><div class="brand"><span><img src="logo_full.webp" alt=""></span><b>The Globe<small>School &amp; Junior College</small></b><button class="bell" data-go="bell" aria-label="' + (nu ? nu + " new" : "Nothing new") + '">' + I(IC.bell) + (nu ? "<u>" + nu + "</u>" : "") + '</button></div><div class="kids">' + D.kids.map(function (x, i) { return '<button data-kid="' + i + '" class="' + (i === kid ? "on" : "") + '" aria-pressed="' + (i === kid) + '"><b>' + esc(nice(x.name)) + "</b>" + esc(cls(x)) + "</button>"; }).join("") + "</div></div><main>" + (m === "A" ? "" : top2(k)) +
-    '<div class="box"><div class="today ' + now[0] + '"><i class="h">' + I(IC[now[1]], 28) + "</i><div><b>" + now[2] + '</b><span class="mute">' + esc(long(D.today)) + (h && !m && h !== "Sunday" ? ". " + esc(h) : "") + "</span></div></div>" + (k.teacher ? '<div class="who"><span class="mute">Class teacher</span><b>' + esc(nice(k.teacher)) + "</b></div>" : "") + (m === "A" ? callBtn() : "") + "</div>" + (m === "A" ? top2(k) : "") + bellCard() +
+    '<div class="box"><div class="today ' + now[0] + '"><i class="h">' + I(IC[now[1]], 28) + "</i><div><b>" + now[2] + '</b><span class="mute">' + esc(long(D.today)) + (h && !m && h !== "Sunday" ? ". " + esc(h) : "") + "</span></div></div>" + (k.teacher ? '<div class="who"><span class="mute">Class teacher</span><b>' + esc(nice(k.teacher)) + "</b></div>" : "") + (m === "A" ? callBtn() : "") + "</div>" + (m === "A" ? top2(k) : "") + (fingerCard() || bellCard()) +
     '<div class="box rows">' + row("diary", "Class diary", hw ? (wk.date === D.today ? "Today: " : dm(wk.date) + ": ") + n1(hw, "subject") : "No homework entered", "", "", tag("diary")) + row("news", "Announcements", nw ? esc(nw.title) : "Nothing now", "", "", tag("news")) + row("msg", "Leave and messages", ask ? (ask.type === "LEAVE" ? "Leave, " + span(ask.from, ask.to) : "Message, " + esc(ask.about === "OFFICE" ? "to the office" : first(ask.about).toLowerCase())) : "Write to the school", ask ? state(ask)[0] : "", ask ? { "": "g", o: "r" }[state(ask)[1]] || "off" : "", tag("msg") || tag("leave")) + "</div>" +
     '<div class="box rows">' + fees + row("marks", "Report card", e ? esc(e.name) + (e.grade ? ", grade " + esc(e.grade) : "") : "No marks are shown yet", e && e.got !== null ? e.got + " / " + e.max : "", "", tag("marks")) + row("tt", "Time table", t.length ? "Today starts with " + esc(nice(t[0][2])) : "See the week", t.length ? n1(t.length, "period") : "") + row("hol", "Holidays", n ? "Next: " + esc(n.title) : "See the list", n ? sm(n.from) : "") + "</div>" +
     '<div class="box rows">' + row("event", "Events", ev ? esc(ev.title) + ", " + dm(ev.date) : won ? esc(won.title) : "Events and achievements", "", "", tag("event")) + row("gal", "Gallery", al ? esc(al.title) + ", " + n1(al.n, "photo") : "No photos yet", "", "", tag("gal")) + (k.bus ? row("bus", "Bus", esc(nice(k.bus.route)), k.bus.trip !== "EVENING" && k.bus.am ? when(D.today + " " + k.bus.am) : k.bus.pm ? when(D.today + " " + k.bus.pm) : "", "", tag("bus")) : "") + "</div>" +
@@ -398,7 +441,7 @@ OPEN.hol = function (k) {
 OPEN.me = function (k) {
   var f = [["Class", cls(k)], ["Class teacher", nice(k.teacher)], ["Admission number", k.adm], ["Roll number", k.roll], ["Birth date", /^\d{4}-\d\d-\d\d$/.test(k.dob) ? dm(k.dob, 1) : k.dob], ["Father", nice(k.father)], ["Mother", nice(k.mother)], ["Mobile", get("parentsToken").split(".")[0]]].filter(function (x) { return x[1]; });
   if (k.photo && photos[k.id] === undefined) { photos[k.id] = ""; call({ action: "photo", studentId: k.id }).then(function (d) { photos[k.id] = d.photo; if (view === "me") show(true); }, function () {}); }
-  return bar("Profile", k) + '<main><div class="box"><div class="face">' + (photos[k.id] ? '<img alt="" src="data:image/jpeg;base64,' + esc(photos[k.id]) + '">' : "<i>" + esc(k.name.trim().charAt(0)) + "</i>") + "<div><b>" + esc(nice(k.name)) + '</b><span class="mute">The Globe, ' + esc(D.year) + '</span></div></div></div><div class="box"><dl>' + f.map(function (x) { return "<dt>" + x[0] + "</dt><dd>" + esc(x[1]) + "</dd>"; }).join("") + '</dl></div><p class="mute" style="padding:0 4px 14px">If something is wrong, please tell the school office.</p>' + (D.officePhone ? '<div style="margin:-14px 0 14px">' + callBtn() + "</div>" : "") + '<div class="box rows"><button data-do="photos"><span><b>My child in gallery photos</b><small>' + (D.noPhoto[k.id] ? "You said no. Teachers are told." : "Photos of school events, only for parents who signed in") + '</small></span><span class="tag ' + (D.noPhoto[k.id] ? "o" : "") + '">' + (D.noPhoto[k.id] ? "No" : "Yes") + '</span></button></div><p class="err" role="alert" id="phErr" hidden style="margin:0 0 14px"></p>' + bellRow() + '<div class="box rows"><button data-do="pin"><span><b>Change PIN</b></span><span class="chev">' + I(IC.r, 18) + '</span></button><button data-do="out"><span><b class="r">Sign out</b></span></button></div></main>';
+  return bar("Profile", k) + '<main><div class="box"><div class="face">' + (photos[k.id] ? '<img alt="" src="data:image/jpeg;base64,' + esc(photos[k.id]) + '">' : "<i>" + esc(k.name.trim().charAt(0)) + "</i>") + "<div><b>" + esc(nice(k.name)) + '</b><span class="mute">The Globe, ' + esc(D.year) + '</span></div></div></div><div class="box"><dl>' + f.map(function (x) { return "<dt>" + x[0] + "</dt><dd>" + esc(x[1]) + "</dd>"; }).join("") + '</dl></div><p class="mute" style="padding:0 4px 14px">If something is wrong, please tell the school office.</p>' + (D.officePhone ? '<div style="margin:-14px 0 14px">' + callBtn() + "</div>" : "") + '<div class="box rows"><button data-do="photos"><span><b>My child in gallery photos</b><small>' + (D.noPhoto[k.id] ? "You said no. Teachers are told." : "Photos of school events, only for parents who signed in") + '</small></span><span class="tag ' + (D.noPhoto[k.id] ? "o" : "") + '">' + (D.noPhoto[k.id] ? "No" : "Yes") + '</span></button></div><p class="err" role="alert" id="phErr" hidden style="margin:0 0 14px"></p>' + bellRow() + fingerRow() + '<div class="box rows"><button data-do="pin"><span><b>Change PIN</b></span><span class="chev">' + I(IC.r, 18) + '</span></button><button data-do="out"><span><b class="r">Sign out</b></span></button></div></main>';
 };
 
 function show(stay) {
@@ -433,7 +476,13 @@ app.addEventListener("click", function (e) {
   if (d.do === "bellOff") return bellOff(b);
   if (d.do === "bellLater") { fam({ bell: add(D.today, 14) }); return show(true); }
   if (d.do === "pin") return pinPage(false);
+  if (d.do === "fingerIn") return fingerIn(b);
+  if (d.do === "fingerOn") return fingerPage();
+  if (d.do === "fingerNow") return fingerOn(b);
+  if (d.do === "fingerOff") return fingerOff(b);
+  if (d.do === "fingerLater") { fam({ finger: "no" }); return show(true); }
   if (d.do === "back") return show();
+  if (d.do === "here") return loginPage("", true);
   if (d.do === "again") return start();
   if (d.do === "print") return print();
   if (d.do === "forgot") $("#forgot").hidden = false;
@@ -461,13 +510,13 @@ function bellState() {
 var ADD = '<ol class="steps"><li>Open this page in Safari.</li><li>Touch the Share button, then "Add to Home Screen".</li><li>Open The Globe from the new icon and sign in.</li><li>Touch "Turn on" there.</li></ol>';
 function bellErr() { return BELL.err ? '<p class="err" role="alert">' + esc(BELL.err) + "</p>" : ""; }
 function bellCard() {
-  var s = bellState(); if ((s !== "off" && s !== "add") || (s === "off" && fam().bell === "on" && Notification.permission === "granted") || fam().bell === "off" || (/^2/.test(fam().bell) && fam().bell > D.today)) return "";
+  var s = bellState(); if (s === "add" && D.phone) return ""; if ((s !== "off" && s !== "add") || (s === "off" && fam().bell === "on" && Notification.permission === "granted") || fam().bell === "off" || (/^2/.test(fam().bell) && fam().bell > D.today)) return "";
   return '<div class="box"><p class="bold">' + (s === "add" ? "Get notifications on this iPhone" : "Get notifications on this phone") + '</p><p class="mute">Your phone tells you when the child is absent, homework is ready, the bus is late or the school writes to you.</p>' + (s === "add" ? ADD : bellErr() + '<button class="big" data-do="bellOn" style="margin-top:14px">Turn on</button>') + '<button class="link" data-do="bellLater">Not now</button></div>';
 }
 function bellRow() {
   var s = bellState(); if (!s) return "";
-  var t = { on: "This phone tells you when there is something new", off: "This phone does not tell you when there is something new", blocked: "Blocked on this phone. Open the phone's settings, find this app or Chrome, and allow notifications.", none: "This browser cannot show notifications. Please open this page in Chrome.", old: "The iPhone needs iOS 16.4 or newer.", add: "First add this page to the Home Screen" }[s], b = s === "on" || s === "off";
-  return '<div class="box rows">' + (b ? '<button data-do="' + (s === "on" ? "bellOff" : "bellOn") + '">' : "<div>") + "<span><b>Notifications on this phone</b><small>" + t + '</small></span><span class="tag ' + (s === "on" ? "" : "o") + '">' + (s === "on" ? "On" : "Off") + "</span>" + (b ? "</button>" : "</div>") + (s === "add" ? "<div>" + ADD + "</div>" : "") + "</div>" + bellErr();
+  var t = { on: "This phone tells you when there is something new", off: "This phone does not tell you when there is something new", blocked: "Blocked on this phone. Open the phone's settings, find this app or Chrome, and allow notifications.", none: "This browser cannot show notifications. Please open this page in Chrome.", old: "The iPhone needs iOS 16.4 or newer.", add: D.phone ? "The iPhone shows them only in the Home Screen app. To change to it, first ask the school office to allow a new phone." : "First add this page to the Home Screen" }[s], b = s === "on" || s === "off";
+  return '<div class="box rows">' + (b ? '<button data-do="' + (s === "on" ? "bellOff" : "bellOn") + '">' : "<div>") + "<span><b>Notifications on this phone</b><small>" + t + '</small></span><span class="tag ' + (s === "on" ? "" : "o") + '">' + (s === "on" ? "On" : "Off") + "</span>" + (b ? "</button>" : "</div>") + (s === "add" && !D.phone ? "<div>" + ADD + "</div>" : "") + "</div>" + bellErr();
 }
 function bellSub() {      // the address of this phone, for the school's present key
   var key = Uint8Array.from(atob(D.push.replace(/-/g, "+").replace(/_/g, "/")), function (c) { return c.charCodeAt(0); }), pm = BELL.reg.pushManager;
@@ -479,7 +528,7 @@ function bellSub() {      // the address of this phone, for the school's present
   }).then(function (s) { return s.endpoint; });
 }
 function bellSend(end) {
-  var now = [end, get("parentsToken"), D.today.slice(0, 7)].join(" "); BELL.end = end;
+  var t = get("parentsToken").split("."), now = [end, t[0] + "." + t[1] + "." + t.length, D.today.slice(0, 7)].join(" "); BELL.end = end;
   return get("parentsBellSent") === now ? Promise.resolve() : call({ action: "push", on: true, endpoint: end }).then(function () { put("parentsBellSent", now); });
 }
 function bellOn(b) {
@@ -506,6 +555,80 @@ function bellKeep() {
   var me = who(), was = BELL.bad; BELL.bad = false; if (bellState() !== "on") return;
   bellSub().then(function (end) { if (bellMine(me)) return bellSend(end); }).then(function () { if (was && who() === me && D && view === "me" && !typing()) show(true); }).catch(function () { if (who() === me && D) { BELL.bad = true; if (view === "me" && !typing()) show(true); } });
 }
+/* ---------- fingerprint login (passkeys). The finger never leaves the phone; the school gets only a signed answer ----------
+   parentsFinger = the name of this phone's key, only of the last phone number that signed in here. It stays after Sign out. Another number
+   that signs in with its PIN takes it away. fam().finger "no" = this family said Not now or turned it off: only Profile offers it. */
+var FING = { can: false, ask: null, busy: false, err: "" };
+function b64u(buf) { return btoa(String.fromCharCode.apply(null, new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+function unb64u(t) { return Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), function (c) { return c.charCodeAt(0); }); }
+function letters(t) { return new TextEncoder().encode(t); }
+function fingerWhy(e) {
+  return e.name === "NotAllowedError" || e.name === "AbortError" ? "The fingerprint was cancelled or took too long. Please try again" + (get("parentsToken") ? "." : ", or sign in with your PIN.") : e.name ? { NotSupportedError: "This phone cannot be used for fingerprint login.", Error: e.message }[e.name] || "The fingerprint did not work. Please try again." : e.message;
+}
+// The question of the school is fetched before the button is touched, so the phone's window opens at once. It works for 5 minutes.
+function fingerAsked(body) {
+  var a = FING.ask, me = who();
+  if (!a || a.me !== me || a.what !== body.action || Date.now() - a.at > 24e4) { a = FING.ask = { me: me, what: body.action, at: Date.now(), reply: call(body) }; a.reply.catch(function () { if (FING.ask === a) FING.ask = null; }); }
+  return a.reply;
+}
+function fingerShow() { var x = $("#fg"); if (!x) return; x.hidden = !(FING.can && get("parentsFinger")); if (!x.hidden) fingerAsked({ action: "fingerStart" }).catch(function () {}); }
+function fingerIn(b) {
+  if (FING.busy) return; FING.busy = true; b.disabled = true;
+  var t = b.querySelector("span"), p = $("#fg .ferr"), id = get("parentsFinger"), before = get("parentsPhone"); p.hidden = true; t.textContent = "Waiting for your fingerprint…";
+  fingerAsked({ action: "fingerStart" }).then(function (o) {
+    FING.ask = null;
+    return navigator.credentials.get({ publicKey: { challenge: letters(o.challenge), rpId: o.rpId, allowCredentials: [{ type: "public-key", id: unb64u(id), transports: ["internal"] }], userVerification: "required", timeout: 60000 } });
+  }).then(function (c) {
+    t.textContent = "Signing in…"; var r = c.response;
+    var x = b64u(r.clientDataJSON);
+    return signed({ action: "fingerLogin", credId: b64u(c.rawId), clientData: x, authData: b64u(r.authenticatorData), signature: b64u(r.signature) }, "finger|" + x).then(call);
+  }).then(function (d) {
+    FING.busy = false; if (digits(before) !== digits(who())) put("parentsPhone", who()); sameYes(before); keep(d); view = "home"; show(); bellKeep();
+  }).catch(function (e) {
+    FING.busy = false; if (!t.isConnected) return; b.disabled = false; t.textContent = "Sign in with fingerprint";
+    // Another phone is the number's phone: this one forgets the key, but does not delete it, because the same key may be on that phone too.
+    if (e.code === "FINGER_OLD" || e.code === "FINGER_PHONE") { put("parentsFinger", ""); if (e.code === "FINGER_OLD") fingerGone(id); b.hidden = true; }
+    p.textContent = fingerWhy(e); p.hidden = false; if (!b.hidden) fingerAsked({ action: "fingerStart" }).catch(function () {});
+  });
+}
+// Turning on: this page. A PIN login of the last minutes is enough; later the PIN is asked once more.
+function fingerPage(pin, msg) {
+  var stay = '<button type="button" class="link" data-do="back">' + (pin ? "Go back" : "Not now") + "</button>", me = who();
+  sign('<form class="panel"><div class="fp"><i>' + I(IC.finger, 40) + '</i></div><h3 style="text-align:center;margin-top:12px">Sign in with your fingerprint</h3>' + (pin ? '<p class="mute" style="text-align:center">First enter your PIN once</p><label for="fp1">6-digit PIN</label><input id="fp1" name="pin" autocomplete="current-password" ' + PIN + "><p class=\"err\" role=\"alert\" hidden></p><button class=\"big\">Next</button>" :
+    '<p class="mute" style="text-align:center">Next time you do not have to type the PIN. Your fingerprint stays in this phone; the school does not get it. Face or screen lock also works.</p><p class="hint">Everyone who can unlock this phone can then open this app.</p><p class="err" role="alert"' + (msg ? "" : " hidden") + ">" + esc(msg || "") + '</p><button type="button" class="big fbtn" data-do="fingerNow"><span>Turn on fingerprint</span></button>') + stay + "</form>");
+  if (pin) return form(function (f) { FING.ask = null; return fingerAsked({ action: "fingerAsk", pin: f.pin.value }).then(function () { fingerPage(); }); });
+  $("form").onsubmit = function (e) { e.preventDefault(); };
+  var b = $("[data-do=fingerNow]"); b.disabled = true;
+  fingerAsked({ action: "fingerAsk" }).then(function () { b.disabled = false; }, function (e) { if (!b.isConnected || who() !== me) return; if (e.code === "PIN_AGAIN") return fingerPage(true); var p = $(".panel .err"); p.textContent = e.message; p.hidden = !e.message; });
+}
+function fingerOn(b) {
+  if (FING.busy) return; FING.busy = true; b.disabled = true; var t = b.querySelector("span"), me = who(); t.textContent = "Waiting for your fingerprint…";
+  fingerAsked({ action: "fingerAsk" }).then(function (o) {
+    FING.ask = null;
+    return navigator.credentials.create({ publicKey: { challenge: letters(o.challenge), rp: { id: o.rpId, name: "The Globe Parents" }, user: { id: letters(o.handle), name: o.name, displayName: o.name }, pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }], authenticatorSelection: { authenticatorAttachment: "platform", residentKey: "discouraged", requireResidentKey: false, userVerification: "required" }, attestation: "none", timeout: 60000 } });
+  }).then(function (c) {
+    t.textContent = "Saving…"; var r = c.response, id = b64u(c.rawId), u = navigator.userAgent;
+    return call({ action: "fingerSave", credId: id, clientData: b64u(r.clientDataJSON), authData: b64u(r.getAuthenticatorData()), publicKey: b64u(r.getPublicKey()), alg: r.getPublicKeyAlgorithm(), device: /iPhone|iPad/.test(u) ? "iPhone" : /Android/.test(u) ? "Android" : "Computer" }).then(function () { put("parentsFinger", id); fam({ finger: "" }); });
+  }).then(function () { FING.busy = false; if (b.isConnected) show(); }).catch(function (e) { FING.busy = false; if (b.isConnected && who() === me) fingerPage(false, fingerWhy(e)); });
+}
+function fingerOff(b) {
+  var id = get("parentsFinger"); b.disabled = true;
+  call({ action: "fingerOff", credId: id }).then(function () { put("parentsFinger", ""); fam({ finger: "no" }); fingerGone(id); }).catch(function (e) { FING.err = e.message; }).then(function () { if (D) show(true); FING.err = ""; });
+}
+// Tells the phone, where it understands this, that its key is not used any more.
+function fingerGone(id) { try { PublicKeyCredential.signalUnknownCredential({ rpId: location.hostname, credentialId: id }).catch(function () {}); } catch (e) {} }
+function fingerCard() {
+  if (!FING.can || !D.finger || get("parentsFinger") || fam().finger === "no") return "";
+  return '<div class="box"><p class="bold">Sign in with your fingerprint</p><p class="mute">Next time you do not have to type the PIN.</p><button class="big fbtn" data-do="fingerOn">' + I(IC.finger) + '<span>Set up fingerprint login</span></button><button class="link" data-do="fingerLater">Not now</button></div>';
+}
+function fingerRow() {
+  if (!FING.can || !D.finger) return ""; var on = !!get("parentsFinger");
+  return '<div class="box rows"><button data-do="' + (on ? "fingerOff" : "fingerOn") + '"><span><b>Fingerprint login on this phone</b><small>' + (on ? "Touch to turn it off on this phone" : "Sign in without typing the PIN") + '</small></span><span class="tag ' + (on ? "" : "o") + '">' + (on ? "On" : "Off") + "</span></button></div>" + (FING.err ? '<p class="err" role="alert">' + esc(FING.err) + "</p>" : "");
+}
+// Phones without a fingerprint, face or screen lock see nothing of all this.
+try {
+  if (SERVER && AuthenticatorAttestationResponse.prototype.getPublicKey) PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(function (yes) { FING.can = !!yes; if (!yes) return; fingerShow(); if (D && $("nav") && !typing()) show(true); }).catch(function () {});
+} catch (e) {}
 if ("serviceWorker" in navigator && isSecureContext && SERVER) {
   navigator.serviceWorker.register("push-sw.js", { updateViaCache: "none" }).then(function () { return navigator.serviceWorker.ready; }).then(function (r) { BELL.reg = r; if (D && $("nav") && !typing()) show(true); bellKeep(); }).catch(function () {});
   navigator.serviceWorker.addEventListener("message", function (e) { if (e.data === "open" && D && $("nav")) return openNew(); if (e.data === "new" && D && $("nav")) { seen = Date.now(); refresh(); } });
@@ -537,7 +660,7 @@ start();
   function later() { wait = Math.min(wait ? wait * 2 : AGAIN, EVERY); again = setTimeout(look, wait); }
   function words() { return Object.keys(draft).some(function (k) { return draft[k] && draft[k].text; }) || [].some.call(app.querySelectorAll("input,textarea"), function (i) { return i.value !== i.defaultValue; }); }
   function away() { return !!$("nav") && (view !== "home" || kid > 0); }      // reading another page or about another child: a line, not by itself
-  function busy() { return document.hidden || sent || away() || WAIT || CAME || typing() || words() || !($("nav") || $("#ph")) || !!$("button:disabled") || used > front && Date.now() - used < IDLE; }
+  function busy() { return document.hidden || sent || HOLD || FING.busy || away() || WAIT || CAME || typing() || words() || !($("nav") || $("#ph") || $("[data-do=here]")) || !!$("button:disabled") || used > front && Date.now() - used < IDLE; }
   function note() { try { var o = JSON.parse(sessionStorage.getItem("appNew")); if (o && Date.now() - o.at < ONCE) return o; } catch (e) {} return { n: 0 }; }
   function tried() { var o = note(); return o.v === next || o.n >= 3; }      // the same version once, and never more than three times in an hour
   function load() { try { sessionStorage.setItem("appNew", JSON.stringify({ v: next, at: Date.now(), n: note().n + 1 })); if (!sessionStorage.getItem("appNew")) return; } catch (e) { return; } location.reload(); }
@@ -546,7 +669,7 @@ start();
     if (go && away() && !line) {
       line = document.createElement("div"); line.className = "noprint"; line.setAttribute("role", "status"); line.style.cssText = "position:sticky;top:0;z-index:9;display:flex;align-items:center;justify-content:center;gap:14px;padding:8px 16px;background:#fbf0d6;color:#12304a;font-size:16px";
       line.innerHTML = '<span>There is a new version.</span><button style="min-height:44px;padding:0 18px;border-radius:12px;background:#e3b45c;font-weight:600">Update</button>';
-      line.lastChild.onclick = function () { if (!sent && (!words() || confirm("What you typed is not sent. It will be cleared. Update now?"))) load(); }; document.body.prepend(line);
+      line.lastChild.onclick = function () { if (!sent && !HOLD && !FING.busy && (!words() || confirm("What you typed is not sent. It will be cleared. Update now?"))) load(); }; document.body.prepend(line);
     }
     if (line && !(go && away())) { line.remove(); line = null; }
     if (go) ticking = setTimeout(tick, 3000);
