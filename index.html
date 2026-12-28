@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="globe_secure.js"></script><script src="globe_fingerprint.js"></script>
+  <script src="globe_secure.js"></script><script src="globe_keep.js"></script><script src="globe_fingerprint.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
   <title>The Globe School &amp; Junior College portal</title>
@@ -178,7 +178,11 @@
     #upcomingModules li { display: flex; gap: 14px; padding: 12px 0; font-size: 15px; color: var(--muted); border-top: 1px solid var(--line); }
     #upcomingModules svg { color: var(--blue); }
     #moduleViewer { display: none; }
-    #moduleFrame { width: 100%; height: 100vh; height: 100dvh; border: 0; display: block; }
+    #moduleViewer iframe { width: 100%; height: calc(100vh - var(--gk, 0px)); height: calc(100dvh - var(--gk, 0px)); border: 0; display: block; }
+    .gk-bar { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 8px 16px; background: #fbf0d6; color: #12304a; font-size: 15px; line-height: 1.35; }
+    .gk-bar[hidden] { display: none; }
+    .gk-bar[data-kind="wait"] { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 9000; padding: 6px 16px; border-radius: 999px; background: #12304a; color: #fff; font-size: 14px; pointer-events: none; }
+    .gk-bar button { flex: none; min-height: 40px; padding: 0 16px; border: 0; border-radius: 11px; background: #e3b45c; color: #12304a; font: inherit; font-weight: 600; cursor: pointer; }
 
     @media (max-width: 1180px) {
       .navy { grid-template-columns: minmax(0, 1fr) minmax(0, 400px); }
@@ -226,7 +230,7 @@
       #activeModules { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
       .mod { flex-direction: column; align-items: center; gap: 8px; padding: 14px 6px; font-size: 0; text-align: center; }
       .mod b { font-size: 14px; font-weight: 500; }
-      #moduleFrame { height: calc(100vh - 74px); height: calc(100dvh - 74px - env(safe-area-inset-bottom)); }
+      #moduleViewer iframe { height: calc(100vh - 74px - var(--gk, 0px)); height: calc(100dvh - 74px - env(safe-area-inset-bottom) - var(--gk, 0px)); }
     }
     /* ---------- one soft colour for each group. --t icon ground, --c icon and heading, --p panel, --n icon on the navy menu ---------- */
     .g-staff { --t: #e1ecf7; --c: #1f5f9b; --p: #f1f6fc; --n: #a5cdf2; }
@@ -287,6 +291,7 @@
   <meta name="apple-mobile-web-app-title" content="The Globe">
   <script src="globe_app.js"></script>
   <script src="globe_remind.js"></script>
+  <script src="globe_update.js"></script>
 </head>
 <body>
 
@@ -406,7 +411,7 @@
       <div id="activeModules"></div>
       <div id="upcomingTitle"><div class="sec-line" style="margin-bottom:12px;"><h2>Coming next</h2></div><ul id="upcomingModules"></ul></div>
     </main>
-    <div id="moduleViewer"><iframe id="moduleFrame" title="Module" allow="camera; geolocation; microphone"></iframe></div>
+    <div id="moduleViewer"></div>
   </div>
 
   <script>
@@ -706,14 +711,14 @@
       if (!file || /index\.html/i.test(file)) return;
       document.getElementById("dashHome").style.display = "none";
       document.getElementById("moduleViewer").style.display = "block";
-      document.getElementById("moduleFrame").src = file + (file.indexOf("?") === -1 ? "?t=" : "&t=") + Date.now();
+      GlobeKeep.open(file);          // a page opened before in this login comes back as it was left
       document.getElementById("userMenu").open = false;
       markNav(modId);
     }
 
     function closeModule() {
+      GlobeKeep.leave();
       document.getElementById("moduleViewer").style.display = "none";
-      document.getElementById("moduleFrame").src = "about:blank";
       document.getElementById("dashHome").style.display = "";
       markNav("HOME");
       if (currentUser) loadToday();
@@ -837,6 +842,7 @@
     }
 
     function doLogout() {
+      if (GlobeKeep.unsaved() && !confirm("Something you typed in an open page is not saved. Sign out without saving?")) return;
       GlobeSecure.logout();
       GlobeGreeting.out();
       currentUser = null; pendingUser = null;
@@ -859,7 +865,7 @@
         } catch (e) {}
       }
       applySavedUserId();
-      try { var saved = sessionStorage.getItem("globeSession"); if (saved) openDashboard(JSON.parse(saved)); } catch (e) {}
+      try { var saved = sessionStorage.getItem("globeSession"); if (saved && !currentUser) openDashboard(JSON.parse(saved)); } catch (e) {}
     };
 
     window.addEventListener("message", function (ev) {

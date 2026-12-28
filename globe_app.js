@@ -36,10 +36,9 @@
     }
 
     // Without browser buttons the phone's own Back must go from a page to Home, not close the app.
-    var frame = document.getElementById("moduleFrame"), open = window.openModule, close = window.closeModule;
-    if (!frame || !open || !close) return;
-    // Loading a page in the frame no longer adds its own Back step; the one added below is enough.
-    Object.defineProperty(frame, "src", { get: function () { return frame.contentWindow.location.href; }, set: function (u) { frame.contentWindow.location.replace(new URL(u, location.href).href); } });
+    var open = window.openModule, close = window.closeModule;
+    if (!open || !close) return;
+    if (history.state && history.state.globePage) history.replaceState(null, "");   // Home was loaded again while a page was open
     var inside = function () { return document.getElementById("moduleViewer").style.display === "block"; };
     window.openModule = function (file, id) {
       if (!inside()) history.pushState({ globePage: 1 }, "");
