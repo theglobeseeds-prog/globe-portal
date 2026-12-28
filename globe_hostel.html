@@ -57,6 +57,7 @@
   <link rel="stylesheet" href="globe_gloss.css">
   <script src="globe_gloss.js"></script>
   <script src="globe_campus.js"></script>
+  <script src="globe_stay.js"></script>
 </head>
 <body>
   <div class="topbar">
@@ -170,12 +171,14 @@
         press("sBlock", block, function (v) { block = v; draw(); });
         var list = current().filter(function (k) { var t = [k.studentName, k.className, k.parentName, k.parentMobile, D.room[k.roomId].roomNo].join(" ").toLowerCase(); return (!block || k.block === block) && w.every(function (x) { return t.indexOf(x) !== -1; }); }).sort(byName);
         $("sList").innerHTML = list.length ? "<table><thead><tr><th>Student</th><th>Room</th><th>Class</th><th>Parent</th><th>Joined</th></tr></thead><tbody>" + list.map(function (k) {
-          return '<tr data-id="' + k.id + '"><td><button type="button" class="link"><b>' + esc(nice(k.studentName)) + "</b></button><small>" + BLOCK[k.block] + '</small></td><td class="right"><span class="pill">' + esc(roomName(D.room[k.roomId])) + ", bed " + k.bedNo + "</span></td><td>" + esc(cls(k.className)) + "</td><td>" + esc(nice(k.parentName)) + "<small>" + tel(k.parentMobile) + '</small></td><td class="num joined">' + day(k.joinDate) + "</td></tr>";
+          return '<tr data-id="' + k.id + '"><td><button type="button" class="link"><b>' + esc(nice(k.studentName)) + "</b></button><small>" + BLOCK[k.block] + "</small>" + odd(k) + '</td><td class="right"><span class="pill">' + esc(roomName(D.room[k.roomId])) + ", bed " + k.bedNo + "</span></td><td>" + esc(cls(k.className)) + "</td><td>" + esc(nice(k.parentName)) + "<small>" + tel(k.parentMobile) + '</small></td><td class="num joined">' + day(k.joinDate) + "</td></tr>";
         }).join("") + "</tbody></table>" : '<div class="panel empty"><h2>' + (current().length ? "No student matches" : "No students in the hostel yet") + "</h2><p>" + (current().length ? "Try fewer letters." : D.me.canSetup ? "Add rooms first, then give each student a bed." : "The office has not added the students yet.") + "</p></div>";
       };
       $("sq").oninput = draw; draw();
       $("view").onclick = function (e) { if (e.target.closest("a")) return; var r = e.target.closest("tr[data-id]"); if (r) kidBox(r.dataset.id); };
     }
+    // Everybody here is a hosteler. Admin sees when the students list does not say so.
+    function odd(k) { return D.me.canSetup && k.stay !== "RESIDENTIAL" ? '<small style="color:#7f5207">Students page: ' + (k.stay ? GlobeStay.name(k.stay) : "not agreed") + ", please correct</small>" : ""; }
     function kidBox(id) {
       var k = D.kid[id], r = D.room[k.roomId], p = D.passes.filter(function (x) { return x.residentId === id; }).sort(function (a, b) { return b.outAt.localeCompare(a.outAt); });
       var f = [["Class", cls(k.className)], ["Room", BLOCK[k.block] + ", " + roomName(r) + ", bed " + k.bedNo], ["Parent", nice(k.parentName)], ["Mobile", k.parentMobile], ["Joined the hostel", day(k.joinDate)], ["Leaving", day(k.leaveDate)], ["Note", k.note]].filter(function (x) { return x[1]; });
@@ -189,7 +192,7 @@
       busy(true, "Opening the students list");
       api({ action: "getHostelBusPeople", place: "HOSTEL" }).then(function (d) {
         var g = roomId ? (D.room[roomId].block === "BOYS" ? "MALE" : "FEMALE") : "";
-        var list = d.people.filter(function (p) { return !g || p.gender === g; }); list.forEach(function (p) { p.more = p.residential ? "Residential" : ""; });
+        var list = d.people.filter(function (p) { return !g || p.gender === g; }); list.forEach(function (p) { p.more = p.stay ? GlobeStay.name(p.stay) : ""; });
         list.sort(function (a, b) { return (b.residential ? 1 : 0) - (a.residential ? 1 : 0) || byName(a, b); });
         pickBox(roomId ? "Student for " + roomName(D.room[roomId]) + ", bed " + bed : "Who joins the hostel?", list, function (p) { kidForm(null, Object.assign({}, p || {}, { roomId: roomId || "", bedNo: bed || "", joinDate: today, gender: p ? p.gender : g })); }, true);
       }).catch(function (e) { toast(e.message); }).finally(function () { busy(false); });

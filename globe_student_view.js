@@ -55,10 +55,14 @@
   function box(title, cls, html, btn) { return '<section class="box ' + cls + '"><h3>' + title + (btn || "") + "</h3>" + html + "</section>"; }
   function part(m, k, fn) { return !m ? WAIT : m.failed || m[k] && m[k].error ? BAD : fn(m[k]); }
   function stayText(s, x) {
-    var h = x && x.hostel, b = x && x.bus, out = [];
+    var h = x && x.hostel, b = x && x.bus, live = s.stay === "RESIDENTIAL", out = [["Day scholar or hosteler", GlobeStay.name(s.stay)]];
+    if (x && x.error) return out;
     if (h) out.push(["Hostel", (h.block === "GIRLS" ? "Girls" : h.block === "BOYS" ? "Boys" : "") + " hostel, room " + h.room + (h.bed ? ", bed " + h.bed : "")]);
-    else if (s.studentType === "RESIDENTIAL") out.push(["Hostel", "Room is not entered"]);
-    if (b) out.push(["Bus", [b.route, b.stop && "stop " + b.stop, b.busNo && "bus " + b.busNo].filter(Boolean).join(", ") + (b.trip === "MORNING" ? ", morning only" : b.trip === "EVENING" ? ", evening only" : "")]);
+    else if (live) out.push(["Hostel", "Room is not entered"]);
+    // A hosteler needs no bus. If one is still there, only Admin sees it, to correct it.
+    if (b && live && !canImport) return out;
+    if (!b && !live) out.push(["Bus", "None"]);
+    if (b) out.push(["Bus", (live ? "To correct, a hosteler has a bus: " : "") + [b.route, b.stop && "stop " + b.stop, b.busNo && "bus " + b.busNo].filter(Boolean).join(", ") + (b.trip === "MORNING" ? ", morning only" : b.trip === "EVENING" ? ", evening only" : "")]);
     return out;
   }
   function tiles(s, m) {
@@ -67,7 +71,7 @@
     if (!m) add("Class teacher", "…"); else if (!bad) add("Class teacher", c && c.name ? esc(c.name) : "Not set", c && c.left ? "Not in the staff list now" : "", c && c.name ? "" : "none", canImport ? '<button type="button" class="btn btn-white btn-sm" id="vTeacher">' + (c && c.from === "SET" ? "Change" : "Set class teacher") + "</button>" : "");
     if (f && !f.error && !f.none) add("Fee balance", f.heads[0].fee ? rs(f.balance) : "Fee not entered", f.due ? '<span class="red">' + rs(f.due) + " is late since " + day(f.since) + "</span>" : f.heads[0].fee ? "Nothing is late" : "", f.due ? "red" : "");
     if (a && !a.error) add("Attendance", days(a.sum) ? pct(a.sum) + "%" : "Not marked yet", days(a.sum) ? "Absent " + a.sum.A + " of " + days(a.sum) + " days" : "");
-    if (m && !bad && m.stay && !m.stay.error) { var x = stayText(s, m.stay); if (x.length) x.forEach(function (y) { add(y[0], esc(y[1])); }); else add("Bus and hostel", "None"); }
+    if (m && !bad && m.stay && !m.stay.error) { var x = stayText(s, m.stay); x.forEach(function (y) { add(y[0], esc(y[1]), "", /^(Not given|To correct)/.test(y[1]) ? "none" : ""); }); }
     return '<div class="tiles">' + t.join("") + "</div>";
   }
   function heads(f) {

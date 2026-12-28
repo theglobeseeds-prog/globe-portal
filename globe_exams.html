@@ -101,6 +101,7 @@
   <link rel="stylesheet" href="globe_gloss.css">
   <script src="globe_gloss.js"></script>
   <script src="globe_campus.js"></script>
+  <script src="globe_stay.js"></script>
   <script src="globe_exams_excel.js"></script>
 </head>
 <body>
@@ -359,7 +360,7 @@
     function card(c, d, chosen, k) {
       var main = chosen.filter(function (e) { return e.kind === "MAIN"; }), tests = chosen.filter(function (e) { return e.kind === "TEST"; }), res = {}, wide = main.length > 3, last = main[main.length - 1];
       chosen.forEach(function (e) { res[e.id] = result(c, d, e.id, k.id); });
-      var who = [["Name", nice(k.name)], ["Class", cname(c)], [k.roll ? "Roll number" : "Admission number", k.roll || k.adm], ["Father", nice(k.father)], ["Mother", nice(k.mother)], ["Date of birth", day(k.dob)]];
+      var who = [["Name", nice(k.name)], ["Class", cname(c)], [k.roll ? "Roll number" : "Admission number", k.roll || k.adm], ["Father", nice(k.father)], ["Mother", nice(k.mother)], ["Date of birth", day(k.dob)], ["Day scholar or hosteler", k.stay ? GlobeStay.name(k.stay) : ""]];
       var subs = (S.subjects[c.key] || []).filter(function (s) { return main.some(function (e) { return res[e.id].rows[s.id]; }); }), same = main.length > 1 && subs.every(function (s) { var m = main.map(function (e) { return (res[e.id].rows[s.id] || {}).max; }); return m.every(function (x) { return x === m[0]; }); });
       var cell = function (r, e) {
         if (!r) return wide ? "<td></td>" : same ? "<td></td><td></td>" : "<td></td><td></td><td></td>";
@@ -409,8 +410,8 @@
       var e = examById(sheetAt.exam), cols = colsOf(c, e.id), rk = ranks(c, d, e.id), all = d.students.map(function (k) { return { k: k, r: result(c, d, e.id, k.id) }; }), full = all.filter(function (x) { return x.r.full; }), top = full.slice().sort(function (a, b) { return b.r.got - a.r.got; })[0];
       var test = e.kind === "TEST", rank = showsRank(c) && !test; // a one-mark test has no grade or pass mark, here or on the card
       var model = { title: e.name + " marks", sub: cname(c) + ", " + D.year, wing: c.wing === "COLLEGE" ? "GLOBE JUNIOR COLLEGE" : "GLOBE SCHOOL", land: cols.length > 5, facts: [["Students", all.length], ["Complete", full.length]].concat(full.length ? (test ? [] : [["Passed", full.filter(function (x) { return x.r.pass; }).length]]).concat([["Highest", top.r.got + " / " + top.r.max], ["Class average", round1(full.reduce(function (n, x) { return n + x.r.pct; }, 0) / full.length) + "%"]]) : []),
-        groups: [{ heads: ["Student", { t: "Adm. no.", c: "c-mid" }].concat(cols.map(function (s) { return { t: s.name + " (" + s.max + ")", c: "c-mid" }; }), (test ? ["%"] : ["Total", "%", "Grade"]).concat(rank ? ["Rank"] : []).map(function (t) { return { t: t, c: "c-mid" }; }), test ? [] : ["Result"]),
-          rows: all.map(function (x) { return [nice(x.k.name), x.k.adm].concat(cols.map(function (s) { var r = x.r.rows[s.id]; return { t: r.v && r.v !== "AB" ? Number(r.v) : r.v, c: r.low && !test ? "c-bad" : "" }; }), test ? [x.r.full ? x.r.pct : ""] : x.r.full ? [x.r.got, x.r.pct, x.r.grade] : ["", "", ""], rank ? [rk[x.k.id] || ""] : [], test ? [] : [x.r.full ? (x.r.pass ? { t: "Pass", c: "c-ok" } : { t: "To improve", c: "c-bad" }) : { t: x.r.any ? "Not complete" : "No marks", c: "c-soon" }]); }) }], sign: ["Class teacher", "Principal"] };
+        groups: [{ heads: ["Student", { t: "Adm. no.", c: "c-mid" }, { t: "Day / hostel", c: "c-mid" }].concat(cols.map(function (s) { return { t: s.name + " (" + s.max + ")", c: "c-mid" }; }), (test ? ["%"] : ["Total", "%", "Grade"]).concat(rank ? ["Rank"] : []).map(function (t) { return { t: t, c: "c-mid" }; }), test ? [] : ["Result"]),
+          rows: all.map(function (x) { return [nice(x.k.name), x.k.adm, GlobeStay.name(x.k.stay)].concat(cols.map(function (s) { var r = x.r.rows[s.id]; return { t: r.v && r.v !== "AB" ? Number(r.v) : r.v, c: r.low && !test ? "c-bad" : "" }; }), test ? [x.r.full ? x.r.pct : ""] : x.r.full ? [x.r.got, x.r.pct, x.r.grade] : ["", "", ""], rank ? [rk[x.k.id] || ""] : [], test ? [] : [x.r.full ? (x.r.pass ? { t: "Pass", c: "c-ok" } : { t: "To improve", c: "c-bad" }) : { t: x.r.any ? "Not complete" : "No marks", c: "c-soon" }]); }) }], sign: ["Class teacher", "Principal"] };
       $("view").innerHTML = '<div class="panel tools">' + classPick("cPick", c.id) + '<label>Exam<select class="sel" id="ePick">' + options(ex.map(function (x) { return [x.id, x.name]; }), e.id) + '</select></label><span class="gap" style="flex:1"></span><button type="button" class="btn btn-blue" id="sPrint">Print</button><button type="button" class="btn btn-gold" id="sExcel">Excel</button></div>' + reportView(model);
       $("cPick").onchange = function () { withClass(this.value, drawSheet); }; $("ePick").onchange = function () { sheetAt.exam = this.value; drawSheet(c, d); };
       $("sPrint").onclick = function () { reportPrint(model); }; $("sExcel").onclick = function () { reportExcel(model); };

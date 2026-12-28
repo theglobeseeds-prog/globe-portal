@@ -224,6 +224,7 @@
       <div class="bar1 row">
         <select class="sel" id="tMonth" aria-label="Period"></select>
         <select class="sel" id="tClass" aria-label="Class"></select>
+        <select class="sel" id="tStay" aria-label="Day scholars or hostelers"></select>
         <input type="search" class="inp grow" id="tFind" aria-label="Search students" placeholder="Student name or adm. no." autocomplete="off">
         <button type="button" class="flag" id="tLow" aria-pressed="false">Below 75%</button>
         <button type="button" class="flag" id="tRun" aria-pressed="false">Absent 3 days or more</button>
@@ -237,6 +238,7 @@
   <div id="loading"></div>
   <div id="printStage"></div>
 
+  <script src="globe_stay.js"></script>
   <script>
     var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx0ita_SccSbDP8W9B6DfAzNG6vuKZBUxCsh4YcYWfKXuXR3NTDecMpvuFnAxXbv1Hc/exec";
     var LOW = 75;                                             // per cent
@@ -312,7 +314,7 @@
       $("subText").textContent = D.mine ? "Your classes, " + yearName() : "Nursery to Inter, " + yearName();
       $("dSession").hidden = D.sessions.length < 2;
       $("dSession").innerHTML = D.sessions.map(function (s) { return '<button type="button" class="wing-btn' + (s === session ? " active" : "") + '" data-s="' + s + '" aria-pressed="' + (s === session) + '">' + sesName(s) + "</button>"; }).join("");
-      if (filled) return; filled = true;
+      if (filled) return; filled = true; $("tStay").innerHTML = GlobeStay.OPTIONS;
       var opt = classes.map(function (c) { return '<option value="' + esc(c.key) + '">' + esc(place(c)) + "</option>"; }).join(""), months = [];
       for (var m = D.today.slice(0, 7); m >= D.year + "-04" && months.length < 14; m = prevMonth(m)) months.push('<option value="' + m + '">' + monthName(m) + "</option>");
       $("mClass").innerHTML = opt; $("tClass").innerHTML = '<option value="">All classes</option>' + opt;
@@ -352,12 +354,13 @@
       var en = "Dear parent, " + s.name + " (" + place(s) + ") " + (late ? "was" : "is") + " absent on " + when + ". Please tell the class teacher the reason. - The Globe " + (/INTER/.test(s.className) ? "Junior College" : "School");
       return telugu ? "నమస్కారం. " + s.name + " (" + place(s) + ") " + (late ? "" : "ఈ రోజు ") + when + (/INTER/.test(s.className) ? " కళాశాలకు" : " పాఠశాలకు") + " రాలేదు. దయచేసి కారణం తరగతి ఉపాధ్యాయులకు తెలియజేయండి.\n\n" + en : en;
     }
+    function word1(s) { return GlobeStay.name(s.stay).replace("Not given", "day scholar or hosteler not given"); }
     function tellHtml(list) {
       var kids = absentees(list); if (!kids.length) return "";
       var told = kids.filter(function (s) { return D.alerts[s.id]; }).length;
       return '<h2 class="sub-h">Absent: tell the parents (' + told + " of " + kids.length + ' done)</h2><div class="tell">' + kids.map(function (s) {
         var a = D.alerts[s.id], ok = /^[6-9]\d{9}$/.test(s.mobile), n = "91" + s.mobile;
-        return '<div class="kid' + (a ? " told" : "") + '" data-id="' + s.id + '"><b>' + esc(s.name) + "</b><p>" + esc(place(s)) + (s.mother ? ", mother " + esc(s.mother) : "") + "<br>" + esc(ok ? s.mobile : s.mobile ? s.mobile + " is not a correct mobile number" : "No mobile number") + "</p>" +
+        return '<div class="kid' + (a ? " told" : "") + '" data-id="' + s.id + '"><b>' + esc(s.name) + "</b><p>" + esc(place(s)) + ", " + word1(s) + (s.mother ? ", mother " + esc(s.mother) : "") + "<br>" + esc(ok ? s.mobile : s.mobile ? s.mobile + " is not a correct mobile number" : "No mobile number") + "</p>" +
           (ok ? '<div class="row"><a class="wa" data-way="WHATSAPP" target="_blank" rel="noopener noreferrer" href="https://wa.me/' + n + "?text=" + encodeURIComponent(letter(s, true)) + '">WhatsApp</a><a data-way="SMS" href="sms:+' + n + "?body=" + encodeURIComponent(letter(s)) + '">SMS</a><a data-way="CALL" href="tel:+' + n + '">Call</a></div>' : "") +
           '<p class="done"' + (a ? "" : " hidden") + ">" + (a ? toldText(a) : "") + "</p></div>";
       }).join("") + "</div>";
@@ -390,7 +393,7 @@
     }
     function markRow(s, i) {
       var r = rowOf(open.c), m = D.canMark ? open.marks[s.id] : (r && r.marks[s.id]) || "N";
-      return '<div class="mk m-' + m + '"><button type="button" class="who"' + (D.canMark ? "" : " disabled") + ' aria-label="' + esc(s.name) + ", " + WORD[m] + '"><span class="no">' + (i + 1) + "</span><span><b>" + esc(s.name) + "</b><small>Adm. no. " + esc(s.adm || "-") + '</small></span><span class="st">' + WORD[m] + "</span></button>" +
+      return '<div class="mk m-' + m + '"><button type="button" class="who"' + (D.canMark ? "" : " disabled") + ' aria-label="' + esc(s.name) + ", " + WORD[m] + '"><span class="no">' + (i + 1) + "</span><span><b>" + esc(s.name) + "</b><small>Adm. no. " + esc(s.adm || "-") + (s.stay ? ", " + GlobeStay.name(s.stay) : "") + '</small></span><span class="st">' + WORD[m] + "</span></button>" +
         (D.canMark && m !== "P" ? '<div class="why" role="group" aria-label="Absent, late or leave">' + "ALV".split("").map(function (k) { return '<button type="button" class="m-' + k + '" data-m="' + k + '" aria-pressed="' + (k === m) + '">' + WORD[k] + "</button>"; }).join("") + "</div>" : "") + "</div>";
     }
     $("classView").addEventListener("click", function (e) {
@@ -449,20 +452,21 @@
     var KEY = "P present, A absent, L late (counted as present), V leave.";
     // Phones: one card for each student, with one line of day colours.
     function cardTop(name, h, n) { return '<span class="mr-n two"><b>' + esc(name) + '</b><b' + (n && h / n * 100 < LOW ? ' class="low"' : "") + ">" + pct(h, n) + "</b></span>"; }
+    function word2(s) { return "<span>" + GlobeStay.name(s.stay) + "</span>"; }
     function word(t, v) { return "<span>" + t + " <b>" + num(v) + "</b></span>"; }
     function monthCard(p) {
       var away = [], strip = p.cells.map(function (v, i) {
         var c = M.cols[i]; if (/A/.test(v)) away.push(c.n);
         return '<i class="s-' + (/A/.test(v) ? "A" : /V/.test(v) ? "V" : /L/.test(v) ? "L" : v ? "P" : c.off ? "O" : "N") + '"></i>';
       }).join("");
-      return '<button type="button" class="mr-p" data-id="' + p.s.id + '">' + cardTop(p.s.name, p.t.P + p.t.L, days(p.t)) + '<span class="mr-s" aria-hidden="true">' + strip + '</span><span class="mr-t" aria-hidden="true">' + [1, 8, 15, 22, 29].filter(function (d) { return d <= M.cols.length; }).map(function (d) { return "<em>" + d + "</em>"; }).join("") + '</span><span class="mr-w">' + word("Came", p.t.P + p.t.L) + word("Absent", p.t.A) + (p.t.L ? word("Late", p.t.L) : "") + (p.t.V ? word("Leave", p.t.V) : "") + (away.length ? '<span class="mr-a">Absent on ' + away.join(", ") + "</span>" : "") + "</span></button>";
+      return '<button type="button" class="mr-p" data-id="' + p.s.id + '">' + cardTop(p.s.name, p.t.P + p.t.L, days(p.t)) + '<span class="mr-s" aria-hidden="true">' + strip + '</span><span class="mr-t" aria-hidden="true">' + [1, 8, 15, 22, 29].filter(function (d) { return d <= M.cols.length; }).map(function (d) { return "<em>" + d + "</em>"; }).join("") + '</span><span class="mr-w">' + word("Came", p.t.P + p.t.L) + word("Absent", p.t.A) + (p.t.L ? word("Late", p.t.L) : "") + (p.t.V ? word("Leave", p.t.V) : "") + word2(p.s) + (away.length ? '<span class="mr-a">Absent on ' + away.join(", ") + "</span>" : "") + "</span></button>";
     }
     function drawMonth() {
       if (!M.open) return message("monthBody", "No attendance in " + monthName(M.month), place(M.c) + " was not marked in this month.");
       $("monthBody").innerHTML = '<div style="display:flex;flex-direction:column;gap:12px"><div class="codes" aria-label="Short forms"><span><b class="c-P">P</b>Present</span><span><b class="c-A">A</b>Absent</span><span><b class="c-L">L</b>Late, counted as present</span><span><b class="c-V">V</b>Leave</span><span><b class="c-H">H</b>Holiday</span></div><div class="grid reg" tabindex="0"><table><thead><tr><th class="nm">' + esc(place(M.c)) + "</th>" + M.cols.map(function (c) { return "<th" + (c.off ? ' class="off" title="' + esc(c.hol) + '"' : "") + ">" + c.n + "<small>" + c.dow.slice(0, 2) + "</small></th>"; }).join("") + '<th class="sum">Came</th><th class="sum">Absent</th><th class="sum">Leave</th><th class="sum">%</th></tr></thead><tbody>' +
         M.people.map(function (p) {
           var n = days(p.t), h = p.t.P + p.t.L;
-          return '<tr data-id="' + p.s.id + '"><td class="nm"><button type="button">' + esc(p.s.name) + "</button></td>" + p.cells.map(function (v, i) { return "<td" + (M.cols[i].off ? ' class="off" title="' + esc(M.cols[i].hol) + '"' : "") + ">" + (v || !M.cols[i].off ? cell(v) : "H") + "</td>"; }).join("") + '<td class="sum">' + num(h) + '</td><td class="sum">' + num(p.t.A) + '</td><td class="sum">' + num(p.t.V) + '</td><td class="sum' + (n && h / n * 100 < LOW ? " low" : "") + '">' + pct(h, n) + "</td></tr>";
+          return '<tr data-id="' + p.s.id + '"><td class="nm"><button type="button">' + esc(p.s.name) + "</button>" + GlobeStay.tag(p.s.stay) + "</td>" + p.cells.map(function (v, i) { return "<td" + (M.cols[i].off ? ' class="off" title="' + esc(M.cols[i].hol) + '"' : "") + ">" + (v || !M.cols[i].off ? cell(v) : "H") + "</td>"; }).join("") + '<td class="sum">' + num(h) + '</td><td class="sum">' + num(p.t.A) + '</td><td class="sum">' + num(p.t.V) + '</td><td class="sum' + (n && h / n * 100 < LOW ? " low" : "") + '">' + pct(h, n) + "</td></tr>";
         }).join("") + '<tr class="tot"><td class="nm sum">Students who came</td>' + M.perDay.map(function (v, i) { return '<td class="' + (M.cols[i].off ? "off" : "sum") + '">' + (v === "" ? "" : num(v)) + "</td>"; }).join("") + '<td class="sum" colspan="4"></td></tr></tbody></table></div><div class="people">' + M.people.map(monthCard).join("") + '</div><p class="foot-key">' + M.open + " days marked. Tap a name to see the whole year.</p></div>";
     }
     $("mClass").addEventListener("change", loadMonth); $("mMonth").addEventListener("change", loadMonth);
@@ -482,21 +486,21 @@
     function on(id) { return $(id).getAttribute("aria-pressed") === "true"; }
     function drawTotals() {
       var k = $("tClass").value, w = $("tFind").value.toLowerCase().split(/\s+/).filter(Boolean);
-      var base = T.all.filter(function (s) { return (!k || keyOf(s) === k) && w.every(function (x) { return (s.name + " " + s.adm + " " + s.id).toLowerCase().indexOf(x) !== -1; }); });
+      var base = T.all.filter(function (s) { return (!k || keyOf(s) === k) && GlobeStay.fits(s.stay, $("tStay").value) && w.every(function (x) { return (s.name + " " + s.adm + " " + s.id).toLowerCase().indexOf(x) !== -1; }); });
       var low = base.filter(function (s) { return s.pc !== null && s.pc < LOW; }), run = base.filter(function (s) { return s.run >= 3; });
       $("tLow").textContent = low.length + " below " + LOW + "%"; $("tRun").textContent = run.length + " absent 3 days or more";
       T.view = base.filter(function (s) { return (!on("tLow") || low.indexOf(s) !== -1) && (!on("tRun") || run.indexOf(s) !== -1); });
       buttons();
       if (!T.all.some(function (s) { return s.n; })) return message("totalsBody", "No attendance in this period", "Marked days will be counted here.");
       if (!T.view.length) return message("totalsBody", "No student here", on("tLow") || on("tRun") ? "That is good news for this choice of class and period." : "Try fewer letters of the name.");
-      $("totalsBody").innerHTML = '<div class="grid" tabindex="0"><table><thead><tr><th class="nm">Student</th><th>Class</th><th>Days</th><th>Came</th><th>Late</th><th>Absent</th><th>Leave</th><th>Absent now, days</th><th class="sum">%</th></tr></thead><tbody>' + T.view.map(function (s) {
-        return '<tr data-id="' + s.id + '"><td class="nm"><button type="button">' + esc(s.name) + "</button></td><td>" + esc(place(s)) + "</td><td>" + num(s.n) + "</td><td>" + num(s.here) + "</td><td>" + (s.L ? num(s.L) : "-") + "</td><td>" + (s.A ? num(s.A) : "-") + "</td><td>" + (s.V ? num(s.V) : "-") + "</td><td>" + (s.run ? num(s.run) : "-") + '</td><td class="sum' + (s.pc !== null && s.pc < LOW ? " low" : "") + '">' + pct(s.here, s.n) + "</td></tr>";
+      $("totalsBody").innerHTML = '<div class="grid" tabindex="0"><table><thead><tr><th class="nm">Student</th><th>Class</th><th>Day / hostel</th><th>Days</th><th>Came</th><th>Late</th><th>Absent</th><th>Leave</th><th>Absent now, days</th><th class="sum">%</th></tr></thead><tbody>' + T.view.map(function (s) {
+        return '<tr data-id="' + s.id + '"><td class="nm"><button type="button">' + esc(s.name) + "</button></td><td>" + esc(place(s)) + "</td><td>" + GlobeStay.name(s.stay) + "</td><td>" + num(s.n) + "</td><td>" + num(s.here) + "</td><td>" + (s.L ? num(s.L) : "-") + "</td><td>" + (s.A ? num(s.A) : "-") + "</td><td>" + (s.V ? num(s.V) : "-") + "</td><td>" + (s.run ? num(s.run) : "-") + '</td><td class="sum' + (s.pc !== null && s.pc < LOW ? " low" : "") + '">' + pct(s.here, s.n) + "</td></tr>";
       }).join("") + '</tbody></table></div><div class="people">' + T.view.map(function (s) {
-        return '<button type="button" class="mr-p" data-id="' + s.id + '">' + cardTop(s.name, s.here, s.n) + '<span class="mr-w" style="margin-top:0"><span>' + esc(place(s)) + "</span>" + word("Came", s.here) + word("of", s.n) + (s.A ? word("Absent", s.A) : "") + (s.L ? word("Late", s.L) : "") + (s.V ? word("Leave", s.V) : "") + (s.run ? '<span class="mr-a">Absent now for ' + num(s.run) + (s.run === 1 ? " day" : " days") + "</span>" : "") + "</span></button>";
+        return '<button type="button" class="mr-p" data-id="' + s.id + '">' + cardTop(s.name, s.here, s.n) + '<span class="mr-w" style="margin-top:0"><span>' + esc(place(s)) + "</span>" + word2(s) + word("Came", s.here) + word("of", s.n) + (s.A ? word("Absent", s.A) : "") + (s.L ? word("Late", s.L) : "") + (s.V ? word("Leave", s.V) : "") + (s.run ? '<span class="mr-a">Absent now for ' + num(s.run) + (s.run === 1 ? " day" : " days") + "</span>" : "") + "</span></button>";
       }).join("") + "</div>";
     }
     $("tMonth").addEventListener("change", loadTotals);
-    ["tClass", "tFind"].forEach(function (id) { $(id).addEventListener("input", function () { if (T) drawTotals(); }); });
+    ["tClass", "tStay", "tFind"].forEach(function (id) { $(id).addEventListener("input", function () { if (T) drawTotals(); }); });
     ["tLow", "tRun"].forEach(function (id) { $(id).addEventListener("click", function () { this.setAttribute("aria-pressed", !on(id)); if (T) drawTotals(); }); });
 
     /* ---------- one student, the whole year ---------- */
@@ -509,7 +513,7 @@
         var t = sum(), by = {};
         d.days.forEach(function (x) { t[x[2]] += weight(x[1]); var m = x[0].slice(0, 7); by[m] = by[m] || {}; (by[m][+x[0].slice(8)] = by[m][+x[0].slice(8)] || []).push({ m: x[2], w: weight(x[1]) }); });
         One = { s: d.student, t: t, by: by };
-        $("one").innerHTML = '<div class="o-top"><div><h2 id="oName">' + esc(d.student.name) + "</h2><p>" + esc(place(d.student)) + ", " + d.student.id + '</p></div><button type="button" class="x" aria-label="Close" onclick="document.getElementById(\'one\').close()">✖</button></div><div class="o-body">' + oneHtml() +
+        $("one").innerHTML = '<div class="o-top"><div><h2 id="oName">' + esc(d.student.name) + "</h2><p>" + esc(place(d.student)) + ", " + GlobeStay.name(d.student.stay) + ", " + d.student.id + '</p></div><button type="button" class="x" aria-label="Close" onclick="document.getElementById(\'one\').close()">✖</button></div><div class="o-body">' + oneHtml() +
           '<p class="foot-key">Green came, amber late, blue leave, red absent.</p><div class="row" style="justify-content:flex-end"><button type="button" class="btn btn-gold" onclick="printOne()">Print</button></div></div>';
         if (!$("one").open) $("one").showModal();
       }).catch(function (e) { toast(e.message); }).finally(function () { busy(false); });
@@ -548,11 +552,11 @@
       });
     }
     function dayRows() { return classes.map(function (c, i) { var r = rowOf(c), t = r && tally(r.marks); return [i + 1, place(c), c.list.length].concat(r ? [t.here, t.L, t.A, t.V, pct(t.here, t.all), r.byName + ", " + clock(r.at)] : ["", "", "", "", "", "Not marked"]); }); }
-    var DAY_H = ["S.No", "Class", "Strength", "Came", "Late", "Absent", "Leave", "%", "Marked by"], ABS_H = ["S.No", "Student name", "Class", "Adm. no.", "Mother", "Mobile", "Parent told"];
-    function absRows() { return absentees(classes).map(function (s, i) { var a = D.alerts[s.id]; return [i + 1, s.name, place(s), s.adm, s.mother, s.mobile, a ? { WHATSAPP: "WhatsApp", SMS: "SMS", CALL: "Call" }[a.way] + " " + clock(a.at) : ""]; }); }
-    function regRow(p, i) { var h = p.t.P + p.t.L, n = days(p.t); return [i + 1, p.s.name].concat(p.cells, [num(h), num(p.t.A), num(p.t.V), pct(h, n)]); }
-    var TOT_H = ["S.No", "Student name", "Class", "Adm. no.", "Days", "Came", "Late", "Absent", "Leave", "%", "Mobile"];
-    function totRow(s, i) { return [i + 1, s.name, place(s), s.adm, +num(s.n), +num(s.here), +num(s.L), +num(s.A), +num(s.V), pct(s.here, s.n), s.mobile]; }
+    var DAY_H = ["S.No", "Class", "Strength", "Came", "Late", "Absent", "Leave", "%", "Marked by"], ABS_H = ["S.No", "Student name", "Class", "Day / hostel", "Adm. no.", "Mother", "Mobile", "Parent told"];
+    function absRows() { return absentees(classes).map(function (s, i) { var a = D.alerts[s.id]; return [i + 1, s.name, place(s), GlobeStay.name(s.stay), s.adm, s.mother, s.mobile, a ? { WHATSAPP: "WhatsApp", SMS: "SMS", CALL: "Call" }[a.way] + " " + clock(a.at) : ""]; }); }
+    function regRow(p, i) { var h = p.t.P + p.t.L, n = days(p.t); return [i + 1, p.s.name, { RESIDENTIAL: "Hostel", "DAY SCHOLAR": "Day" }[p.s.stay] || ""].concat(p.cells, [num(h), num(p.t.A), num(p.t.V), pct(h, n)]); }
+    var TOT_H = ["S.No", "Student name", "Class", "Day / hostel", "Adm. no.", "Days", "Came", "Late", "Absent", "Leave", "%", "Mobile"];
+    function totRow(s, i) { return [i + 1, s.name, place(s), GlobeStay.name(s.stay), s.adm, +num(s.n), +num(s.here), +num(s.L), +num(s.A), +num(s.V), pct(s.here, s.n), s.mobile]; }
     function period() { return T.month ? monthName(T.month) : "Year " + yearName(); }
     function totTitle() { return on("tLow") ? "Attendance below " + LOW + "%" : on("tRun") ? "Absent 3 days or more" : "Attendance percentage"; }
 
@@ -562,21 +566,21 @@
         paper(head("Daily attendance", dayLong(D.date) + (sesName(session) ? ", " + sesName(session).toLowerCase() : "")) + counts([["Classes marked", t.done + " of " + classes.length], ["Came", t.here], ["Late", t.L], ["Absent", t.A], ["Leave", t.V], ["Attendance", pct(t.here, t.all)]]) +
           table(DAY_H, dayRows(), ["", "Total", t.all + t.N, t.here, t.L, t.A, t.V, pct(t.here, t.all), ""], [2, 7]) + (a.length ? '<h2 class="pr-h">Absent students (' + a.length + ")</h2>" + table(ABS_H, a, null, [99, 99]) : "") + '<div class="pr-foot">Students who came late are counted in Came.</div><div class="pr-sign"><span>Office</span><span>Principal</span></div>', "Student attendance " + D.date);
       } else if (tab === "month") {
-        paper('<div class="wide">' + head(place(M.c), "Attendance register, " + monthName(M.month)) + counts([["Students", M.people.length], ["Days marked", M.open]]) + '<table class="pr-tbl pr-reg"><thead><tr><th>No</th><th class="s">Student name</th>' + M.cols.map(function (c) { return "<th>" + c.n + "<br>" + c.dow.slice(0, 2) + "</th>"; }).join("") + "<th>Came</th><th>Abs.</th><th>Leave</th><th>%</th></tr></thead><tbody>" +
-          M.people.map(function (p, i) { return "<tr>" + regRow(p, i).map(function (v, k) { var c = M.cols[k - 2]; return '<td class="' + (k === 1 ? "s" : c && c.off ? "off" : "") + '">' + (c ? cell(v) : esc(v)) + "</td>"; }).join("") + "</tr>"; }).join("") + '</tbody><tfoot><tr><td></td><td class="s">Students who came</td>' + M.perDay.map(function (v) { return "<td>" + (v === "" ? "" : num(v)) + "</td>"; }).join("") + '<td colspan="4"></td></tr></tfoot></table><div class="pr-foot">' + KEY + " Grey days are holidays.</div>" + SIGN + "</div>", "Attendance register " + place(M.c) + " " + M.month);
+        paper('<div class="wide">' + head(place(M.c), "Attendance register, " + monthName(M.month)) + counts([["Students", M.people.length], ["Days marked", M.open]].concat(GlobeStay.tally(M.people.map(function (p) { return p.s; })))) + '<table class="pr-tbl pr-reg"><thead><tr><th>No</th><th class="s">Student name</th><th>Day /<br>hostel</th>' + M.cols.map(function (c) { return "<th>" + c.n + "<br>" + c.dow.slice(0, 2) + "</th>"; }).join("") + "<th>Came</th><th>Abs.</th><th>Leave</th><th>%</th></tr></thead><tbody>" +
+          M.people.map(function (p, i) { return "<tr>" + regRow(p, i).map(function (v, k) { var c = M.cols[k - 3]; return '<td class="' + (k === 1 ? "s" : c && c.off ? "off" : "") + '">' + (c ? cell(v) : esc(v)) + "</td>"; }).join("") + "</tr>"; }).join("") + '</tbody><tfoot><tr><td></td><td class="s">Students who came</td><td></td>' + M.perDay.map(function (v) { return "<td>" + (v === "" ? "" : num(v)) + "</td>"; }).join("") + '<td colspan="4"></td></tr></tfoot></table><div class="pr-foot">' + KEY + " Grey days are holidays.</div>" + SIGN + "</div>", "Attendance register " + place(M.c) + " " + M.month);
       } else {
         var k = $("tClass").value.split("|");
-        paper(head(totTitle(), (k[0] ? place({ className: k[0], section: k[1] }) + ", " : "") + period()) + counts([["Students", T.view.length]]) + table(TOT_H, T.view.map(totRow), null, [4, 9]) + SIGN, totTitle() + " " + (T.month || yearName()));
+        paper(head(totTitle(), (k[0] ? place({ className: k[0], section: k[1] }) + ", " : "") + ($("tStay").value ? $("tStay").selectedOptions[0].text + ", " : "") + period()) + counts([["Students", T.view.length]].concat(GlobeStay.tally(T.view))) + table(TOT_H, T.view.map(totRow), null, [5, 10]) + SIGN, totTitle() + " " + (T.month || yearName()));
       }
     }
     function printOne() {
-      var s = One.s; paper(head("Student attendance", "Year " + yearName()) + '<h2 class="pr-h" style="font-size:18px">' + esc(s.name) + '</h2><div style="font-size:12px">' + esc(place(s)) + ", Adm. no. " + esc(s.adm) + ", " + s.id + "</div>" + oneHtml() + '<div class="pr-foot">Green came, amber late, blue leave, red absent.</div>' + SIGN, "Attendance " + s.id);
+      var s = One.s; paper(head("Student attendance", "Year " + yearName()) + '<h2 class="pr-h" style="font-size:18px">' + esc(s.name) + '</h2><div style="font-size:12px">' + esc(place(s)) + ", " + GlobeStay.name(s.stay) + ", Adm. no. " + esc(s.adm) + ", " + s.id + "</div>" + oneHtml() + '<div class="pr-foot">Green came, amber late, blue leave, red absent.</div>' + SIGN, "Attendance " + s.id);
     }
     function doExcel() {
       if (!window.XLSX) return toast("Excel needs the internet. Try again.");
       var wb = XLSX.utils.book_new(), add = function (name, heads, rows) { XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([heads].concat(rows)), name.slice(0, 31)); }, file;
       if (tab === "day") { add("Attendance " + D.date, DAY_H, dayRows()); if (absentees(classes).length) add("Absent " + D.date, ABS_H, absRows()); file = "Globe_Student_Attendance_" + D.date; }
-      else if (tab === "month") { add("Register " + monthName(M.month), ["S.No", "Student name"].concat(M.cols.map(function (c) { return c.n + " " + c.dow; }), ["Came", "Absent", "Leave", "%"]), M.people.map(regRow)); file = "Globe_Register_" + place(M.c).replace(/ /g, "_") + "_" + M.month; }
+      else if (tab === "month") { add("Register " + monthName(M.month), ["S.No", "Student name", "Day / hostel"].concat(M.cols.map(function (c) { return c.n + " " + c.dow; }), ["Came", "Absent", "Leave", "%"]), M.people.map(regRow)); file = "Globe_Register_" + place(M.c).replace(/ /g, "_") + "_" + M.month; }
       else { add(totTitle().replace("%", " percent"), TOT_H, T.view.map(totRow)); file = "Globe_Student_Percentage_" + (T.month || yearName()); }
       XLSX.writeFile(wb, file + ".xlsx"); toast("The Excel file is ready");
     }

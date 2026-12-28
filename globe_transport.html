@@ -52,6 +52,7 @@
   <link rel="stylesheet" href="globe_gloss.css">
   <script src="globe_gloss.js"></script>
   <script src="globe_campus.js"></script>
+  <script src="globe_stay.js"></script>
 </head>
 <body>
   <div class="topbar">
@@ -153,7 +154,7 @@
         return '<section class="panel route"><div class="line-title"><div><h2>' + esc(nice(r.routeName)) + "</h2><p>" + (r.status === "STOPPED" ? "Not running, " : "") + (b ? esc(busName(b)) + (b.driverName ? ", " + esc(nice(b.driverName)) : "") : "No bus chosen") + ", " + plural(kids.length, "student") + '</p></div><div class="acts"><button type="button" class="btn btn-white" data-sheet="' + r.id + '">Print route sheet</button>' + (office ? '<button type="button" class="btn btn-white" data-route="' + r.id + '">Change route</button>' : "") + (office && r.status !== "STOPPED" && kids.length ? '<button type="button" class="btn btn-gold" data-tell="' + r.id + '">Tell parents</button>' : "") + (admin ? '<button type="button" class="btn btn-blue" data-add="' + r.id + '">Add student</button>' : "") + '</div></div><ol class="way">' +
           r.stops.map(function (s) { var n = kids.filter(function (k) { return k.stop === s.name; }).length; return "<li><i" + (n ? "" : ' class="zero"') + ' title="Students">' + n + "</i><b>" + esc(nice(s.name)) + "</b><small>" + ([s.am && clock(s.am), s.pm && clock(s.pm)].filter(Boolean).join(", ") || "No time") + "</small></li>"; }).join("") + "</ol>" +
           (kids.length ? "<details" + (shown[r.id] || !office ? " open" : "") + ' data-d="' + r.id + '"><summary>' + plural(kids.length, "student") + ' on this route</summary><div class="tbl cards"><table><thead><tr><th>Student</th><th>Stop</th><th>Class</th><th>Parent</th><th>Trip</th></tr></thead><tbody>' + kids.map(function (k) {
-            return "<tr" + (office ? ' data-id="' + k.id + '"' : "") + "><td>" + (office ? '<button type="button" class="link"><b>' + esc(nice(k.studentName)) + "</b></button>" : "<b>" + esc(nice(k.studentName)) + "</b>") + '</td><td class="right"><span class="pill">' + esc(nice(k.stop)) + "</span></td><td>" + esc(cls(k.className)) + "</td><td>" + esc(nice(k.parentName)) + "<small>" + tel(k.parentMobile) + '</small></td><td class="right">' + TRIP[k.trip] + "</td></tr>";
+            return "<tr" + (office ? ' data-id="' + k.id + '"' : "") + "><td>" + (office ? '<button type="button" class="link"><b>' + esc(nice(k.studentName)) + "</b></button>" : "<b>" + esc(nice(k.studentName)) + "</b>") + '</td><td class="right"><span class="pill">' + esc(nice(k.stop)) + "</span></td><td>" + esc(cls(k.className)) + "<small>" + GlobeStay.name(k.stay) + "</small>" + (office && k.stay === "RESIDENTIAL" ? '<small style="color:#7f5207">Hosteler, please check the bus</small>' : "") + "</td><td>" + esc(nice(k.parentName)) + "<small>" + tel(k.parentMobile) + '</small></td><td class="right">' + TRIP[k.trip] + "</td></tr>";
           }).join("") + "</tbody></table></div></details>" : "") + "</section>";
       }).join("");
       $("view").querySelectorAll("details").forEach(function (d) { d.ontoggle = function () { shown[d.dataset.d] = d.open; }; });
@@ -202,8 +203,9 @@
     function addStudent(routeId) {
       busy(true, "Opening the students list");
       api({ action: "getHostelBusPeople", place: "BUS" }).then(function (d) {
-        d.people.sort(byName);
+        d.people.sort(byName); d.people.forEach(function (p) { p.more = GlobeStay.name(p.stay); });
         pickBox("Who joins the bus?", d.people, function (p) { riderForm(null, Object.assign({}, p || {}, { routeId: routeId || (D.routes.length === 1 ? D.routes[0].id : ""), trip: "BOTH", fromDate: today })); }, true);
+        if (d.hostelers) $("pickQ").insertAdjacentHTML("afterend", '<p class="muted" style="margin-top:8px">Hostelers are not in this list: ' + d.hostelers + "</p>");
       }).catch(function (e) { toast(e.message); }).finally(function () { busy(false); });
     }
     function riderForm(old, v) {
@@ -260,9 +262,9 @@
         var b = D.bus[r.busId], kids = ridersOf(r.id), rows = [];
         r.stops.forEach(function (s) {
           var k = kids.filter(function (x) { return x.stop === s.name; }).sort(byName), a = [nice(s.name), clock(s.am), clock(s.pm)];
-          if (!k.length) rows.push(a.concat(["", "", "", "", ""])); k.forEach(function (x, i) { rows.push((i ? ["", "", ""] : a).concat([nice(x.studentName), cls(x.className), nice(x.parentName), x.parentMobile, { BOTH: "Both", MORNING: "Morning", EVENING: "Evening" }[x.trip]])); });
+          if (!k.length) rows.push(a.concat(["", "", "", "", "", ""])); k.forEach(function (x, i) { rows.push((i ? ["", "", ""] : a).concat([nice(x.studentName), cls(x.className), GlobeStay.name(x.stay), nice(x.parentName), x.parentMobile, { BOTH: "Both", MORNING: "Morning", EVENING: "Evening" }[x.trip]])); });
         });
-        return { name: nice(r.routeName), facts: [["Bus", b ? busName(b) + (b.regNo ? " (" + b.regNo + ")" : "") : "not chosen"], ["Driver", b && b.driverName ? nice(b.driverName) + " " + b.driverMobile : "not chosen"], ["Students", kids.length], ["Stops", r.stops.length]], heads: ["Stop", "Morning", "Evening", "Student name", "Class", "Parent name", "Mobile", "Trip"], rows: rows };
+        return { name: nice(r.routeName), facts: [["Bus", b ? busName(b) + (b.regNo ? " (" + b.regNo + ")" : "") : "not chosen"], ["Driver", b && b.driverName ? nice(b.driverName) + " " + b.driverMobile : "not chosen"], ["Students", kids.length], ["Stops", r.stops.length]], heads: ["Stop", "Morning", "Evening", "Student name", "Class", "Day / hostel", "Parent name", "Mobile", "Trip"], rows: rows };
       }) };
     }
     function showReports() {

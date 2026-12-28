@@ -261,8 +261,9 @@
     <div class="tools" id="tools" hidden>
       <select class="sel" id="fGender" aria-label="Boys or girls"><option value="">Boys and girls</option><option value="MALE">Boys</option><option value="FEMALE">Girls</option></select>
       <select class="sel" id="fNew" aria-label="Old or new students"><option value="">Old and new</option><option value="NEW">New this year</option><option value="OLD">Joined earlier</option></select>
-      <select class="sel" id="fStay" aria-label="Hostel or day scholars" hidden><option value="">Hostel and day</option><option value="RESIDENTIAL">Hostel</option><option value="DAY SCHOLAR">Day scholars</option></select>
+      <select class="sel" id="fStay" aria-label="Day scholars or hostelers"></select>
       <select class="sel" id="fPhoto" aria-label="With or without photo"><option value="">Photo or not</option><option value="YES">With photo</option><option value="NO">Without photo</option></select>
+      <button type="button" class="flag" id="stayFlag" onclick="openStay()" hidden></button>
       <button type="button" class="flag" id="fCheck" aria-pressed="false" hidden></button>
       <button type="button" class="btn btn-white" id="clearBtn" onclick="clearAll()" hidden>Clear</button>
       <div class="shown" id="shown" role="status"></div>
@@ -278,6 +279,7 @@
   <div id="printStage"></div>
 
   <script src="globe_student_photo.js"></script>
+  <script src="globe_stay.js"></script>
   <script>
     var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx0ita_SccSbDP8W9B6DfAzNG6vuKZBUxCsh4YcYWfKXuXR3NTDecMpvuFnAxXbv1Hc/exec";
     var all = [], view = [], CLASSES = {}, YEAR = 0, canImport = false, canPhoto = false, mine = false;
@@ -350,7 +352,7 @@
       $("total").innerHTML = '<div class="grand"><b>' + all.length + "</b><span>" + (mine ? "students in your classes" : "students this year") + "<br>" + fresh + ' joined this year</span></div><div class="wings">' + w.map(function (x) {
         return '<section class="wing ' + x.key + '"><h2>' + x.name + "<b>" + x.n + '</b></h2><div class="split" aria-hidden="true"><i style="flex:' + x.boys + '"></i><i style="flex:' + x.girls + '"></i></div><div class="split-key"><span>' + x.boys + " boys</span><span>" + x.girls + " girls</span></div></section>";
       }).join("") + "</div>";
-      $("chartTop").innerHTML = w.map(function (x) { return '<span class="' + x.key + '">' + x.name + " classes</span>"; }).join("") + (mine ? "" : '<button type="button" onclick="printStrength()">Strength report</button>' + (canImport ? '<button type="button" class="b2" onclick="GlobeView.openTeachers()">Class teachers</button>' : ""));
+      $("chartTop").innerHTML = w.map(function (x) { return '<span class="' + x.key + '">' + x.name + " classes</span>"; }).join("") + (mine ? "" : '<button type="button" onclick="printStrength()">Strength report</button>' + (canImport ? '<button type="button" class="b2" onclick="GlobeView.openTeachers()">Class teachers</button><button type="button" class="b2" onclick="openStay()">Day scholar, hosteler</button>' : ""));
       var order = Object.keys(CLASSES).filter(function (c) { return !mine || count(all, "className", c); }), sizes = order.map(function (c) { return count(all, "className", c); }), top = Math.max.apply(null, sizes);
       $("bars").className = "bars" + (pick.cls ? " picked" : "");
       $("bars").style.gridTemplateColumns = "repeat(" + order.length + ", minmax(0, " + (mine ? "90px" : "1fr") + "))";
@@ -359,11 +361,12 @@
       }).join("");
       var checks = all.filter(function (s) { return s.checks; }).length;
       $("fCheck").hidden = !checks; $("fCheck").textContent = checks + " to check";
-      $("fStay").hidden = !all.some(function (s) { return s.studentType; });
+      if (!$("fStay").options.length) $("fStay").innerHTML = GlobeStay.OPTIONS;
+      var noType = count(all, "stay", ""); $("stayFlag").hidden = !canImport || !noType; $("stayFlag").textContent = "Day scholar or hosteler not given: " + noType;
       drawSections(); drawList();
     }
     // School is Nursery to X, college is Inter. Only the ones that have students here.
-    function tally(list) { var b = count(list, "gender", "MALE"); return { n: list.length, boys: b, girls: list.length - b }; }
+    function tally(list) { var b = count(list, "gender", "MALE"); return { n: list.length, boys: b, girls: list.length - b, day: count(list, "stay", "DAY SCHOLAR"), hos: count(list, "stay", "RESIDENTIAL"), nog: count(list, "stay", "") }; }
     function wings() {
       return [["school", "School", false], ["college", "College", true]].map(function (x) {
         var list = all.filter(function (s) { return isInter(s.className) === x[2]; }); return Object.assign(tally(list), { key: x[0], name: x[1], list: list });
@@ -396,7 +399,7 @@
       var words = $("q").value.toLowerCase().split(/\s+/).filter(Boolean), g = $("fGender").value, n = $("fNew").value, t = $("fStay").value, ph = $("fPhoto").value;
       view = all.filter(function (s) {
         return (!pick.cls || s.className === pick.cls) && (pick.sec === null || s.section === pick.sec) && (!g || s.gender === g) && (!n || s.isNew === (n === "NEW")) &&
-          (!t || s.studentType === t) && (!ph || GlobePhotos.has(s) === (ph === "YES")) && (!pick.check || s.checks) && words.every(function (w) { return s.find.indexOf(w) !== -1; });
+          GlobeStay.fits(s.stay, t) && (!ph || GlobePhotos.has(s) === (ph === "YES")) && (!pick.check || s.checks) && words.every(function (w) { return s.find.indexOf(w) !== -1; });
       });
       $("fCheck").setAttribute("aria-pressed", pick.check);
       if (pick.check && !all.some(function (s) { return s.checks; })) { pick.check = false; return draw(); }
@@ -406,11 +409,12 @@
       if (!view.length) return message("No student matches", "Try fewer letters of the name, or clear the filters.", '<button type="button" class="btn btn-white" onclick="clearAll()">Clear filters</button>');
       $("list").innerHTML = '<table><thead><tr><th>Student</th><th>Class</th><th class="c-adm">Adm. no.</th><th class="c-gender">Gender</th><th class="c-dob">Date of birth</th><th class="c-father">Father</th><th>Mother and mobile</th></tr></thead><tbody>' + view.map(function (s) {
         return '<tr data-id="' + s.id + '"><td class="c-who"><button type="button" class="who">' + face(s) + "<span><b>" + esc(s.studentName) + (s.checks ? '<i class="dot" title="Details to check"></i>' : "") + "</b><small>" + s.id + (s.isNew ? ", new this year" : "") + "</small></span></button></td>" +
-          '<td class="c-class"><span class="pill">' + esc(place(s)) + "</span>" + (s.studentType ? '<span class="sub2">' + stay(s.studentType) + "</span>" : "") + '</td><td class="c-adm num">' + esc(s.admissionNo) + '</td><td class="c-gender">' + (s.gender === "MALE" ? "Boy" : "Girl") + '</td><td class="c-dob num">' + day(s.dob) + '</td><td class="c-father">' + esc(s.fatherName) +
+          '<td class="c-class"><span class="pill">' + esc(place(s)) + "</span>" + GlobeStay.tag(s.stay) + '</td><td class="c-adm num">' + esc(s.admissionNo) + '</td><td class="c-gender">' + (s.gender === "MALE" ? "Boy" : "Girl") + '</td><td class="c-dob num">' + day(s.dob) + '</td><td class="c-father">' + esc(s.fatherName) +
           '</td><td class="c-mother">' + esc(s.motherName) + '<span class="sub2 num">' + esc(s.motherMobile || "No mobile number") + "</span></td></tr>";
       }).join("") + "</tbody></table>";
     }
-    function stay(t) { return t === "RESIDENTIAL" ? "Hostel" : "Day scholar"; }
+    function stay(t) { return GlobeStay.name(t); }
+    function openStay() { GlobeStay.open({ api: api, saved: load }); }
     function clearAll() { clearFilters(); draw(); }
 
     $("bars").addEventListener("click", function (e) { var b = e.target.closest(".bar"); if (!b) return; pick.cls = pick.cls === b.dataset.cls ? "" : b.dataset.cls; pick.sec = null; draw(); $("bars").querySelector('[data-cls="' + b.dataset.cls + '"]').focus({ preventScroll: true }); });
@@ -421,14 +425,14 @@
 
     /* ---------- profile ---------- */
     var SECTIONS = [
-      ["Student", [["dob", "Date of birth"], ["gender", "Gender"], ["admissionNo", "Admission number"], ["joinYear", "Year of joining"], ["studentType", "Hostel or day scholar"], ["rollNo", "Inter roll number"], ["joinDate", "Joining date"], ["reference", "Referred by"]]],
+      ["Student", [["dob", "Date of birth"], ["gender", "Gender"], ["admissionNo", "Admission number"], ["joinYear", "Year of joining"], ["studentType", "Day scholar or hosteler"], ["rollNo", "Inter roll number"], ["joinDate", "Joining date"], ["reference", "Referred by"]]],
       ["Parents", [["fatherName", "Father"], ["motherName", "Mother"], ["motherMobile", "Mother mobile"], ["address", "Address"]]],
       ["Government numbers", [["studentAadhaar", "Student Aadhaar"], ["penNo", "PEN"], ["apaarId", "APAAR ID"], ["hallTicketNo", "10th hall ticket"], ["childId", "Child ID"], ["stateCode", "State student code"], ["sdmsYear", "Entered in SDMS"],
         ["motherAadhaar", "Mother Aadhaar"], ["motherAadhaarName", "Mother name on Aadhaar"], ["fatherAadhaar", "Father Aadhaar"], ["fatherAadhaarName", "Father name on Aadhaar"]]],
       ["Social details", [["caste", "Social category"], ["subCaste", "Sub caste"], ["minority", "Minority group"], ["bpl", "BPL family"], ["cwsn", "Special needs (CWSN)"], ["impairment", "Type of impairment"], ["repeater", "Repeating the class"], ["suspectedDuplicate", "Suspected duplicate in SDMS"]]],
       ["Bank account (mother or guardian)", [["accountNo", "Account number"], ["bankName", "Bank"], ["bankBranch", "Branch"], ["ifsc", "IFSC code"]]]
     ];
-    var ONLY_INTER = ["studentType", "rollNo", "joinDate", "reference", "address", "hallTicketNo", "subCaste"], ONLY_SCHOOL = ["childId", "stateCode", "sdmsYear", "motherAadhaarName", "fatherAadhaarName", "minority", "bpl", "cwsn", "impairment", "repeater", "suspectedDuplicate"];
+    var ONLY_INTER = ["rollNo", "joinDate", "reference", "address", "hallTicketNo", "subCaste"], ONLY_SCHOOL = ["childId", "stateCode", "sdmsYear", "motherAadhaarName", "fatherAadhaarName", "minority", "bpl", "cwsn", "impairment", "repeater", "suspectedDuplicate"];
     // The details a student of this class has. A value that is already saved is always shown.
     function sectionsFor(c, fields) {
       var no = isInter(c) ? ONLY_SCHOOL : ONLY_INTER;
@@ -464,6 +468,7 @@
       if (!more) api({ action: "getStudentMore", studentId: id }).catch(function () { return { failed: true }; }).then(function (m) { if (run !== profileRun) return; more = m; if (current) { current.m = m; paint(); } });
       api({ action: "getStudent", studentId: id, showNumbers: !!showNumbers }).then(function (d) {
         if (run !== profileRun || !box.open) return;
+        if ("studentType" in d.fields) d.fields.studentType = s.stay;      // the answer of all places, the same as in the list
         current = { s: s, d: d, m: more }; paint();
       }).catch(function (e) { if (run === profileRun && box.open) $("pBody").innerHTML = '<div class="box">' + esc(e.message) + "</div>"; });
     }
@@ -483,7 +488,7 @@
       if (k === "className") box = '<select class="sel" id="' + id + '">' + options(Object.keys(CLASSES).map(function (c) { return [c, clsName(c)]; }), v) + "</select>";
       else if (k === "section") box = '<select class="sel" id="' + id + '">' + sectionOptions(editing.d.fields.className, v) + "</select>";
       else if (k === "gender") box = '<select class="sel" id="' + id + '">' + options([["MALE", "Boy"], ["FEMALE", "Girl"]], v) + "</select>";
-      else if (k === "studentType") box = '<select class="sel" id="' + id + '">' + options([["", "Choose"], ["RESIDENTIAL", "Hostel"], ["DAY SCHOLAR", "Day scholar"]], v) + "</select>";
+      else if (k === "studentType") box = '<select class="sel" id="' + id + '">' + options([["", "Not given"], ["DAY SCHOLAR", "Day scholar"], ["RESIDENTIAL", "Hosteler"]], v) + "</select>";
       else box = '<input class="inp" id="' + id + '" value="' + esc(v) + '" autocomplete="off"' + (k === "dob" || k === "joinDate" ? ' type="date"' : NUMERIC.test(k) && !/[A-Z]/i.test(v) ? ' inputmode="numeric"' : ' style="text-transform:uppercase"') + ">";
       var why = (s.checkFields || []).map(function (f, i) { return f === k ? s.checks[i] : ""; }).filter(Boolean);
       return '<div class="f" data-k="' + k + '"><label for="' + id + '">' + label(k) + "</label>" + box + why.map(function (t) {
@@ -497,6 +502,7 @@
       run = ++profileRun; $("pBody").innerHTML = '<div class="box">Opening the details…</div>';
       api({ action: "getStudent", studentId: id, showNumbers: true }).then(function (d) {
         if (run !== profileRun || !box.open) return;
+        if ("studentType" in d.fields) d.fields.studentType = s.stay;
         editing = { s: s, d: d };
         var bad = (s.checkFields || []).filter(function (k, i, a) { return a.indexOf(k) === i; }), groups = [["Class", [["studentName"], ["className"], ["section"]]]].concat(sectionsFor(d.fields.className, d.fields));
         $("pBody").innerHTML = (bad.length ? '<section class="box warn fix"><h3>To check</h3><div class="form">' + bad.map(field).join("") + "</div></section>" : "") +
@@ -559,9 +565,9 @@
       view.forEach(function (s) { var k = place(s); (groups[k] = groups[k] || []).push(s); });
       paper(Object.keys(groups).map(function (k) {
         var g = groups[k], b = count(g, "gender", "MALE");
-        return '<section class="sheet">' + head(k, "Students list, " + yearName(), g[0].className) + '<div class="pr-count"><span>Students: <b>' + g.length + "</b></span><span>Boys: <b>" + b + "</b></span><span>Girls: <b>" + (g.length - b) + "</b></span><span class=\"pr-by\">" + printed() + "</span></div>" +
-          '<table class="pr-tbl"><thead><tr><th>S.No</th><th>Adm. no.</th><th>Student name</th><th>Gender</th><th>Date of birth</th><th>Father</th><th>Mother</th><th>Mobile</th></tr></thead><tbody>' + g.map(function (s, i) {
-            return "<tr><td>" + (i + 1) + "</td><td>" + esc(s.admissionNo) + "</td><td>" + esc(s.studentName) + "</td><td>" + (s.gender === "MALE" ? "Boy" : "Girl") + '</td><td class="num">' + day(s.dob) + "</td><td>" + esc(s.fatherName) + "</td><td>" + esc(s.motherName) + "</td><td>" + esc(s.motherMobile) + "</td></tr>";
+        return '<section class="sheet">' + head(k, "Students list, " + yearName(), g[0].className) + '<div class="pr-count"><span>Students: <b>' + g.length + "</b></span><span>Boys: <b>" + b + "</b></span><span>Girls: <b>" + (g.length - b) + "</b></span>" + GlobeStay.tally(g).map(function (x) { return "<span>" + x[0] + ": <b>" + x[1] + "</b></span>"; }).join("") + "<span class=\"pr-by\">" + printed() + "</span></div>" +
+          '<table class="pr-tbl"><thead><tr><th>S.No</th><th>Adm. no.</th><th>Student name</th><th>Day / hostel</th><th>Gender</th><th>Date of birth</th><th>Father</th><th>Mother</th><th>Mobile</th></tr></thead><tbody>' + g.map(function (s, i) {
+            return "<tr><td>" + (i + 1) + "</td><td>" + esc(s.admissionNo) + "</td><td>" + esc(s.studentName) + "</td><td>" + stay(s.stay) + "</td><td>" + (s.gender === "MALE" ? "Boy" : "Girl") + '</td><td class="num">' + day(s.dob) + "</td><td>" + esc(s.fatherName) + "</td><td>" + esc(s.motherName) + "</td><td>" + esc(s.motherMobile) + "</td></tr>";
           }).join("") + "</tbody></table></section>";
       }).join(""), "Students " + (pick.cls ? place(view[0]) + " " : "") + yearName());
     }
@@ -575,18 +581,18 @@
     }
     function printStrength() {
       paper('<section class="sheet">' + head("Strength report", yearName(), "") + '<div class="pr-count">' + wings().map(function (w) { return "<span>" + w.name + ": <b>" + w.n + "</b></span>"; }).join("") + "<span>Together: <b>" + all.length + '</b></span><span class="pr-by">' + printed() + "</span></div>" +
-        '<table class="pr-tbl pr-sum"><thead><tr><th>Class</th><th>Sections or groups</th><th class="n">Boys</th><th class="n">Girls</th><th class="n">Total</th></tr></thead><tbody>' + strengthRows().map(function (r) {
-          return '<tr class="' + (r.total || "") + '"><td>' + r.cls + "</td><td>" + esc(r.secs) + '</td><td class="n">' + r.boys + '</td><td class="n">' + r.girls + '</td><td class="n"><b>' + r.n + "</b></td></tr>";
+        '<table class="pr-tbl pr-sum"><thead><tr><th>Class</th><th>Sections or groups</th><th class="n">Boys</th><th class="n">Girls</th><th class="n">Day scholars</th><th class="n">Hostelers</th><th class="n">Not given</th><th class="n">Total</th></tr></thead><tbody>' + strengthRows().map(function (r) {
+          return '<tr class="' + (r.total || "") + '"><td>' + r.cls + "</td><td>" + esc(r.secs) + '</td><td class="n">' + r.boys + '</td><td class="n">' + r.girls + '</td><td class="n">' + r.day + '</td><td class="n">' + r.hos + '</td><td class="n">' + r.nog + '</td><td class="n"><b>' + r.n + "</b></td></tr>";
         }).join("") + "</tbody></table></section>", "Strength report " + yearName());
     }
     function excel() {
       if (!window.XLSX) return toast("Excel needs the internet. Try again.");
       var ws = XLSX.utils.json_to_sheet(view.map(function (s, i) {
         return { "S.No": i + 1, "Student ID": s.id, "Class": clsName(s.className), "Section": secName(s.className, s.section), "Student name": s.studentName, "Adm. no.": s.admissionNo, "Year of joining": s.joinYear,
-          "Date of birth": day(s.dob), "Gender": s.gender === "MALE" ? "Boy" : "Girl", "Father name": s.fatherName, "Mother name": s.motherName, "Mobile": s.motherMobile, "Hostel or day": s.studentType ? stay(s.studentType) : "" };
+          "Date of birth": day(s.dob), "Gender": s.gender === "MALE" ? "Boy" : "Girl", "Father name": s.fatherName, "Mother name": s.motherName, "Mobile": s.motherMobile, "Day scholar or hosteler": stay(s.stay) };
       })), wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Students " + yearName());
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(strengthRows().map(function (r) { return { "Class": r.cls, "Sections or groups": r.secs, "Boys": r.boys, "Girls": r.girls, "Total": r.n }; })), "Strength");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(strengthRows().map(function (r) { return { "Class": r.cls, "Sections or groups": r.secs, "Boys": r.boys, "Girls": r.girls, "Day scholars": r.day, "Hostelers": r.hos, "Not given": r.nog, "Total": r.n }; })), "Strength");
       XLSX.writeFile(wb, "Globe_Students_" + (pick.cls ? pick.cls + "_" : "") + yearName() + ".xlsx");
       toast(view.length + " students in the Excel file");
     }
