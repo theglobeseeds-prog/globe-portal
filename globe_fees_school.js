@@ -4,7 +4,8 @@
    Used by openFill() of globe_fees.html, which gives D, all, place, clsName and load. */
 var SchoolFees = (function () {
   var REASON = "As in the school's fee list", M = Money, esc = M.esc, rs = M.rs;
-  var ROMAN = " I II III IV V VI VII VIII IX X".split(" "), SECTION = { O: "Orchid", T: "Tulip", P: "Pearls", R: "Ruby" };
+  var ROMAN = " I II III IV V VI VII VIII IX X".split(" "), SECTION = { O: "Orchid", T: "Tulip", P: "Pearls", R: "Ruby", CO: "CO" };
+  var hasCO = false;      // the file has a sheet named CO, so P in it is really Pearls
   var rows, notes, sheets, tuition, box, run = 0, told = false;      // told: Save was pressed once while names were still open
 
   function up(v) { return String(v == null ? "" : v).trim().replace(/\s+/g, " ").toUpperCase(); }
@@ -15,7 +16,9 @@ var SchoolFees = (function () {
 
   /* ---------- reading ---------- */
   function classOf(sheet) {
-    var m = /^(NUR|NURSERY|LKG|UKG|10|[1-9])(?:\s*([A-Z])\d?)?$/.exec(up(sheet)); if (!m) return null;
+    var m = /^(NUR|NURSERY|LKG|UKG|10|[1-9])(?:\s*(CO|[A-Z])(\d?))?$/.exec(up(sheet)); if (!m) return null;
+    if (m[1] === "6" && m[2] === "R" && m[3]) return { cls: "VI", sec: m[3] === "1" ? "Pearls" : "Ruby" };      // the school's older letters, see Sections.gs
+    if (/^[6-9]$/.test(m[1]) && m[2] === "P" && !hasCO) return { cls: ROMAN[m[1]], sec: "CO" };
     return { cls: m[1].slice(0, 3) === "NUR" ? "NURSERY" : ROMAN[m[1]] || m[1], sec: SECTION[m[2]] || "" };
   }
   // Which column is what. The school's sheets repeat PAID and BALANCE, so they are looked for after the heading they belong to.
@@ -104,15 +107,15 @@ var SchoolFees = (function () {
   // The class fee is the one most students of the class have in the file. A fee already in Fee settings stays.
   function classFees() {
     tuition = {}; var count = {};
-    rows.forEach(function (r) { if (!r.id || r.inter || !r.fee) return; var k = r.cls + (r.sec === "Pearls" ? " PEARLS" : ""); count[k] = count[k] || {}; count[k][r.fee] = (count[k][r.fee] || 0) + 1; });
+    rows.forEach(function (r) { if (!r.id || r.inter || !r.fee) return; var k = r.cls + (r.sec === "Pearls" || r.sec === "CO" ? " " + up(r.sec) : ""); count[k] = count[k] || {}; count[k][r.fee] = (count[k][r.fee] || 0) + 1; });
     var most = function (k) { return Number(Object.keys(count[k] || {}).sort(function (a, b) { return count[k][b] - count[k][a] || a - b; })[0]) || 0; };
     Object.keys(D.classes).forEach(function (c) {
-      var p = c + " PEARLS", main = most(c) || most(p); if (/INTER/.test(c) || !main) return;
+      var two = [c + " CO", c + " PEARLS"], main = most(c) || most(two[1]) || most(two[0]); if (/INTER/.test(c) || !main) return;
       if (!D.settings.tuition[c]) tuition[c] = main;
-      if (count[p] && !D.settings.tuition[p] && most(p) !== (D.settings.tuition[c] || main)) tuition[p] = most(p);
+      two.forEach(function (p) { if (count[p] && !D.settings.tuition[p] && most(p) !== (D.settings.tuition[c] || main)) tuition[p] = most(p); });
     });
   }
-  function classFee(s) { var f = function (k) { return D.settings.tuition[k] || tuition[k] || 0; }; return (s.section === "PEARLS" && f(s.className + " PEARLS")) || f(s.className); }
+  function classFee(s) { var f = function (k) { return D.settings.tuition[k] || tuition[k] || 0; }; return (/^(CO|PEARLS)$/.test(s.section) && f(s.className + " " + s.section)) || f(s.className); }
   function ready() { return rows.filter(function (r) { return r.id && !r.bad.length && !student(r.id).last; }); }
   function payload() {
     return ready().map(function (r, i) {

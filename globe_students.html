@@ -115,6 +115,7 @@
     .warn { background: #fbf1dc; box-shadow: none; color: #5d3c04; }
     .warn h3 { color: #7f5207; margin-bottom: 6px; }
     .warn ul, .doubts { padding-left: 19px; }
+    .sec-tick { display: flex; gap: 10px; align-items: center; padding: 9px 0; font-weight: 600; cursor: pointer; } .sec-tick input { width: 20px; height: 20px; }
     .warn.fix { background: #fff; box-shadow: 0 0 0 2px #e2c98f, 0 3px 12px #12304a14; color: #142636; }
     .form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; }
     .form .f > label { display: block; margin-bottom: 5px; font-size: 14.5px; font-weight: 500; }
@@ -193,7 +194,7 @@
       .p-top { padding: 16px; gap: 13px; } .p-top .face { width: 56px; height: 56px; font-size: 20px; } .p-top h2 { font-size: 19px; }
       .p-body { padding: 12px 12px 20px; } .box { padding: 14px; } .facts { gap: 11px 14px; }
       .bar span { font-size: 11px !important; letter-spacing: -.2px; padding-left: 0 !important; padding-right: 0 !important; }
-      #fStay { font-size: 15px; }
+      .tools #fStay { flex-basis: 100%; }
       .form { grid-template-columns: 1fr; }
       .p-foot { padding: 10px 12px; } .p-foot .btn { padding: 8px 11px !important; }
     }
@@ -238,6 +239,7 @@
     <div>
       <button type="button" class="btn btn-white home-btn" onclick="goHome()">← Home</button>
       <button type="button" class="btn btn-blue need" id="photoBtn" onclick="GlobePhotos.openClass()" hidden disabled>Class photos</button>
+      <button type="button" class="btn btn-gold" id="secBtn" onclick="openSections()" hidden>Correct the sections of VI to IX</button>
       <button type="button" class="btn btn-white" id="importBtn" onclick="openImport()" hidden>Import Excel</button>
       <button type="button" class="btn btn-white" onclick="load()">Refresh</button>
       <button type="button" class="btn btn-blue need" onclick="printList()" disabled>Print list</button>
@@ -259,10 +261,10 @@
     </div>
     <div class="secs" id="secs" role="group" aria-label="Choose a section" hidden></div>
     <div class="tools" id="tools" hidden>
-      <select class="sel" id="fGender" aria-label="Boys or girls"><option value="">Boys and girls</option><option value="MALE">Boys</option><option value="FEMALE">Girls</option></select>
-      <select class="sel" id="fNew" aria-label="Old or new students"><option value="">Old and new</option><option value="NEW">New this year</option><option value="OLD">Joined earlier</option></select>
+      <select class="sel" id="fGender" aria-label="Boys or girls"><option value="">Boys or girls: All</option><option value="MALE">Boys</option><option value="FEMALE">Girls</option></select>
+      <select class="sel" id="fNew" aria-label="Old or new students"><option value="">Old or new: All</option><option value="NEW">New this year</option><option value="OLD">Joined earlier</option></select>
       <select class="sel" id="fStay" aria-label="Day scholars or hostelers"></select>
-      <select class="sel" id="fPhoto" aria-label="With or without photo"><option value="">Photo or not</option><option value="YES">With photo</option><option value="NO">Without photo</option></select>
+      <select class="sel" id="fPhoto" aria-label="With or without photo"><option value="">Photo: All</option><option value="YES">With photo</option><option value="NO">Without photo</option></select>
       <button type="button" class="flag" id="stayFlag" onclick="openStay()" hidden></button>
       <button type="button" class="flag" id="fCheck" aria-pressed="false" hidden></button>
       <button type="button" class="btn btn-white" id="clearBtn" onclick="clearAll()" hidden>Clear</button>
@@ -300,7 +302,7 @@
     /* ---------- names ---------- */
     function clsName(c) { return c === "NURSERY" ? "Nursery" : c === "LKG" || c === "UKG" ? c : c === "JUNIOR INTER" ? "Inter 1st year" : c === "SENIOR INTER" ? "Inter 2nd year" : "Class " + c; }
     function isInter(c) { return /INTER/.test(c); }
-    function secName(c, s) { return isInter(c) ? s.replace("BIPC", "BiPC") : (CLASSES[c] || []).indexOf(s) === -1 ? s : s.charAt(0) + s.slice(1).toLowerCase(); }
+    function secName(c, s) { return isInter(c) ? s.replace("BIPC", "BiPC") : (CLASSES[c] || []).indexOf(s) === -1 || s === "CO" ? s : s.charAt(0) + s.slice(1).toLowerCase(); }
     function place(s) { return clsName(s.className) + (s.section ? " " + secName(s.className, s.section) : ""); }
     function yearName() { return YEAR + "-" + String(YEAR + 1).slice(2); }
     function day(v) { var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(v || ""); return m ? m[3] + " " + "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[m[2] - 1] + " " + m[1] : v || ""; }
@@ -324,7 +326,7 @@
         CLASSES = d.classes; YEAR = d.year; canImport = d.canImport; canPhoto = d.canPhoto; mine = d.mine;
         all = d.students.filter(function (s) { return s.status === "ACTIVE"; }); arrange();
         $("yearText").textContent = "Nursery to Inter, " + yearName();
-        $("importBtn").hidden = !canImport; $("excelBtn").hidden = mine; $("photoBtn").hidden = !canPhoto;
+        $("importBtn").hidden = !canImport; $("secBtn").hidden = !d.fixSections; $("excelBtn").hidden = mine; $("photoBtn").hidden = !canPhoto;
         draw(); GlobePhotos.load();
       }).catch(function (e) {
         $("data").hidden = $("tools").hidden = $("secs").hidden = $("finder").hidden = true;
@@ -361,7 +363,7 @@
       }).join("");
       var checks = all.filter(function (s) { return s.checks; }).length;
       $("fCheck").hidden = !checks; $("fCheck").textContent = checks + " to check";
-      if (!$("fStay").options.length) $("fStay").innerHTML = GlobeStay.OPTIONS;
+      if (!$("fStay").options.length) $("fStay").innerHTML = GlobeStay.OPTIONS.replace("Day and hostel", "Day scholar or hosteler: All");
       var noType = count(all, "stay", ""); $("stayFlag").hidden = !canImport || !noType; $("stayFlag").textContent = "Day scholar or hosteler not given: " + noType;
       drawSections(); drawList();
     }
@@ -655,7 +657,9 @@
     function sectionOf(c, code) {
       var names = CLASSES[c]; if (!names) return code;
       if (!names.length) return code === "S" ? "" : code;
-      if (c === "VI" && /^R(UBY )?[12]$/.test(code)) return "RUBY " + code.slice(-1);      // two groups in the file, shown as one section Ruby
+      // The school's older letters: in class VI R1 is Pearls and R2 is Ruby; P of VI to IX is CO. A file that has CO itself means Pearls by P.
+      if (c === "VI" && /^R(UBY )?[12]$/.test(code)) return code.slice(-1) === "1" ? "PEARLS" : "RUBY";
+      if (code === "P" && names.indexOf("CO") !== -1 && !file.hasCO) return "CO";
       return names.indexOf(code) !== -1 || !code ? code : names.indexOf(CODES[code]) !== -1 ? CODES[code] : null;
     }
     function openImport() {
@@ -667,7 +671,7 @@
         var f = this.files[0]; if (!f) return;
         $("imOut").innerHTML = "<h3>Reading " + esc(f.name) + "…</h3>";
         f.arrayBuffer().then(function (b) {
-          file = readFile(b, f.name); file.ask = {};
+          file = readFile(b, f.name); file.ask = {}; file.hasCO = file.list.some(function (s) { return s.section === "CO"; });
           if (!file.inter) file.list.forEach(function (s) { if (sectionOf(s.className, s.section) === null) { var k = s.className + "|" + s.section; file.ask[k] = file.ask[k] || { n: 0, to: "" }; file.ask[k].n++; } });
           return tryImport();
         }).catch(function (e) { $("imOut").innerHTML = '<h3 class="bad-txt">' + esc(e.message) + "</h3>"; });
@@ -712,6 +716,26 @@
         api({ action: "importStudents", rows: importRows() }).then(function (r) { $("importer").close(); clearFilters(); return load().then(function () { toast(r.added + " students added, " + r.updated + " changed"); }); })
           .catch(function (e) { b.disabled = false; b.textContent = "Save"; toast(e.message); });
       };
+    }
+    /* ---------- one-time correction of the sections (Admin) ---------- */
+    function openSections() {
+      var say = function (t) { $("imOut").innerHTML = '<h3 class="bad-txt">' + esc(t) + "</h3>"; };
+      $("importer").innerHTML = '<div class="im-top"><h2 id="imTitle">Correct the sections</h2><button type="button" class="x" onclick="document.getElementById(\'importer\').close()" aria-label="Close">✖</button></div><p>The first students list used other letters. This gives every student the section of the school\'s own list. Marks and fees stay with the student.</p><div id="imOut" aria-live="polite"><p>Checking…</p></div>';
+      $("importer").showModal();
+      api({ action: "fixSections", dryRun: true }).then(function (d) {
+        var name = function (c, s) { return esc(clsName(c) + " " + (/^RUBY \d$/.test(s) ? "Ruby (group " + s.slice(-1) + ")" : s === "CO" ? s : secName(c, s))); };
+        $("imOut").innerHTML = '<ul class="doubts">' + d.list.map(function (x) { return "<li>" + name(x.cls, x.from) + " becomes <b>" + name(x.cls, x.to) + "</b>: " + x.n + (x.n === 1 ? " student" : " students") + "</li>"; }).join("") + "</ul>" +
+          (d.maybe.length ? "<h3>Are these CO students?</h3><p>They are in Ruby, but they pay the CO fee. Tick them if they are in CO.</p>" + d.maybe.map(function (x) { return '<label class="sec-tick"><input type="checkbox" value="' + esc(x.id) + '"> ' + esc(x.name + ", " + clsName(x.cls)) + "</label>"; }).join("") : "") +
+          (d.fees.length ? "<p>The second fee, until now named Pearls, is named CO: " + esc(d.fees.map(function (f) { return clsName(f.cls) + " ₹" + f.fee.toLocaleString("en-IN"); }).join(", ")) + ". No student's fee changes.</p>" : "") +
+          (d.days ? "<p>Attendance that is already marked goes with the student.</p>" : "") +
+          '<p class="bad-txt" id="secSay" role="alert"></p><div class="im-foot"><button type="button" class="btn btn-white" onclick="document.getElementById(\'importer\').close()">Cancel</button><button type="button" class="btn btn-gold" id="secSave">Correct the sections</button></div>';
+        $("secSave").onclick = function () {
+          var b = this, also = Array.from($("imOut").querySelectorAll("input:checked")).map(function (x) { return x.value; }); b.disabled = true; b.textContent = "Saving…";
+          var n = d.changed + also.length;
+          api({ action: "fixSections", dryRun: false, also: also, changed: n }).then(function (r) { $("importer").close(); clearFilters(); return load().then(function () { toast(r.changed + " students have the right section now"); }); })
+            .catch(function (e) { b.disabled = false; b.textContent = "Correct the sections"; $("secSay").textContent = e.message; });
+        };
+      }).catch(function (e) { say(e.message); });
     }
     function clearFilters() { pick = { cls: "", sec: null, check: false }; $("q").value = ""; $("fGender").value = ""; $("fNew").value = ""; $("fStay").value = ""; $("fPhoto").value = ""; }
 
