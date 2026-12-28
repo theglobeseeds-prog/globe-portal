@@ -12,8 +12,17 @@
 
   function getToken() { try { return sessionStorage.getItem("globeToken") || ""; } catch (e) { return ""; } }
 
+  // Home keeps the opened pages and the server's answers in its own memory (globe_keep.js). null when there is no Home around this page.
+  function keeper() { try { return window.top.GlobeKeep || null; } catch (e) { return null; } }
+
+  // Lists of staff, attendance, payroll and time table are not written to the browser's storage any more: they stay in memory only.
+  var LISTS = /^globe_\w*cache_v\d+$/, setItem = Storage.prototype.setItem;
+  Storage.prototype.setItem = function (k, v) { if (!LISTS.test(k)) setItem.call(this, k, v); };
+  [sessionStorage, localStorage].forEach(function (st) { try { Object.keys(st).forEach(function (k) { if (LISTS.test(k)) st.removeItem(k); }); } catch (e) {} });
+
   // Staff data is cached by the pages under "globe..." names: remove it at logout. Unsent form drafts stay.
   function clearSession() {
+    var K = keeper(); if (K) K.clear(window === window.top ? null : window);
     [sessionStorage, localStorage].forEach(function (st) {
       try {
         Object.keys(st).forEach(function (k) {
@@ -23,8 +32,12 @@
     });
   }
 
+  var going = false;
   function toLogin() {
+    if (going) return; going = true;
+    var K = keeper(), n = K ? K.unsaved() : 0;
     clearSession();
+    if (n) alert("Your login has ended. What was not saved in the open pages is cleared. Please sign in again.");
     try { window.top.location.href = "index.html"; } catch (e) { window.location.href = "index.html"; }
   }
 
@@ -45,7 +58,14 @@
     card.appendChild(text); card.appendChild(btn); box.appendChild(card); document.body.appendChild(box);
   }
 
+  // Reading goes through the kept answers; saving throws them away first.
   function call(body) {
+    var K = keeper(), act = String(body.action || "");
+    if (!K) return send(body);
+    return /^get[A-Z]/.test(act) ? K.read(window, body, send) : K.write(window, body, send);
+  }
+
+  function send(body) {
     body.token = getToken();
     return realFetch(call.url, {
       method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, redirect: "follow", body: JSON.stringify(body)
@@ -127,6 +147,16 @@
       document.body.appendChild(bg);
     }, function () { alert("Photo not available"); });
   }, true);
+
+  /* ---------- for the pages that stay open behind Home ---------- */
+  ["input", "change", "click"].forEach(function (n) {
+    document.addEventListener(n, function (e) {
+      var K = e.isTrusted && keeper(); if (!K) return;
+      var b = n === "click" && e.target.closest && e.target.closest("button");
+      if (b && /^(refresh|try again)$/i.test(b.textContent.trim())) K.force(window);     // the person asks for new: really ask the server
+      K.touch(window, e.target, n !== "click");
+    }, true);
+  });
 
   /* ---------- page guard ---------- */
   window.GlobeSecure = {

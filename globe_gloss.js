@@ -48,7 +48,11 @@
     box.innerHTML = BODY[this.style]();
   }
   Loader.prototype = {
-    show: function (msg) { clearTimeout(this.t); this.box.style.display = "flex"; this.box.classList.remove("gl-out"); if (msg) this.msg(msg); },
+    // It comes only when the wait is longer than a moment: what is already here shows without it.
+    show: function (msg) {
+      var b = this.box; clearTimeout(this.t); clearTimeout(this.d); b.classList.remove("gl-out"); if (msg) this.msg(msg);
+      if (b.style.display !== "flex") { b.style.display = "none"; this.d = setTimeout(function () { b.style.display = "flex"; }, 350); }
+    },
     msg: function (m) { this.box.querySelector(".gl-msg").textContent = m; },
     set: function (p) {
       p = Math.max(0, Math.min(100, p)); this.at = p; this.box.style.setProperty("--p", p.toFixed(2));
@@ -68,7 +72,7 @@
       if (!this.steps[name]) { this.steps[name] = document.createElement("li"); this.steps[name].textContent = name; ul.appendChild(this.steps[name]); }
       if (done) this.steps[name].className = "ok";
     },
-    hide: function () { var b = this.box; b.classList.add("gl-out"); clearTimeout(this.t); this.t = setTimeout(function () { b.style.display = "none"; }, 260); }
+    hide: function () { var b = this.box; clearTimeout(this.d); if (b.style.display !== "flex") return; b.classList.add("gl-out"); clearTimeout(this.t); this.t = setTimeout(function () { b.style.display = "none"; }, 260); }
   };
 
   var total = 0, done = 0, live = null;
