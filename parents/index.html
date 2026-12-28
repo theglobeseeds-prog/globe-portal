@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#12304a">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Parents | The Globe</title>
+<link rel="icon" href="logo_full.webp">
+<link rel="manifest" href="parents.webmanifest">
+<link rel="apple-touch-icon" href="../app_icon_apple.png">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#12304a;--blue:#1f5f8b;--soft:#e3edf4;--gold:#e3b45c;--goldsoft:#fbf3e1;--bg:#edf1f5;--line:#d5dde4;--text:#142636;--muted:#526270;--red:#b3372f;--redbg:#fbeceb;--green:#22704f;--greenbg:#e0f1e8;--amber:#7f5207;--amberbg:#fbf1dc;--pale:#b9cbd9}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:400 16px/1.4 Outfit,'Segoe UI',sans-serif;color:var(--text);background:var(--bg);min-height:100vh;font-variant-numeric:tabular-nums}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}a{color:inherit;text-decoration:none}
+:focus-visible{outline:3px solid #c97a12;outline-offset:2px}
+section{max-width:480px;margin:auto;min-height:100vh;padding-bottom:104px}[hidden]{display:none!important}
+.top{background:var(--navy);color:#fff;padding:16px 18px 18px}
+.brand{display:flex;align-items:center;gap:10px}.brand span{background:#fff;border-radius:11px;width:42px;height:42px;display:grid;place-items:center}.brand img{width:36px}
+.brand b{font-size:18px;font-weight:600;line-height:1.15;flex:1}.brand small{display:block;font-size:13px;font-weight:400;color:var(--pale)}
+.brand button{border:1px solid #3d607d;border-radius:10px;min-height:40px;padding:0 13px;font-size:14px}
+.kids{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(46%,1fr);overflow-x:auto;gap:4px;margin-top:16px;background:#0c2338;border-radius:13px;padding:4px}
+.kids button{text-align:left;border-radius:10px;padding:8px 12px;color:var(--pale);font-size:13px}.kids button b{display:block;font-size:16px;font-weight:600}.kids button.on{background:#fff;color:var(--muted)}.kids button.on b{color:var(--navy)}
+.bar{display:flex;align-items:center;gap:12px}.bar h1{font-size:21px;font-weight:600;line-height:1.2;flex:1}.bar small{display:block;font-size:14px;font-weight:400;color:var(--pale)}
+.back{width:42px;height:42px;border-radius:11px;background:#234a69;display:grid;place-items:center}
+main{padding:16px}
+.box{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+h2{font-size:17px;font-weight:600;color:var(--navy);margin:20px 2px 9px}
+.mute{color:var(--muted);font-size:14px}
+.today{display:flex;align-items:center;gap:14px}.today i{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;flex:none}
+.today b{display:block;font-size:23px;font-weight:600;line-height:1.15}
+.p i{background:var(--greenbg);color:var(--green)}.p b{color:var(--green)}.a i{background:var(--redbg);color:var(--red)}.a b{color:var(--red)}
+.who{border-top:1px solid var(--line);margin-top:14px;padding-top:12px;display:flex;justify-content:space-between;font-size:15px}.who b{font-weight:600}
+.call{display:block;text-align:center;border:1.5px solid var(--blue);color:var(--blue);border-radius:12px;padding:12px;font-weight:600;margin-top:14px}
+.rows{padding:0 16px}.rows>*{width:100%;text-align:left;display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--line)}.rows>*:first-child{border:0}
+.rows>* >span:first-child{flex:1}.rows b{display:block;font-weight:600;font-size:16px;color:var(--navy)}.rows small{font-size:14px;color:var(--muted);display:block}
+.rows strong{font-size:17px;font-weight:600;text-align:right;white-space:nowrap}
+.r{color:var(--red)!important}.g{color:var(--green)!important}
+.tag{font-size:13px;font-weight:600;border-radius:8px;padding:3px 9px;background:var(--greenbg);color:var(--green);white-space:nowrap}.tag.o{background:var(--redbg);color:var(--red)}.tag.y{background:var(--goldsoft);color:var(--amber)}
+.chev{color:#8295a5;flex:none}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:6px 4px 12px}
+nav button{display:grid;justify-items:center;gap:3px;font-size:12px;color:var(--muted);padding:5px 0;border-top:3px solid transparent}nav button.on{color:var(--navy);font-weight:600;border-color:var(--gold)}
+.three{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}.three>div+div{border-left:1px solid var(--line)}.three b{display:block;font-size:24px;font-weight:600;line-height:1.2;color:var(--navy)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}.cal span{font-size:13px;color:var(--muted);padding:2px 0}
+.cal b{height:43px;border-radius:10px;display:grid;place-content:center;font-weight:500;font-size:16px;line-height:1.05;color:#8295a5}.cal b small{font-size:11px;font-weight:600}
+.cal .P{background:var(--greenbg);color:var(--green)}.cal .A{background:var(--red);color:#fff}.cal .L{background:var(--gold);color:var(--navy)}.cal .H{background:var(--soft);color:var(--blue)}.cal .now{outline:2px solid var(--navy)}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;font-size:13.5px;color:var(--muted)}.key i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px}
+.month{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.month b{font-size:18px;font-weight:600;color:var(--navy)}.month button:disabled{opacity:.35}.month button{width:42px;height:38px;border:1px solid var(--line);border-radius:10px;display:grid;place-items:center}
+.due{font-size:33px;font-weight:600;line-height:1.15}.meter{height:9px;border-radius:9px;background:var(--soft);margin:14px 0 9px;overflow:hidden}.meter i{display:block;height:100%;background:var(--green)}
+.two{display:flex;justify-content:space-between;font-size:15px}.two b{font-weight:600}
+.days{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:14px}.days button{background:#fff;border:1px solid var(--line);border-radius:11px;min-height:44px;font-weight:500}.days .on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.per{display:grid;grid-template-columns:62px 1fr auto;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}.per:first-child{border:0}.per span{font-size:14px;color:var(--muted);line-height:1.25}.per b{font-weight:600;color:var(--navy);font-size:17px}.per em{font-style:normal;font-size:14.5px;color:var(--muted)}
+.brk{background:var(--goldsoft);color:var(--amber);margin:0 -16px;padding:5px 16px;font-size:14px}
+.exam{display:flex;gap:8px;margin-bottom:14px}.exam button{background:#fff;border:1px solid var(--line);border-radius:11px;padding:9px 17px;font-weight:500}.exam .on{background:var(--navy);color:#fff}
+table{width:100%;border-collapse:collapse}th{font-size:13.5px;font-weight:500;color:var(--muted);text-align:right;padding-bottom:7px}th:first-child,td:first-child{text-align:left}td{text-align:right;padding:6px 0;border-top:1px solid var(--line);font-size:16px}td:first-child{font-weight:600;color:var(--navy)}td:last-child{font-weight:600;width:62px}
+.big{display:block;width:100%;text-align:center;background:var(--blue);color:#fff;border-radius:12px;padding:14px;font-weight:600;font-size:17px}
+.date{width:54px;flex:none!important;text-align:center;border-radius:11px;background:var(--soft);color:var(--blue);padding:6px 0;font-size:13px;line-height:1.15}.date b{font-size:20px!important}
+.sign{background:var(--navy);color:#fff;padding:0 20px 28px!important;max-width:480px}.sign .hd{text-align:center;padding:38px 0 24px}.sign .hd span{display:inline-grid;place-items:center;width:104px;height:104px;border-radius:28px;background:#fff}.sign .hd img{width:90px}.sign .hd h1{font-size:28px;font-weight:600;margin-top:15px;line-height:1.15}.sign .hd p{color:var(--pale)}
+.panel{background:#fff;color:var(--text);border-radius:22px;padding:24px 20px}.panel h3{font-size:23px;font-weight:600;color:var(--navy)}.panel label{display:block;font-weight:500;margin:18px 0 7px}
+.inp{width:100%;height:54px;border:1.5px solid #9fb0bd;border-radius:12px;padding:0 15px;font-size:19px;background:#fff}
+.pins{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}.pins i{height:52px;border:1.5px solid #9fb0bd;border-radius:11px;display:grid;place-items:center;font-style:normal;font-size:26px}
+.panel .big{margin-top:22px}.link{display:block;text-align:center;color:var(--blue);font-weight:600;padding:15px 0 2px}
+.hint{background:var(--goldsoft);color:#5f3f08;border-radius:12px;padding:12px 14px;font-size:15px;margin-top:16px}.foot{text-align:center;color:var(--pale);font-size:15px;margin-top:20px}
+.inp.pin{letter-spacing:.5em;font-size:24px;text-align:center;padding-left:.5em}
+.big:disabled{opacity:.6}.err{background:var(--redbg);color:#8f2a23;border-radius:12px;padding:11px 14px;margin-top:16px;font-size:15px}.link{width:100%}
+.note{background:var(--goldsoft);color:#5f3f08;border-radius:12px;padding:10px 14px;font-size:14.5px;margin-bottom:14px}
+.none{text-align:center;color:var(--muted);padding:30px 18px}.none b{display:block;color:var(--navy);font-weight:600;font-size:18px;margin-bottom:4px}
+.bars .b{display:grid;grid-template-columns:minmax(74px,26%) 1fr 48px;gap:10px;align-items:center;padding:7px 0;font-size:15px}.bars .b>span:first-child{font-weight:500;color:var(--navy);overflow-wrap:anywhere}.bars .t{height:14px;background:linear-gradient(90deg,#dde6ed 1px,transparent 1px) 0 0/25% 100%;border-right:1px solid #dde6ed}.bars .t i{display:block;height:14px;background:var(--blue);border-radius:0 4px 4px 0}.bars .b strong{text-align:right;font-weight:600}
+.bars .ax{display:grid;grid-template-columns:minmax(74px,26%) 1fr 48px;gap:10px;font-size:12.5px;color:var(--muted)}.bars .ax div{display:flex;justify-content:space-between}
+.head2{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}.head2 b{font-size:17px;font-weight:600;color:var(--navy)}
+.face{display:flex;align-items:center;gap:14px}.face i,.face img{width:76px;height:76px;border-radius:20px;flex:none;object-fit:cover}.face i{display:grid;place-items:center;background:var(--soft);color:var(--blue);font-style:normal;font-weight:600;font-size:27px}.face b{font-size:20px;font-weight:600;color:var(--navy);display:block;line-height:1.2}
+dl{display:grid;grid-template-columns:auto 1fr;gap:0}dt{padding-right:16px!important}dt,dd{padding:10px 0;border-top:1px solid var(--line)}dt:first-of-type,dt:first-of-type+dd{border:0}dt{color:var(--muted);font-size:15px}dd{text-align:right;font-weight:500;overflow-wrap:anywhere}
+.exam{overflow-x:auto}.exam button{white-space:nowrap}.i{border:0}.i i{width:42px!important;height:42px!important}
+.load{display:grid;place-items:center;min-height:60vh;color:var(--muted)}.off{color:var(--muted)!important}.tag.g{background:var(--soft);color:var(--blue)}
+.today .h{background:var(--soft);color:var(--blue)}.rows .per b{display:inline}
+@media print{nav,.back,.exam,.big,.noprint{display:none!important}.top{background:none;color:#000;padding:0 0 10px}.bar small{color:#333}body{background:#fff}main{padding:0}.box{break-inside:avoid}section{padding:0;max-width:none}}
+@media (prefers-reduced-motion:no-preference){.box{animation:in .18s ease-out}@keyframes in{from{opacity:.4}}}</style>
+</head>
+<body><div id="app"></div>
+<script>
+/* The parents' page. It only knows the parents' server; the staff portal and its login are not used here.
+   Everything shown comes from "home" of ParentsServer.gs, for this phone number's own children. */
+var SERVER = "https://script.google.com/macros/s/AKfycbzIEbhsdEOuRlJLxgrhyhpAOMRXaYIoxEB4wo2cwlQfVt5lU1kdExSGWnbVm_QbrzPaYg/exec";      // the /exec address of the parents' Apps Script project. Empty = not open yet.
+var $ = function (s) { return document.querySelector(s); }, app = $("#app"), D = null, kid = 0, view = "home", month = "", dow = 0, exam = 0, photos = {}, lastErr = "";
+function esc(v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
+function get(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
+function put(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
+var I = function (d, s) { return '<svg width="' + (s || 24) + '" height="' + (s || 24) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>"; };
+var IC = { home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', att: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/>', fees: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>',
+  marks: '<path d="M6 3h9l4 4v14H6zM9 17v-3M12 17v-6M15 17v-4"/>', me: '<circle cx="12" cy="8" r="4"/><path d="M4.500 20c0-8 15-8 15 0"/>', l: '<path d="M15 5l-7 7 7 7"/>', r: '<path d="M9 5l7 7-7 7"/>', ok: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', x: '<path d="M7 7l10 10M17 7L7 17"/>', wait: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3 2"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/>' };
+var MON = "January February March April May June July August September October November December".split(" "), DAY = "Sunday Monday Tuesday Wednesday Thursday Friday Saturday".split(" ");
+function at(d) { return new Date(d + "T00:00:00Z"); }
+function dm(d, y) { return Number(d.slice(8)) + " " + MON[d.slice(5, 7) - 1] + (y ? " " + d.slice(0, 4) : ""); }
+function long(d) { return DAY[at(d).getUTCDay()] + ", " + dm(d); }
+function rs(n) { return "₹" + Number(n).toLocaleString("en-IN"); }
+function nice(v) { return String(v || "").toLowerCase().replace(/(^|[\s.\/(-])([a-z])/g, function (m, a, b) { return a + b.toUpperCase(); }); }
+function cls(k) { var c = nice(k.className).replace(/^(lkg|ukg|[ivx]+)$/i, function (m) { return m.toUpperCase(); }), s = nice(k.section).replace(/^(Co|Mpc|Mec|Cec)$/, function (m) { return m.toUpperCase(); }).replace("Bipc", "BiPC"); return (c + " " + s).trim(); }
+function n1(n, one) { return n + " " + one + (n === 1 ? "" : "s"); }
+
+/* ---------- the server ---------- */
+function call(body) {
+  body.token = get("parentsToken");
+  return fetch(SERVER, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) }).then(function (r) { return r.json(); }, function () { throw new Error("No internet, or the school's server did not answer. Please try again."); }).then(function (d) {
+    if (d.ok) { if (d.token) put("parentsToken", d.token); return d; }
+    if (d.code === "LOGIN_REQUIRED" || d.code === "CLOSED" && get("parentsToken")) { out(d.code === "CLOSED" ? d.error : ""); throw new Error(d.error); }
+    if (d.code === "CHANGE_PIN") { pinPage(true); throw new Error(""); }
+    throw new Error(d.error || "Please try again.");
+  });
+}
+function keep(d) { D = d; delete d.token; put("parentsData", JSON.stringify(d)); if (kid >= d.kids.length) kid = 0; }
+function out(why) { put("parentsToken", ""); put("parentsData", ""); D = null; kid = 0; photos = {}; view = "home"; history.replaceState(null, "", location.pathname); loginPage(why); }
+function refresh() { return call({ action: "home" }).then(function (d) { lastErr = ""; keep(d); show(true); }, function (e) { if (!e.message || !get("parentsToken")) return; lastErr = e.message; if (D) show(true); else app.innerHTML = '<section><main><div class="box none"><b>Could not open</b>' + esc(e.message) + '<button class="big" style="margin-top:18px" data-do="again">Try again</button></div></main></section>'; }); }
+
+/* ---------- sign in and PIN ---------- */
+function sign(body, foot) { document.body.style.background = "#12304a"; app.innerHTML = '<section class="sign"><div class="hd"><span><img src="logo_full.webp" alt="The Globe logo"></span><h1>The Globe</h1><p>School &amp; Junior College, Madhurawada</p></div>' + body + (foot || "") + "</section>"; scrollTo(0, 0); }
+var PIN = 'class="inp pin" type="password" inputmode="numeric" maxlength="6" required';
+function form(run) {
+  var f = $("form"), b = f.querySelector(".big"), e = f.querySelector(".err"), word = b.textContent;
+  f.querySelectorAll(".pin").forEach(function (i) { i.oninput = function () { i.value = i.value.replace(/\D/g, ""); }; });
+  f.onsubmit = function (ev) {
+    ev.preventDefault(); e.hidden = true; var bad = function (x) { b.disabled = false; b.textContent = word; if (!x.message || !f.isConnected) return; e.textContent = x.message; e.hidden = false; };
+    b.disabled = true; b.textContent = "Please wait…";
+    try { run(f.elements).catch(bad); } catch (x) { bad(x); }
+  };
+}
+function loginPage(msg) {
+  if (!SERVER) return sign('<div class="panel"><h3>Opening soon</h3><p class="mute" style="margin-top:6px">The parents\' login is not open yet.</p></div>');
+  sign('<form class="panel"><h3>Parents sign in</h3><p class="mute">See your child\'s attendance, fees and marks</p><label for="ph">Mobile number given to the school</label><input class="inp" id="ph" name="phone" type="tel" inputmode="numeric" autocomplete="username" maxlength="14" required value="' + esc(get("parentsPhone")) + '"><label for="pn">6-digit PIN</label><input id="pn" name="pin" autocomplete="current-password" ' + PIN + '><p class="err" role="alert"' + (msg ? "" : " hidden") + ">" + esc(msg || "") + '</p><button class="big">Sign in</button><button type="button" class="link" data-do="forgot">Forgot PIN?</button><p class="hint" id="forgot" hidden>Please go to the school office. If you call them, they call back the number you gave to the school.</p></form>', '<p class="foot">The first PIN is given by the school office.</p>');
+  form(function (f) {
+    var p = f.phone.value.trim();
+    return call({ action: "login", phone: p, pin: f.pin.value }).then(function (d) { put("parentsPhone", p); if (d.mustChange) pinPage(true); else { keep(d); view = "home"; show(); } });
+  });
+}
+function pinPage(first) {
+  sign('<form class="panel"><h3>' + (first ? "Make your own PIN" : "Change PIN") + '</h3><p class="mute">' + (first ? "Only the first time. The school's PIN stops working after this." : "Other phones signed in with this number are signed out.") + "</p>" + (first ? "" : '<label for="p0">Present PIN</label><input id="p0" name="old" autocomplete="current-password" ' + PIN + ">") +
+    '<label for="p1">New 6-digit PIN</label><input id="p1" name="a" autocomplete="new-password" ' + PIN + '><label for="p2">Same PIN again</label><input id="p2" name="b" autocomplete="new-password" ' + PIN + '><p class="hint">Do not use 123456, a birth date or your phone number. Do not tell the PIN to anyone.</p><p class="err" role="alert" hidden></p><button class="big">Save and open</button><button type="button" class="link" data-do="' + (first ? "out" : "back") + '">' + (first ? "Sign out" : "Go back") + "</button></form>");
+  form(function (f) {
+    if (f.a.value.length !== 6) throw new Error("The PIN must be 6 numbers");
+    if (f.a.value !== f.b.value) throw new Error("The two PINs are not the same");
+    return call({ action: "setPin", oldPin: first ? "" : f.old.value, newPin: f.a.value }).then(function (d) { keep(d); view = "home"; show(); });
+  });
+}
+
+/* ---------- days ---------- */
+// As holOn_ of the school's server: the Holidays page, Sundays and second Saturdays.
+function off(d) {
+  var h = D.holidays.filter(function (x) { return x.from <= d && d <= x.to; })[0]; if (h) return h.title;
+  var w = at(d).getUTCDay(), n = Number(d.slice(8)); return w === 0 ? "Sunday" : w === 6 && n > 7 && n < 15 ? "Second Saturday" : "";
+}
+function mark(k, d) { var m = (k.days[d.slice(0, 7)] || "")[d.slice(8) - 1]; return m && m !== "." ? m : ""; }
+function sum(k) {
+  var s = { P: 0, A: 0, L: 0, V: 0, H: 0, all: 0 };
+  Object.keys(k.days).forEach(function (m) { k.days[m].split("").forEach(function (c) { if (c !== ".") { s[c]++; s.all++; } }); });
+  s.pc = s.all ? Math.round((s.P + s.L + s.H / 2) * 100 / s.all) : null; return s;
+}
+
+/* ---------- pages ---------- */
+var NAV = [["home", "Home"], ["att", "Attendance"], ["fees", "Fees"], ["marks", "Marks"], ["me", "Profile"]], OPEN = {};
+function nav() { return '<nav aria-label="Menu">' + NAV.filter(function (n) { return n[0] !== "fees" || D.showFees; }).map(function (n) { return '<button data-go="' + n[0] + '" class="' + (n[0] === view ? "on" : "") + '"' + (n[0] === view ? ' aria-current="page"' : "") + ">" + I(IC[n[0]]) + n[1] + "</button>"; }).join("") + "</nav>"; }
+function bar(t, k) { return '<div class="top bar"><button class="back" data-go="home" aria-label="Back to Home">' + I(IC.l) + "</button><h1>" + t + "<small>" + esc(nice(k.name) + ", " + cls(k)) + "</small></h1></div>"; }
+function none(t, p) { return '<div class="box none"><b>' + t + "</b>" + p + "</div>"; }
+function row(go, t, s, v, c) { return '<button data-go="' + go + '"><span><b>' + t + "</b><small>" + s + '</small></span><strong class="' + (c || "") + '">' + v + '</strong><span class="chev">' + I(IC.r, 18) + "</span></button>"; }
+function callBtn() { return D.officePhone ? '<a class="call" href="tel:' + esc(D.officePhone) + '">Call the school office</a>' : ""; }
+function bars(x) {
+  return '<div class="bars">' + x.rows.map(function (r) { return '<div class="b"><span>' + esc(nice(r.name)) + '</span><div class="t"><i style="width:' + (r.pc || 0) + '%"></i></div><strong>' + (r.pc === null ? "Absent" : Math.round(r.pc) + "%") + "</strong></div>"; }).join("") + '<div class="ax"><span></span><div><span>0</span><span>50</span><span>100%</span></div><span></span></div></div>';
+}
+function nextOff() { return D.holidays.filter(function (h) { return h.to >= D.today; }).sort(function (a, b) { return a.from < b.from ? -1 : 1; })[0]; }
+function table(k, d) { return (D.tables[k.className + "|" + k.section] || []).filter(function (p) { return p[0] === d; }); }
+
+OPEN.home = function (k) {
+  var m = mark(k, D.today), h = off(D.today), s = sum(k), f = k.fees, e = k.exams[0], t = table(k, at(D.today).getUTCDay()).filter(function (p) { return !p[4]; }), n = nextOff();
+  var now = m === "P" ? ["p", "ok", "Present today"] : m === "L" ? ["p", "ok", "Present, came late"] : m === "A" ? ["a", "x", "Absent today"] : m === "V" ? ["", "wait", "On leave today"] : m === "H" ? ["", "wait", "Half day today"] : h ? ["", "sun", h === "Sunday" || h === "Second Saturday" ? "No school today" : "Holiday today"] : ["", "wait", "Not marked yet"];
+  var fees = !f || !D.showFees ? "" : f.none ? row("fees", "Fees", "Not entered yet", "", "") : row("fees", "Fees", f.due ? "Last date is over" : f.balance ? "Paid up to date" : "All paid", f.due ? rs(f.due) + " due" : "No due", f.due ? "r" : "g");
+  return '<div class="top"><div class="brand"><span><img src="logo_full.webp" alt=""></span><b>The Globe<small>School &amp; Junior College</small></b></div><div class="kids">' + D.kids.map(function (x, i) { return '<button data-kid="' + i + '" class="' + (i === kid ? "on" : "") + '" aria-pressed="' + (i === kid) + '"><b>' + esc(nice(x.name)) + "</b>" + esc(cls(x)) + "</button>"; }).join("") + "</div></div><main>" +
+    '<div class="box"><div class="today ' + now[0] + '"><i class="h">' + I(IC[now[1]], 28) + "</i><div><b>" + now[2] + '</b><span class="mute">' + esc(long(D.today)) + (h && !m && h !== "Sunday" ? ". " + esc(h) : "") + "</span></div></div>" + (k.teacher ? '<div class="who"><span class="mute">Class teacher</span><b>' + esc(nice(k.teacher)) + "</b></div>" : "") + (m === "A" ? callBtn() : "") + "</div>" +
+    '<div class="box rows">' + row("att", "Attendance", s.all ? (s.A ? n1(s.A, "day") + " absent" : "No day absent") + " since " + dm(D.attFrom) : "No days marked yet", s.all ? s.pc + "%" : "") + fees + "</div>" +
+    '<div class="box rows">' + row("tt", "Time table", t.length ? "Today starts with " + esc(nice(t[0][2])) : "See the week", t.length ? n1(t.length, "period") : "") + row("marks", "Report card", e ? esc(e.name) + (e.grade ? ", grade " + esc(e.grade) : "") : "No marks are shown yet", e && e.got !== null ? e.got + " / " + e.max : "") + row("hol", "Holidays", n ? "Next: " + esc(n.title) : "See the list", n ? Number(n.from.slice(8)) + " " + MON[n.from.slice(5, 7) - 1].slice(0, 3) : "") + "</div>" +
+    (e ? '<div class="box"><div class="head2"><b>Performance</b><span class="mute">' + esc(e.name) + "</span></div>" + bars(e) + "</div>" : "") + "</main>";
+};
+OPEN.att = function (k) {
+  var s = sum(k), first = D.attFrom || D.today; month = month || D.today.slice(0, 7);
+  if (!s.all) return bar("Attendance", k) + "<main>" + none("No days marked yet", "The calendar fills when the school marks attendance.") + "</main>";
+  var n = new Date(Date.UTC(month.slice(0, 4), month.slice(5), 0)).getUTCDate(), c = "SMTWTFS".split("").map(function (x) { return "<span>" + x + "</span>"; }).join("") + "<b></b>".repeat(at(month + "-01").getUTCDay()), list = [], W = { P: ["P", "P"], A: ["A", "A"], L: ["L", "Late"], V: ["H", "Lve"], H: ["L", "Half"] };
+  for (var i = 1; i <= n; i++) { var d = month + "-" + ("0" + i).slice(-2), m = mark(k, d), h = off(d), w = m ? W[m] : h && h !== "Sunday" ? ["H", "Hol"] : ["", ""]; c += '<b class="' + w[0] + (d === D.today ? " now" : "") + '">' + i + (w[1] ? "<small>" + w[1] + "</small>" : "") + "</b>"; if (m && m !== "P") list.unshift([d, m]); }
+  return bar("Attendance", k) + '<main><div class="box three"><div><b>' + s.pc + '%</b><span class="mute">since ' + Number(first.slice(8)) + " " + MON[first.slice(5, 7) - 1].slice(0, 3) + '</span></div><div><b class="' + (s.A ? "r" : "") + '">' + s.A + '</b><span class="mute">' + (s.A === 1 ? "day" : "days") + ' absent</span></div><div><b>' + s.L + '</b><span class="mute">' + (s.L === 1 ? "day" : "days") + " late</span></div></div>" +
+    '<div class="box"><div class="month"><button data-mon="-1" aria-label="Month before"' + (month <= first.slice(0, 7) ? " disabled" : "") + ">" + I(IC.l, 18) + "</button><b>" + MON[month.slice(5) - 1] + " " + month.slice(0, 4) + '</b><button data-mon="1" aria-label="Next month"' + (month >= D.today.slice(0, 7) ? " disabled" : "") + ">" + I(IC.r, 18) + '</button></div><div class="cal">' + c + '</div><div class="key"><span><i style="background:#9fd0b7"></i>Present</span><span><i style="background:var(--red)"></i>Absent</span><span><i style="background:var(--gold)"></i>Came late</span><span><i style="background:#b5cfe0"></i>Holiday or leave</span></div></div>' +
+    (list.length ? '<div class="box rows">' + list.map(function (x) { return "<div><span><b>" + long(x[0]) + '</b></span><strong class="' + (x[1] === "A" ? "r" : "off") + '">' + { A: "Absent", L: "Came late", V: "Leave", H: "Half day" }[x[1]] + "</strong></div>"; }).join("") + "</div>" : "") + "</main>";
+};
+OPEN.fees = function (k) {
+  var f = k.fees, st = { PAID: ["Paid", ""], DUE: ["Due", "o"], LATER: ["Later", "g"] };
+  if (!f || f.none) return bar("Fees", k) + "<main>" + none("Fees are not entered yet", "Please ask the school office.") + "</main>";
+  return bar("Fees " + esc(D.year), k) + '<main><div class="box"><span class="mute">' + (f.due ? "To pay now" : f.balance ? "Nothing to pay now. Balance for the year" : "All fees are paid") + '</span><div class="due ' + (f.due ? "r" : "g") + '">' + rs(f.due || f.balance) + '</div><div class="meter"><i style="width:' + (f.total ? Math.min(100, f.paid * 100 / f.total) : 0) + '%"></i></div><div class="two"><span>Paid <b class="g">' + rs(f.paid) + "</b></span><span>Fee for the year <b>" + rs(f.total) + "</b></span></div>" +
+    (f.heads.length > 1 ? '<div class="who" style="display:block">' + f.heads.map(function (h) { return '<div class="two"><span class="mute">' + esc(h[0]) + "</span><span>" + rs(h[1]) + "</span></div>"; }).join("") + "</div>" : "") + "</div><h2>Terms</h2><div class=\"box rows\">" + f.terms.map(function (t) { var x = st[t.state], part = t.paid && t.state !== "PAID"; return "<div><span><b>" + esc(t.name) + "</b><small>" + (part ? rs(t.paid) + " paid, " + rs(t.amount - t.paid) + " left" : t.date ? "Last date " + dm(t.date, 1) : "") + "</small></span><strong>" + rs(t.amount) + '</strong><span class="tag ' + x[1] + '">' + x[0] + "</span></div>"; }).join("") + "</div>" +
+    (f.receipts.length || f.before ? '<h2>Receipts</h2><div class="box rows">' + f.receipts.map(function (r, i) { return '<button data-rc="' + i + '"><span><b>Receipt ' + esc(r.no) + "</b><small>" + dm(r.date, 1) + ", " + esc(r.mode === "UPI" ? r.mode : nice(r.mode)) + "</small></span><strong>" + rs(r.total) + '</strong><span class="chev">' + I(IC.r, 18) + "</span></button>"; }).join("") + (f.before ? "<div><span><b>Paid before the portal</b><small>See the paper receipts</small></span><strong>" + rs(f.before) + "</strong></div>" : "") + "</div>" : "") + '<p class="mute" style="padding:0 4px">Fees are paid at the school office. If something here looks wrong, please ask them.</p></main>';
+};
+OPEN.rc = function (k) {
+  var r = k.fees && k.fees.receipts && k.fees.receipts[exam]; if (!r) { view = "fees"; return OPEN.fees(k); }
+  return bar("Receipt " + esc(r.no), k) + '<main><div class="box"><span class="mute">Paid</span><div class="due g">' + rs(r.total) + "</div><dl style=\"margin-top:12px\"><dt>Date</dt><dd>" + dm(r.date, 1) + "</dd><dt>Paid by</dt><dd>" + esc(r.mode === "UPI" ? r.mode : nice(r.mode)) + "</dd>" + r.items.map(function (x) { return "<dt>" + esc(x[0]) + "</dt><dd>" + rs(x[1]) + "</dd>"; }).join("") + '</dl></div><p class="mute" style="padding:0 4px">This page is for information. The receipt of the school office is the proof of payment.</p></main>';
+};
+OPEN.tt = function (k) {
+  var w = at(D.today).getUTCDay(), d = dow || w || 1, p = table(k, d), any = (D.tables[k.className + "|" + k.section] || []).length;
+  return bar("Time table", k) + '<main><div class="days">' + [1, 2, 3, 4, 5, 6].map(function (x) { return '<button data-dow="' + x + '" class="' + (x === d ? "on" : "") + '" aria-pressed="' + (x === d) + '">' + DAY[x].slice(0, 3) + "</button>"; }).join("") + "</div>" + (p.length ? '<div class="box">' + p.map(function (x) { var t = x[1].split("-").map(function (y) { return y.trim().replace(/^0/, ""); }); return x[4] ? '<div class="brk">' + esc(nice(x[2])) + (x[1] ? ", " + esc(t.join(" to ")) : "") + "</div>" : '<div class="per"><span>' + t.map(esc).join("<br>") + "</span><b>" + esc(nice(x[2])) + "</b><em>" + esc(nice(x[3])) + "</em></div>"; }).join("") + "</div>" : none(any ? "No periods on " + DAY[d] : "No time table yet", any ? "" : "The school has not entered a time table for this class.")) + "</main>";
+};
+OPEN.marks = function (k) {
+  var x = k.exams[exam] || k.exams[0]; if (!x) return bar("Report card", k) + "<main>" + none("No marks are shown yet", "Marks come here when the school finishes an exam.") + "</main>";
+  return bar("Report card", k) + '<main><div class="exam">' + k.exams.map(function (e, i) { return '<button data-ex="' + i + '" class="' + (e === x ? "on" : "") + '" aria-pressed="' + (e === x) + '">' + esc(e.name) + "</button>"; }).join("") + "</div>" + (x.got === null ? '<p class="note">Some subjects are not entered yet, so there is no total.</p>' : '<div class="box three"><div><b>' + x.got + '</b><span class="mute">out of ' + x.max + "</span></div><div><b>" + x.pc + '%</b><span class="mute">total</span></div>' + (x.grade ? "<div><b>" + esc(x.grade) + '</b><span class="mute">grade</span></div>' : "") + "</div>") +
+    '<div class="box"><table><tr><th>Subject</th><th>Marks</th><th>Out of</th>' + (x.test ? "" : "<th>Grade</th>") + "</tr>" + x.rows.map(function (r) { return "<tr><td>" + esc(nice(r.name)) + "</td><td>" + (r.mark === "AB" ? "Absent" : esc(r.mark)) + "</td><td>" + r.max + "</td>" + (x.test ? "" : "<td>" + esc(r.grade === "AB" ? "" : r.grade) + "</td>") + "</tr>"; }).join("") + '</table></div><div class="box"><div class="head2"><b>Performance</b><span class="mute">percent in each subject</span></div>' + bars(x) + "</div>" + (x.remark ? '<div class="box"><span class="mute">Class teacher\'s remark</span><p>' + esc(x.remark) + "</p></div>" : "") + '<button class="big" data-do="print">Print or save as PDF</button></main>';
+};
+OPEN.hol = function (k) {
+  var one = function (h, i, next) { var n = Math.round((at(h.to) - at(h.from)) / 864e5) + 1; return '<div><span class="date" style="flex:none"><b>' + Number(h.from.slice(8)) + "</b>" + MON[h.from.slice(5, 7) - 1].slice(0, 3) + '</span><span style="flex:1"><b>' + esc(h.title) + "</b><small>" + (n > 1 ? dm(h.from) + " to " + dm(h.to) + ", " + n + " days" : DAY[at(h.from).getUTCDay()]) + "</small></span>" + (next && !i ? '<span class="tag y">' + (h.from <= D.today ? "Now" : "Next") + "</span>" : "") + "</div>"; };
+  var a = D.holidays.slice().sort(function (x, y) { return x.from < y.from ? -1 : 1; }), c = a.filter(function (h) { return h.to >= D.today; }), o = a.filter(function (h) { return h.to < D.today; }).reverse();
+  return bar("Holidays", k) + "<main>" + (c.length ? '<h2 style="margin-top:4px">Coming</h2><div class="box rows">' + c.map(function (h, i) { return one(h, i, true); }).join("") + "</div>" : none("No holidays coming", "")) + (o.length ? '<h2>Over</h2><div class="box rows">' + o.map(function (h) { return one(h); }).join("") + "</div>" : "") + '<p class="mute" style="padding:0 4px">Sundays and second Saturdays are also holidays. A sudden holiday is shown here and on Home.</p></main>';
+};
+OPEN.me = function (k) {
+  var f = [["Class", cls(k)], ["Class teacher", nice(k.teacher)], ["Admission number", k.adm], ["Roll number", k.roll], ["Birth date", /^\d{4}-\d\d-\d\d$/.test(k.dob) ? dm(k.dob, 1) : k.dob], ["Father", nice(k.father)], ["Mother", nice(k.mother)], ["Mobile", get("parentsToken").split(".")[0]]].filter(function (x) { return x[1]; });
+  if (k.photo && photos[k.id] === undefined) { photos[k.id] = ""; call({ action: "photo", studentId: k.id }).then(function (d) { photos[k.id] = d.photo; if (view === "me") show(true); }, function () {}); }
+  return bar("Profile", k) + '<main><div class="box"><div class="face">' + (photos[k.id] ? '<img alt="" src="data:image/jpeg;base64,' + esc(photos[k.id]) + '">' : "<i>" + esc(k.name.trim().charAt(0)) + "</i>") + "<div><b>" + esc(nice(k.name)) + '</b><span class="mute">The Globe, ' + esc(D.year) + '</span></div></div></div><div class="box"><dl>' + f.map(function (x) { return "<dt>" + x[0] + "</dt><dd>" + esc(x[1]) + "</dd>"; }).join("") + '</dl></div><p class="mute" style="padding:0 4px 14px">If something is wrong, please tell the school office.</p>' + (D.officePhone ? '<div style="margin:-14px 0 14px">' + callBtn() + "</div>" : "") + '<div class="box rows"><button data-do="pin"><span><b>Change PIN</b></span><span class="chev">' + I(IC.r, 18) + '</span></button><button data-do="out"><span><b class="r">Sign out</b></span></button></div></main>';
+};
+
+function show(stay) {
+  if (!D) return; document.body.style.background = "";
+  if (!D.kids.length) { app.innerHTML = "<section><main>" + none("No child is linked to this number", "Please ask the school office." + callBtn()) + '<button class="link" data-do="out">Sign out</button></main></section>'; return; }
+  if (view === "fees" && !D.showFees) view = "home";
+  var y = scrollY, k = D.kids[kid], h = OPEN[view](k);
+  app.innerHTML = '<section class="v-' + view + '">' + (lastErr ? h.replace("<main>", '<main><p class="note">Not refreshed. This is from ' + esc(when(D.at)) + ".</p>") : h) + '<p class="mute noprint" style="text-align:center">Updated ' + esc(when(D.at)) + "</p></section>" + nav();
+  scrollTo(0, stay ? y : 0); var on = app.querySelector(".kids .on"); if (on && on.parentNode.scrollWidth > on.parentNode.clientWidth) on.parentNode.scrollLeft = on.offsetLeft - 40;
+}
+function when(t) { var h = Number(t.slice(11, 13)); return (t.slice(0, 10) === D.today ? "" : dm(t.slice(0, 10)) + ", ") + (h % 12 || 12) + ":" + t.slice(14, 16) + (h < 12 ? " am" : " pm"); }
+function go(v) { if (v === view) return; if (view === "home") history.pushState({ p: 1 }, ""); view = v; show(); }
+addEventListener("popstate", function () { if (D && view !== "home") { view = view === "rc" ? "fees" : "home"; if (view === "fees") history.pushState({ p: 1 }, ""); show(); } });
+app.addEventListener("click", function (e) {
+  var b = e.target.closest("button"); if (!b) return; var d = b.dataset;
+  if (d.go) { if (d.go === "home" && view === "rc") { view = "fees"; return show(); } month = ""; dow = 0; exam = 0; if (d.go === "home" && view !== "home") return history.state && history.state.p ? history.back() : (view = "home", show()); return go(d.go); }
+  if (d.kid) { kid = Number(d.kid); return show(true); }
+  if (d.mon) { var m = new Date(Date.UTC(month.slice(0, 4), month.slice(5) - 1 + Number(d.mon), 1)); month = m.toISOString().slice(0, 7); return show(true); }
+  if (d.dow) { dow = Number(d.dow); return show(true); }
+  if (d.ex) { exam = Number(d.ex); return show(true); }
+  if (d.rc) { exam = Number(d.rc); view = "rc"; return show(); }
+  if (d.do === "out") return out();
+  if (d.do === "pin") return pinPage(false);
+  if (d.do === "back") return show();
+  if (d.do === "again") return start();
+  if (d.do === "print") return print();
+  if (d.do === "forgot") $("#forgot").hidden = false;
+});
+var seen = 0;
+document.addEventListener("visibilitychange", function () { if (!document.hidden && D && $("nav") && Date.now() - seen > 3e5) { seen = Date.now(); refresh(); } });
+function start() {
+  if (!SERVER || !get("parentsToken")) return loginPage();
+  try { D = JSON.parse(get("parentsData")); } catch (e) { D = null; }
+  if (D) show(); else app.innerHTML = '<div class="load">Opening…</div>';
+  seen = Date.now(); refresh();
+}
+if ("serviceWorker" in navigator && isSecureContext && SERVER) navigator.serviceWorker.register("../sw.js", { updateViaCache: "none" }).catch(function () {});
+start();
+</script>
+</body>
+</html>
