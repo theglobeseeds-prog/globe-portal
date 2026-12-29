@@ -50,20 +50,20 @@
 
     // first page: how many of each, then the floors
     page();
-    var tiles = [["All furniture", R.total]].concat(R.items.map(function (x) { return [x[1] === 1 ? x[0] : many(x[0]), x[1]]; })), gap = 12, tw = (W - 48 - gap * 3) / 4;
+    var tiles = [["All items", R.total]].concat(R.items.map(function (x) { return [x[1] === 1 ? x[0] : many(x[0]), x[1]]; })), many4 = R.items.length > 15, cols = many4 ? 5 : 4, th = many4 ? 56 : 76, gap = many4 ? 8 : 12, tw = (W - 48 - gap * (cols - 1)) / cols;   // many kinds: smaller cards, five in a line
     tiles.forEach(function (t, i) {
-      if (i && i % 4 === 0) y += 88; var x = 24 + (i % 4) * (tw + gap);
-      if (i) p.card(x, y, tw, 76, 14); else p.gloss(x, y, tw, 76, 14, GOLD);
-      p.text(t[0], x + 18, y + 45, 17, { fill: i ? GREY : NAVY, w: i ? 500 : 600, max: tw - 100 }); p.text(t[1], x + tw - 18, y + 50, 32, { w: 600, fill: i ? MID : NAVY, align: "right" });
+      if (i && i % cols === 0) y += th + gap; var x = 24 + (i % cols) * (tw + gap);
+      if (i) p.card(x, y, tw, th, 14); else p.gloss(x, y, tw, th, 14, GOLD);
+      p.text(t[0], x + (many4 ? 14 : 18), y + th / 2 + 7, many4 ? 16 : 17, { fill: i ? GREY : NAVY, w: i ? 500 : 600, max: tw - (many4 ? 74 : 100) }); p.text(t[1], x + tw - (many4 ? 14 : 18), y + th / 2 + (many4 ? 9 : 12), many4 ? 25 : 32, { w: 600, fill: i ? MID : NAVY, align: "right" });
     });
-    y += 108; p.text("Floor by floor", 30, y + 14, 23, { w: 600, fill: NAVY }); p.text(R.places + " rooms and places", W - 30, y + 14, 17, { fill: GREY, align: "right" }); y += 32; band("Floor", 50);
+    y += th + 32; p.text("Floor by floor", 30, y + 14, 23, { w: 600, fill: NAVY }); p.text(R.places + " rooms and places", W - 30, y + 14, 17, { fill: GREY, align: "right" }); y += 32; band("Floor", 50);
     R.floors.forEach(function (f, i) {
-      var rest = others(f.sum).map(function (k) { return count(f.sum[k], k); }).join(", "), h = 48; stripe(i, h, COLOURS[f.no]);
+      var rest = others(f.sum).map(function (k) { return count(f.sum[k], k); }), half = rest.join(", ").length > 60 ? Math.ceil(rest.length / 2) : 0, more = half ? rest.slice(half).join(", ") : "", h = half ? 66 : 48; rest = (half ? rest.slice(0, half) : rest).join(", ") + (half ? "," : ""); stripe(i, h, COLOURS[f.no]);
       p.text(f.name, 46, y + (rest ? 22 : 30), 17, { w: 600, fill: COLOURS[f.no] }); p.text(f.rooms.length + (f.rooms.length === 1 ? " place" : " places"), 250, y + (rest ? 22 : 30), 15, { fill: GREY });
-      if (rest) p.text("Also " + rest, 46, y + 40, 14, { fill: GREY, max: 380 }); numbers(f.sum, f.total, y + 30, INK); y += h;
+      if (rest) p.text("Also " + rest, 46, y + 40, 14, { fill: GREY, max: half ? 600 : 380 }); if (more) p.text(more, 46, y + 57, 14, { fill: GREY, max: 600 }); numbers(f.sum, f.total, y + (half ? 22 : 30), INK); y += h;
     });
     y += 4; p.gloss(24, y, W - 48, 48, 12, MID, true); p.text("Whole campus", 42, y + 30, 18, { w: 600, fill: "#fff" }); numbers(R.sums, R.total, y + 30, "#fff"); y += 60;
-    p.text("Total counts everything, also sofas, racks, cupboards and other items.", 30, y + 12, 15, { fill: GREY }); y += 34;
+    p.text("Total counts everything, also other chairs, sofas, stools, racks, computers, printers and TVs.", 30, y + 12, 15, { fill: GREY }); y += 34;
     if (R.check.length) {
       if (y + 70 > END) page();
       p.text("To be checked in the rooms", 30, y + 18, 21, { w: 600, fill: BROWN }); p.text(R.check.length, W - 30, y + 18, 21, { w: 600, fill: BROWN, align: "right" }); y += 32;
@@ -81,7 +81,7 @@
         if (y + h > END) { page(); band(f.name, 46, "continued", COLOURS[f.no]); }
         var gold = special(r.room); stripe(i, h, COLOURS[f.no], gold); var at = y + (h > 40 ? 20 : 22);
         var wide = p.text(r.room, 46, at, 17, { w: 600, fill: NAVY, max: 310 }); if (gold) star(p.c, 46 + wide + 16, at - 6, 8);
-        if (under) p.text(under, 46, y + 38, 14, { fill: GREY, max: r.check ? 215 : 340 }); if (r.check) p.text("To be checked", under ? 376 : 46, y + 38, 14, { w: 600, fill: BROWN, align: under ? "right" : "left" });
+        if (under) p.text(under, 46, y + 38, 14, { fill: GREY, max: 390 }); if (r.check) p.text("To be checked", under ? 400 : 46, under ? at : y + 38, 14, { w: 600, fill: BROWN, align: under ? "right" : "left" });
         numbers(r.items, total(r.items), y + h / 2 + 6, INK); y += h;
       });
       p.c.fillStyle = light(COLOURS[f.no], .24); p.c.fillRect(30, y, W - 60, 34); p.text("Total, " + f.name.replace(/^G/, "g"), 46, y + 23, 16, { w: 600, fill: NAVY }); numbers(f.sum, f.total, y + 23, NAVY); y += 34 + 20;
