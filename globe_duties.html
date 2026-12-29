@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="globe_secure.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coordination | Globe</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="globe_campus.css">
+  <style>
+    .card { padding: 20px 22px; } .card h2 { font-size: 19px; font-weight: 600; color: #12304a; } .note { color: #526270; font-size: 14.5px; }
+    .rows > * { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 0; border-top: 1px solid #e4eaef; } .rows b { font-weight: 600; color: #12304a; }
+    .rows .t { flex: 1 1 210px; min-width: 0; overflow-wrap: anywhere; } .rows small { display: block; color: #526270; font-size: 14px; } .rows time { flex: 0 0 122px; font-variant-numeric: tabular-nums; color: #40515f; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; } .chips button { min-height: 44px; padding: 8px 15px; border: 1px solid #9fb0bd; border-radius: 11px; font-weight: 500; color: #12304a; background: #fff; } .chips button[aria-pressed=true] { color: #fff; background: #12304a; border-color: #12304a; }
+    .who { display: grid; gap: 8px; margin-top: 14px; } .who label { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 8px 14px; border: 1px solid #c3d0da; border-radius: 12px; cursor: pointer; } .who label:has(:checked) { border-color: #12304a; background: #eaf2f7; } .who input { width: 20px; height: 20px; flex: none; accent-color: #12304a; } .who b { display: block; font-weight: 600; color: #12304a; } .who small { color: #526270; font-size: 14px; }
+    .swap { display: flex; gap: 10px; align-items: center; width: 22px; } .swap input { width: 22px; height: 22px; accent-color: #12304a; }
+    .ticks { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 4px 12px; margin-top: 12px; } .ticks label { display: flex; align-items: center; gap: 9px; min-height: 40px; } .ticks input { width: 19px; height: 19px; accent-color: #12304a; }
+    .subs { display: flex; flex-wrap: wrap; gap: 7px; } .bar { height: 8px; margin-top: 14px; border-radius: 5px; background: #ffffff2e; overflow: hidden; } .bar i { display: block; height: 100%; background: #e3b45c; }
+    @media (max-width: 700px) { .card { padding: 16px; } .rows time { flex-basis: 100%; } .rows .btns, .rows .btn { min-height: 44px; } }
+  </style>
+  <link rel="stylesheet" href="globe_navy.css">
+  <script src="globe_navy.js"></script>
+  <link rel="stylesheet" href="globe_gloss.css">
+  <script src="globe_gloss.js"></script>
+  <script src="globe_campus.js"></script>
+</head>
+<body>
+  <div class="topbar">
+    <div><h1>Coordination</h1><span class="sub">Substitute teachers, one-day changes and marks progress</span></div>
+    <div>
+      <button type="button" class="btn btn-white home-btn" onclick="goHome()">← Home</button>
+      <button type="button" class="btn btn-white" onclick="load()">Refresh</button>
+    </div>
+  </div>
+  <main class="workspace">
+    <div class="tabs-bar" id="tabs" role="tablist" aria-label="Coordination" hidden></div>
+    <div class="view" id="view"></div>
+  </main>
+  <dialog id="box" aria-labelledby="boxTitle"></dialog>
+  <div id="toast" role="status"></div>
+  <div id="loading"></div>
+
+  <script>
+    var D = null, M = null, G = null, tab = "sub", date = "", key = "", examId = "", extra = {}, picked = [];
+    // extra: teachers the coordinator says have not come. Only on this screen; Staff attendance is not changed.
+    function place(k) { return cls(k.replace("|", " ").trim()); }
+    function sub(v) { return nice(v).replace(/\bEvs\b/, "EVS"); }
+    function at(slot) { return slot.split("-").map(function (s) { return s.trim().replace(/^0/, ""); }).join(" to "); }
+    function per(p) { return D.periods.filter(function (x) { return x.key === p.dataset.k && x.slot === p.dataset.s; })[0]; }
+    function gone(t) { return t.away === "Absent" || t.away === "On leave" || !!extra[date + t.id]; }
+    function person(id) { return D.teachers.filter(function (t) { return t.id === id; })[0]; }
+    function meet(a, b) { return a[0] < b[1] && b[0] < a[1]; }
+    function may(p) { return D.change.indexOf(p.key) !== -1; }
+
+    function load() {
+      busy(true, "Opening");
+      return api({ action: "getDutyDesk", date: date }).then(function (d) {
+        D = d; date = d.date; picked = [];
+        if (d.classes.indexOf(key) === -1) key = d.classes[0] || "";
+        $("tabs").hidden = false;
+        tabs([["sub", "Substitutes"], ["time", "Change periods"], ["marks", "Marks progress"]].concat(d.isAdmin ? [["who", "Who has which duty"]] : []), function (id) { tab = id; show(true); })(tab);
+      }).catch(function (e) { $("tabs").hidden = true; $("view").innerHTML = emptyBox("This page did not open", e.message, '<button type="button" class="btn btn-blue" onclick="load()">Try again</button>'); }).finally(function () { busy(false); });
+    }
+    function show(fresh) {
+      if (tab === "marks") return fresh || !M ? ask({ action: "getMarksProgress", examId: examId }, function (d) { M = d; marks(); }) : marks();
+      if (tab === "who") return fresh || !G ? ask({ action: "getDuties" }, function (d) { G = d; duties(); }) : duties();
+      if (tab === "time") return changes();
+      subs();
+    }
+    function ask(body, done) {
+      var was = tab; $("view").innerHTML = '<div class="panel empty">Opening…</div>';
+      api(body).then(function (d) { if (tab === was) done(d); }).catch(function (e) { if (tab === was) $("view").innerHTML = emptyBox("This did not open", e.message, '<button type="button" class="btn btn-blue" onclick="show(true)">Try again</button>'); });
+    }
+    function dayTool(more) { return '<div class="panel tools"><label>Day<input class="inp" type="date" id="day" value="' + date + '" max="' + D.last + '"></label>' + (more || "") + "</div>"; }
+    function dayReady() { $("day").onchange = function () { if (!this.value) { this.value = date; return; } date = this.value; load(); }; }
+    function dayWord() { return date === D.today ? "today" : "on " + shortDay(date); }
+
+    // Names in the time table that match no employee: nobody can check these by computer.
+    function unknown(span) {
+      var l = D.unknown.filter(function (u) { return !span || meet(u.span, span); }), n = l.length;
+      return !n ? "" : '<div class="panel card" style="border-left:5px solid #b98a35"><b>' + plural(n, "period") + (n === 1 ? " has" : " have") + " a teacher name that is not matched" + (span ? " at this time" : "") + '. Please check ' + (n === 1 ? "it" : "them") + ' yourself.</b><p class="note">' + l.slice(0, 10).map(function (u) { return esc(nice(u.name) + ", " + (u.key ? place(u.key) : u.label) + ", " + at(u.slot)); }).join("; ") + (n > 10 ? "; and " + (n - 10) + " more" : "") + ". This page cannot see whether " + (n === 1 ? "this teacher is" : "these teachers are") + " busy or absent. The name must be the same as in the staff list, or the subject must be in Subject mapping.</p></div>";
+    }
+
+    /* ---------- substitutes ---------- */
+    function changedLine(p) {
+      var c = p.change; if (!c) return "";
+      if (c.kind === "SUB" && p.own.name && p.own.name === p.now.name) return "Back with the teacher of the time table";
+      return c.kind === "SWAP" ? "Exchanged. Before: " + esc(sub(c.from.subject)) + (c.from.name ? ", " + esc(nice(c.from.name)) : "") : "In place of " + esc(nice(p.own.name || "no teacher")) + (c.from.subject !== p.now.subject ? " (" + esc(sub(c.from.subject)) + ")" : "") + (c.reason ? ". " + esc(c.reason) : "");
+    }
+    function back(p) { return p.change && may(p) ? '<button type="button" class="btn btn-white" data-act="back" data-k="' + p.key + '" data-s="' + esc(p.slot) + '">Take back</button>' : ""; }
+    function give(p, words) { return may(p) ? '<button type="button" class="btn btn-gold" data-act="give" data-k="' + p.key + '" data-s="' + esc(p.slot) + '">' + words + "</button>" : '<span class="pill soon">No teacher yet</span>'; }
+    function subs() {
+      if (D.holiday) { $("view").innerHTML = dayTool() + emptyBox("Holiday", D.holiday); return dayReady(); }
+      var teach = D.teachers.filter(gone), need = D.periods.filter(function (p) { return p.now.id && gone(person(p.now.id) || {}); });
+      var done = D.periods.filter(function (p) { return p.change && p.change.kind === "SUB" && need.indexOf(p) === -1; }), here = {};
+      D.periods.forEach(function (p) { if (p.now.id) here[p.now.id] = true; });
+      var blank = date === D.today ? D.teachers.filter(function (t) { return here[t.id] && !t.marked && !gone(t); }).length : 0;
+      var cards = teach.filter(function (t) { return here[t.id]; }).map(function (t) {
+        return '<div class="panel card"><div class="line-title"><h2>' + esc(nice(t.name)) + '</h2><span><span class="pill bad">' + (t.away === "Absent" || t.away === "On leave" ? t.away : "Not come") + "</span> " + (extra[date + t.id] ? '<button type="button" class="btn btn-white" data-act="came" data-id="' + t.id + '">Has come</button>' : "") + '</span></div><div class="rows" style="margin-top:10px">' +
+          need.filter(function (p) { return p.now.id === t.id; }).map(function (p) { return "<div><time>" + at(p.slot) + '</time><div class="t"><b>' + esc(place(p.key)) + "</b><small>" + esc(sub(p.now.subject)) + "</small></div>" + give(p, "Give a teacher") + "</div>"; }).join("") + "</div></div>";
+      }).join("");
+      $("view").innerHTML = dayTool((D.change.length ? '<button type="button" class="btn btn-blue" data-act="notcome">A teacher has not come</button>' : "") + (done.length ? '<button type="button" class="btn btn-white" data-act="share">Share the list</button>' : "")) +
+        (D.past ? '<p class="note">This day is over. Only the changes that were made are shown.</p>' : '<section class="hero-n"><div class="big"><b>' + need.length + "</b><span>" + (need.length === 1 ? "period needs" : "periods need") + " a teacher " + dayWord() + (done.length ? ". " + plural(done.length, "period") + " given" : "") + "</span></div></section>") +
+        (blank ? '<p class="note">Attendance of ' + plural(blank, "teacher") + " is not marked yet. If one of them has not come, press “A teacher has not come”.</p>" : "") + unknown() + cards +
+        (done.length ? '<div class="panel card"><h2>Given ' + dayWord() + '</h2><div class="rows" style="margin-top:10px">' + done.map(function (p) { return "<div><time>" + at(p.slot) + '</time><div class="t"><b>' + esc(place(p.key)) + ": " + esc(nice(p.now.name)) + "</b><small>" + esc(sub(p.now.subject)) + ". " + changedLine(p) + "</small></div>" + back(p) + "</div>"; }).join("") + "</div></div>" : "") +
+        (!cards && !done.length && D.past ? '<div class="panel empty"><h2>No changes on this day</h2></div>' : !cards && !done.length ? '<div class="panel empty"><h2>No teacher is needed</h2><p>Teachers marked absent or on leave in Staff attendance come here with their periods.</p></div>' : "");
+      dayReady();
+    }
+    function free(p) {
+      return D.teachers.filter(function (t) { return !gone(t) && t.id !== p.now.id && !t.busy.some(function (b) { return meet(b, p.span); }); }).map(function (t) {
+        return { t: t, own: t.keys.indexOf(p.key) !== -1, same: t.subjects.indexOf(p.norm) !== -1 };
+      }).sort(function (a, b) { return b.own - a.own || b.same - a.same || a.t.busy.length - b.t.busy.length || a.t.extra - b.t.extra || a.t.name.localeCompare(b.t.name); });
+    }
+    function giveBox(p) {
+      var list = free(p), subj = [p.now.subject];
+      D.periods.forEach(function (x) { if (x.key === p.key && subj.indexOf(x.now.subject) === -1) subj.push(x.now.subject); });
+      if (!list.length) return openBox("No teacher is free", place(p.key) + ", " + at(p.slot), "<p>Every teacher has a class or is away at this time. You can exchange two periods of this class in “Change periods”.</p>");
+      formBox({ title: "Give a teacher", small: place(p.key) + ", " + at(p.slot) + ", " + sub(p.now.subject), saveText: "Give this period",
+        fields: [{ k: "subject", l: "Subject in this period", t: "select", o: subj.map(function (s) { return [s, sub(s)]; }) }, { k: "reason", l: "A few words, if you like" }], values: { subject: p.now.subject },
+        html: unknown(p.span) + "<span>Free at this time, best first</span><div class=\"who\">" + list.map(function (x) {
+          return '<label><input type="radio" name="who" value="' + x.t.id + '"><span><b>' + esc(nice(x.t.name)) + "</b><small>" + [x.own ? "Teaches this class" : "", x.same ? "Same subject" : "", plural(x.t.busy.length, "period") + " this day", x.t.extra ? x.t.extra + " extra this month" : "", x.t.away].filter(Boolean).join(" · ") + "</small></span></label>";
+        }).join("") + "</div>",
+        save: function (v) {
+          var w = $("box").querySelector("[name=who]:checked");
+          if (!w) return Promise.reject(new Error("Choose the teacher"));
+          return api({ action: "savePeriodChange", kind: "SUB", date: date, key: p.key, slot: p.slot, seen: p.seen, empId: w.value, subject: v.subject, reason: v.reason });
+        }, done: function (d) { saved(d, "Given. The teacher sees it on Home."); } });
+    }
+    function saved(d, words) { D = d; picked = []; toast(words); show(); }
+    function shareList() {
+      var l = D.periods.filter(function (p) { return p.change && p.change.kind === "SUB"; });
+      var text = "Substitute teachers, " + day(date) + "\n\n" + l.map(function (p) { return at(p.slot) + ", " + place(p.key) + ", " + sub(p.now.subject) + ": " + nice(p.now.name); }).join("\n") + "\n\nThe Globe School";
+      if (navigator.share) navigator.share({ text: text }).catch(function () {}); else window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
+    }
+
+    /* ---------- one-day changes ---------- */
+    function changes() {
+      var list = D.periods.filter(function (p) { return p.key === key; }), can = D.change.indexOf(key) !== -1;
+      $("view").innerHTML = dayTool('<label class="grow">Class<select class="sel" id="cl">' + options(D.classes.map(function (k) { return [k, place(k)]; }), key) + "</select></label>") +
+        (D.holiday ? "" : unknown()) + (D.holiday ? emptyBox("Holiday", D.holiday) : !list.length ? emptyBox("No periods", "The time table has no periods of this class for this day.") :
+          '<div class="panel card"><h2>' + esc(place(key)) + ", " + day(date) + '</h2><p class="note">' + (can ? "Tick two periods to exchange them, or choose another teacher for one. " : "") + "It is only for this day. The time table and Subject mapping stay as they are.</p>" + '<div class="rows" style="margin-top:12px">' + list.map(function (p) {
+            return "<div>" + (can ? '<span class="swap"><input type="checkbox" data-tick="' + esc(p.slot) + '" aria-label="Exchange ' + at(p.slot) + '"' + (picked.indexOf(p.slot) !== -1 ? " checked" : "") + "></span>" : "") + "<time>" + at(p.slot) + '</time><div class="t"><b>' + esc(sub(p.now.subject)) + "</b><small>" + esc(nice(p.now.name) || "No teacher in the time table") + (p.now.id && gone(person(p.now.id) || {}) ? " (away)" : "") + (p.change ? ". " + changedLine(p) : "") + "</small></div>" +
+              (p.change ? '<span class="pill soon">Changed</span>' : "") + (back(p) || (can ? '<button type="button" class="btn btn-white" data-act="give" data-k="' + p.key + '" data-s="' + esc(p.slot) + '">Other teacher</button>' : "")) + "</div>";
+          }).join("") + "</div>" + (can ? '<div class="btns" style="margin-top:14px"><button type="button" class="btn btn-gold" data-act="swap"' + (picked.length === 2 ? "" : " disabled") + ">Exchange the two periods</button></div>" : "") + "</div>");
+      dayReady(); $("cl").onchange = function () { key = this.value; picked = []; changes(); };
+    }
+
+    /* ---------- marks progress ---------- */
+    function marks() {
+      if (!M.exams.length) return $("view").innerHTML = emptyBox("No exams", "Admin adds the exams in the marks page.");
+      var all = 0, full = 0, e = M.exams.filter(function (x) { return x.id === M.examId; })[0], late = {};
+      M.rows.forEach(function (r) { if (r.notHeld) return; r.subjects.forEach(function (s) { all++; if (s.done >= r.n) full++; else { var t = s.teacher || "No teacher in Subject mapping"; (late[t] = late[t] || []).push(place(r.key) + " " + s.name + " (" + s.done + " of " + r.n + ")"); } }); });
+      $("view").innerHTML = '<div class="chips" role="group" aria-label="Exam">' + M.exams.map(function (x) { return '<button type="button" data-exam="' + x.id + '" aria-pressed="' + (x.id === M.examId) + '">' + esc(x.name) + "</button>"; }).join("") + "</div>" +
+        '<section class="hero-n"><div class="big"><b>' + full + "</b><span>of " + all + " mark lists complete for " + esc(e.name) + ". Marks entry is " + (e.open ? "open" : "closed") + '.</span></div><div class="bar"><i style="width:' + (all ? full / all * 100 : 0) + '%"></i></div></section>' +
+        '<div class="btns"><button type="button" class="btn btn-blue" data-act="exams">Open the marks page</button></div>' +
+        '<div class="panel card"><h2>Class by class</h2><div class="rows" style="margin-top:10px">' + M.rows.map(function (r) {
+          return '<div><time><b>' + esc(place(r.key)) + "</b><small>" + plural(r.n, "student") + '</small></time><div class="t subs">' + (r.notHeld ? '<span class="pill">Exam not held</span>' : r.subjects.map(function (s) { return '<span class="pill ' + (s.done >= r.n ? "ok" : s.done ? "soon" : "bad") + '">' + esc(s.name) + " " + (s.done >= r.n ? "complete" : s.done + " of " + r.n) + "</span>"; }).join("") || '<span class="muted">No subjects for this exam</span>') + "</div></div>";
+        }).join("") + "</div></div>" +
+        (Object.keys(late).length ? '<div class="panel card"><h2>Not complete, by teacher</h2><div class="rows" style="margin-top:10px">' + Object.keys(late).sort().map(function (t) { return '<div><div class="t"><b>' + esc(/^No teacher/.test(t) ? t : nice(t)) + "</b><small>" + esc(late[t].join(", ")) + "</small></div></div>"; }).join("") + "</div></div>" : "");
+    }
+
+    /* ---------- Admin: who has which duty ---------- */
+    var ABOUT = { COORDINATOR: "Substitutes, one-day changes, marks progress and marks entry of the ticked classes", CAMPUS: "Sees substitutes and marks of all classes, changes furniture", CO: "Substitutes and one-day changes of all classes, sees marks, changes furniture" };
+    function duties() {
+      $("view").innerHTML = '<div class="panel card"><div class="line-title"><h2>Who has which duty</h2><button type="button" class="btn btn-gold" data-act="duty">Give a duty</button></div><p class="note" style="margin-top:6px">A duty is added to the person’s own login. Their classes, marks, punch and leave stay. It opens no fees, salaries or passwords.</p><div class="rows" style="margin-top:12px">' +
+        (G.list.map(function (x) {
+          return '<div><div class="t"><b>' + esc(nice(x.name)) + ' <span class="pill">' + esc(G.names[x.duty]) + "</span></b><small>" + esc(x.empId) + ". " + ABOUT[x.duty] + (x.duty === "COORDINATOR" ? ": " + esc(x.keys.map(place).join(", ")) : "") + ".</small>" +
+            (x.left ? '<small class="c-bad">This person has no active login.</small>' : x.role === "ADMIN" ? '<small class="c-soon">This login is Admin, so it still sees everything.</small>' : "") + '</div><button type="button" class="btn btn-white" data-act="duty" data-id="' + x.empId + '">Change</button><button type="button" class="btn btn-white" data-act="undo" data-id="' + x.empId + '">Remove</button></div>';
+        }).join("") || '<div class="muted">Nobody has a duty yet.</div>') + "</div></div>";
+    }
+    function dutyBox(id) {
+      var now = G.list.filter(function (x) { return x.empId === id; })[0], had = now && now.duty === "COORDINATOR" ? now.keys : [];
+      var set = { p: /^(NURSERY|LKG|UKG|I|II|III|IV|V)\|/, h: /^(VI|VII|VIII|IX|X)\|/, i: /INTER\|/ };
+      formBox({ title: now ? "Change the duty" : "Give a duty", small: now ? nice(now.name) : "", fields: (now ? [] : [{ k: "empId", l: "Employee", t: "select", w: true, req: true, o: [["", "Choose"]].concat(G.staff.map(function (s) { return [s.id, nice(s.name) + " (" + s.id + ")"]; })) }]).concat([{ k: "duty", l: "Duty", t: "select", w: true, o: Object.keys(G.names).map(function (k) { return [k, G.names[k]]; }) }]), values: { duty: now ? now.duty : "COORDINATOR" },
+        html: '<div id="clsPart"><span>Classes of this coordinator</span><div class="chips" style="margin-top:8px"><button type="button" data-set="p">Nursery to V</button><button type="button" data-set="h">VI to X</button><button type="button" data-set="i">Inter</button></div><div class="ticks">' + G.keys.map(function (k) { return '<label><input type="checkbox" value="' + k + '"' + (had.indexOf(k) !== -1 ? " checked" : "") + ">" + esc(place(k)) + "</label>"; }).join("") + "</div></div>",
+        ready: function () {
+          var part = $("clsPart"), see = function () { part.hidden = $("f_duty").value !== "COORDINATOR"; }; $("f_duty").onchange = see; see();
+          part.onclick = function (e) { var b = e.target.closest("[data-set]"); if (!b) return; var l = [].filter.call(part.querySelectorAll("input"), function (i) { return set[b.dataset.set].test(i.value); }), on = !l.every(function (i) { return i.checked; }); l.forEach(function (i) { i.checked = on; }); };
+        },
+        save: function (v) { return api({ action: "saveDuty", empId: now ? id : v.empId, duty: v.duty, classes: [].map.call($("box").querySelectorAll(".ticks input:checked"), function (i) { return i.value; }) }); },
+        done: function (d) { G = d; toast("Saved. The person sees it at the next opening of Home."); duties(); } });
+    }
+
+    $("view").addEventListener("change", function (e) {
+      var s = e.target.dataset.tick; if (!s) return;
+      picked = picked.filter(function (x) { return x !== s; }); if (e.target.checked) picked.push(s); picked = picked.slice(-2); changes();
+    });
+    $("view").addEventListener("click", function (e) {
+      var x = e.target.closest("[data-exam]"), b = e.target.closest("[data-act]"), p;
+      if (x) { examId = x.dataset.exam; return show(true); }
+      if (!b) return;
+      var act = b.dataset.act;
+      if (act === "give") giveBox(per(b));
+      if (act === "came") { delete extra[date + b.dataset.id]; subs(); }
+      if (act === "share") shareList();
+      if (act === "duty") dutyBox(b.dataset.id);
+      if (act === "exams") { try { if (parent !== window && parent.openModule) return parent.openModule("globe_exams.html", "stu_exam"); } catch (er) {} location.href = "globe_exams.html"; }
+      if (act === "notcome") {
+        var has = {}; D.periods.forEach(function (q) { if (q.now.id) has[q.now.id] = (has[q.now.id] || 0) + 1; });
+        var l = D.teachers.filter(function (t) { return has[t.id] && !gone(t); });
+        if (!l.length) return toast("No other teacher has periods in your classes on this day");
+        formBox({ title: "A teacher has not come", small: "Staff attendance is not changed by this", saveText: "Show the periods", fields: [{ k: "id", l: "Teacher", t: "select", w: true, req: true, o: [["", "Choose"]].concat(l.map(function (t) { return [t.id, nice(t.name) + ", " + plural(has[t.id], "period")]; })) }], save: function (v) { extra[date + v.id] = true; return Promise.resolve(); }, done: subs });
+      }
+      if (act === "back") {
+        p = per(b);
+        askBox("Take this change back?", p.change.kind === "SWAP" ? "Both periods go back to their places." : place(p.key) + ", " + at(p.slot) + " goes back to " + (nice(p.change.from.name) || "the time table") + ".", "Take back", function () { return api({ action: "cancelPeriodChange", group: p.change.group }).then(function (d) { saved(d, "Taken back"); }); });
+      }
+      if (act === "swap") {
+        var two = picked.map(function (s) { return D.periods.filter(function (q) { return q.key === key && q.slot === s; })[0]; });
+        askBox("Exchange these two periods?", sub(two[0].now.subject) + " (" + at(two[0].slot) + ") and " + sub(two[1].now.subject) + " (" + at(two[1].slot) + "), only on " + day(date) + ".", "Exchange", function () {
+          return api({ action: "savePeriodChange", kind: "SWAP", date: date, key: key, slot: two[0].slot, seen: two[0].seen, slot2: two[1].slot, seen2: two[1].seen }).then(function (d) { saved(d, "Exchanged. Both teachers see it on Home."); });
+        });
+      }
+      if (act === "undo") askBox("Remove this duty?", "The person keeps the own login, without the extra pages.", "Remove", function () { return api({ action: "saveDuty", empId: b.dataset.id, remove: true }).then(function (d) { G = d; toast("Removed"); duties(); }); });
+    });
+    load();
+  </script>
+</body>
+</html>

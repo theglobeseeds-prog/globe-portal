@@ -304,6 +304,10 @@
   <script src="globe_remind.js"></script>
   <script src="globe_update.js"></script>
   <script src="globe_forgot.js"></script>
+  <style>
+    #dutyNote { margin-bottom: 16px; padding: 16px 20px; border-radius: 16px; border-left: 5px solid #b98a35; color: #142636; background: #fbf1dc; line-height: 1.6; }
+    #dutyNote h2 { font-size: 17px; font-weight: 600; color: #5f3f08; } #dutyNote p + h2 { margin-top: 10px; } #dutyNote b { font-weight: 600; } #dutyNote small { color: #526270; font-size: 14px; }
+  </style>
 </head>
 <body>
 
@@ -421,6 +425,7 @@
       </header>
       <p id="wrongNote" class="err-box" role="status"></p>
       <section id="founderBand" hidden></section>
+      <section id="dutyNote" hidden></section>
       <div class="top-row"><section id="heroCard"></section><section id="figures"></section></div>
       <div id="wideRow" style="display:none;">
         <section class="card" id="chartCard"><h2>Staff present, last 6 working days</h2><div id="daysChart"></div></section>
@@ -456,11 +461,12 @@
       { id: "stu_adm", short: "Admissions", name: "Student Admission", desc: "School and junior college application forms: enter, save and print.", file: "globe_inter_students.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT"], live: true },
       { id: "stu_fee", short: "Fees", name: "Fee Collection & Defaulters", desc: "Tuition, Bus & Hostel receipts & dues.", file: "globe_fees.html", roles: ["ADMIN", "MANAGEMENT", "ACCOUNTS", "ACCOUNTANT"], live: true },
       { id: "stu_att", short: "Roll call", name: "Student Daily Attendance", desc: "Class-wise attendance, parent alerts and reports.", file: "globe_student_attendance.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "TEACHER"], live: true },
-      { id: "stu_exam", short: "Marks", name: "Marks & Report Cards", desc: "Exam marks entry, class marks sheet and printed report cards.", file: "globe_exams.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "TEACHER"], live: true },
+      { id: "stu_exam", short: "Marks", name: "Marks & Report Cards", desc: "Exam marks entry, class marks sheet and printed report cards.", file: "globe_exams.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "TEACHER"], duty: ["COORDINATOR", "CAMPUS", "CO"], live: true },
       { id: "exp_book", short: "Expenses", name: "Daily Expenditure & Day Book", desc: "School, College, Bus & Hostel expenses.", file: "globe_daybook.html", roles: ["ADMIN", "MANAGEMENT", "ACCOUNTS", "ACCOUNTANT"], live: true },
       { id: "hostel_mod", short: "Hostel", name: "Boys & Girls Hostel Manager", desc: "Room occupancy, roll-call & gate-pass.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "WARDEN"], file: "globe_hostel.html", live: true },
       { id: "bus_mod", short: "Buses", name: "School Buses & Transport", desc: "Routes, driver logs, Insurance & FC.", roles: ["ADMIN", "MANAGEMENT", "TRANSPORT"], file: "globe_transport.html", live: true },
-      { id: "furniture", short: "Furniture", name: "Furniture", desc: "Benches, tables and chairs of every room, with a report to print or share.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL"], file: "globe_furniture.html", live: true },
+      { id: "furniture", short: "Furniture", name: "Furniture", desc: "Benches, tables and chairs of every room, with a report to print or share.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL"], duty: ["CAMPUS", "CO"], file: "globe_furniture.html", live: true },
+      { id: "duty_desk", short: "Coordination", name: "Coordination", desc: "Teachers for absent teachers, one-day period changes and marks progress.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL"], duty: ["COORDINATOR", "CAMPUS", "CO"], file: "globe_duties.html", live: true },
       { id: "diary", short: "Class diary", name: "Class Diary", desc: "Homework, assignments and what was taught today.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "TEACHER"], file: "globe_class_diary.html", live: true },
       { id: "my_class", short: "My class", name: "My Class", desc: "Absent today, leave requests and messages from parents.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "TEACHER"], file: "globe_my_class.html", live: true },
       { id: "news", short: "News", name: "Announcements & Events", desc: "What parents read: announcements, events and achievements.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL"], file: "globe_announcements.html", live: true },
@@ -475,7 +481,7 @@
       ["staff", "Staff", ["staff_reg", "staff_dir", "staff_attendance", "staff_payroll", "emp_leave", "self_att", "pw_req"]],
       ["money", "Fees and accounts", ["stu_fee", "exp_book"]],
       ["stu", "Students", ["stu_list", "stu_adm", "stu_att", "my_class"]],
-      ["class", "Classes and exams", ["subject_map", "timetable", "diary", "stu_exam"]],
+      ["class", "Classes and exams", ["duty_desk", "subject_map", "timetable", "diary", "stu_exam"]],
       ["par", "Parents and events", ["parents", "news", "gallery", "fest"]],
       ["camp", "School and campus", ["holidays", "hostel_mod", "bus_mod", "furniture"]]
     ];
@@ -672,7 +678,7 @@
       document.getElementById("dashScreen").style.display = "";
       document.getElementById("userNameText").innerText = user.name;
       document.getElementById("userIdText").innerText = user.id;
-      document.getElementById("userBadge").innerText = acc.badge;
+      document.getElementById("userBadge").innerText = acc.badge + (user.dutyName ? ", " + user.dutyName : "");
       document.getElementById("wingMeta").innerText =
         (user.wingClass && user.wingClass !== "ALL" ? "Wing/Class: " + user.wingClass + ". " : "") +
         (acc.accessMode === "ADMIN_EDIT" ? "Full edit access" : (acc.accessMode === "VIEW_ALL" ? "View only, all staff" : "Your own records"));
@@ -681,7 +687,7 @@
       GROUPS.forEach(function (g) {
         cards = "";
         ALL_MODULES.filter(function (m) { return groupOf(m.id) === g; }).sort(function (a, b) { return (g[2].indexOf(a.id) + 99) % 99 - (g[2].indexOf(b.id) + 99) % 99; }).forEach(function (m) {
-        var allowed = m.roles.indexOf(user.role) !== -1 || (acc.scope === "SELF" && m.id === "self_att");
+        var allowed = m.roles.indexOf(user.role) !== -1 || (acc.scope === "SELF" && m.id === "self_att") || (!!m.duty && m.duty.indexOf(user.duty) !== -1);
         if (!allowed) return;
         if (!m.live) {
           soon += '<li>' + icon(m.id) + '<span><b>' + m.name + '</b>' + m.desc + '</span></li>';
@@ -714,6 +720,7 @@
       self_att: '<path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M9 10h.01M15 10h.01M9 14.500c1.800 1.600 4.200 1.600 6 0"/>',
       staff_attendance: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 9.500h16M8 3v4M16 3v4M9 14.500l2 2 4-4"/>',
       holidays: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/>',
+      duty_desk: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
       diary: '<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM9 8h6M9 12h6"/>',
       my_class: '<path d="M4 5h16v11H10l-4 4v-4H4zM8.500 9h7M8.500 12h4"/>',
       news: '<path d="M4 10v4h3l8 4V6l-8 4zM18 9.500a4 4 0 010 5"/>',
@@ -788,6 +795,7 @@
       document.getElementById("greeting").innerText = hour < 12 ? "Good morning" : (hour < 17 ? "Good afternoon" : "Good evening");
       document.getElementById("todayText").innerText = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
       GlobeGreeting.home(user);
+      loadDuty(user);
       var live = function (fn) { return function (d) { if (run === todayRun && user === currentUser) fn(d); }; };
       var failed = live(function () { setHtml("heroCard", '<div><h2>Today’s figures did not load</h2><p>The modules below still work.</p><button type="button" class="cta" onclick="loadToday()">Try again</button></div>'); });
       if (!document.getElementById("heroCard").innerHTML) setHtml("heroCard", '<div><h2>Loading today’s figures</h2></div>');
@@ -801,6 +809,27 @@
           api({ action: "getPayrollRequests", month: "ALL" })
         ]).then(live(function (r) { showSchoolDay(user, day, r[0].staff, r[1].attendance, r[2].logs, r[3].requests, r[4].requests, r[1].holiday); }), failed);
       }
+    }
+
+    // The duty that Admin gave to this login, and periods changed for this person. Home opens also when this answer does not come.
+    function loadDuty(user) {
+      api({ action: "getMyDuty" }).then(function (d) {
+        if (currentUser !== user) return;
+        var line = function (x) {
+          var p = x.key.split("|"), t = x.slot.split("-").map(function (s) { return s.trim().replace(/^0/, ""); }).join(" to ");
+          var c = (/INTER|KG/.test(p[0]) || p[0].length < 5 ? p[0] : p[0].charAt(0) + p[0].slice(1).toLowerCase()) + (p[1] ? " " + (p[1].length < 5 && p[1] !== "RUBY" ? p[1] : p[1].charAt(0) + p[1].slice(1).toLowerCase()) : "");
+          return "<b>" + safe(t) + "</b> " + safe(c + ", " + x.subject) + (x.inPlaceOf ? " <small>in place of " + safe(x.inPlaceOf) + "</small>" : "");
+        };
+        var part = function (title, list) {
+          var by = {}; list.forEach(function (x) { (by[x.date] = by[x.date] || []).push(line(x)); });
+          return Object.keys(by).map(function (k) { return "<h2>" + title + ", " + (k === d.today ? "today" : new Date(k + "T00:00:00Z").toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" })) + "</h2><p>" + by[k].join("<br>") + "</p>"; }).join("");
+        };
+        var html = part("Extra period for you", d.extra.filter(function (x) { return x.kind === "SUB"; })) + part("Your period is at another time", d.extra.filter(function (x) { return x.kind !== "SUB"; })) + part("Another teacher takes your period", d.free.map(function (x) { return Object.assign({}, x, { inPlaceOf: "" }); }));
+        setHtml("dutyNote", html); document.getElementById("dutyNote").hidden = !html;
+        if ((user.duty || "") === d.duty) return;
+        if (document.getElementById("moduleViewer").style.display === "block") return;      // a page is open: the menu changes at the next return to Home
+        user.duty = d.duty; user.dutyName = d.dutyName; openDashboard(user);
+      }).catch(function () {});
     }
 
     function showSchoolDay(user, day, staff, month, logs, leaves, slips, off) {
@@ -900,7 +929,8 @@
       currentUser = null; pendingUser = null; resetCount = 0;
       document.getElementById("aPass").value = ""; document.getElementById("sPin").value = "";
       closeModule();
-      ["heroCard", "figures", "daysChart", "wingBars", "waitList"].forEach(function (id) { setHtml(id, ""); });
+      ["heroCard", "figures", "daysChart", "wingBars", "waitList", "dutyNote"].forEach(function (id) { setHtml(id, ""); });
+      document.getElementById("dutyNote").hidden = true;
       document.getElementById("wideRow").style.display = "none";
       document.getElementById("userMenu").open = false;
       document.getElementById("dashScreen").style.display = "none";
