@@ -80,6 +80,11 @@
     .fp-card .pin-link { margin-top: 12px; min-height: 44px; }
     .pin-link-wrap { text-align: center; }
     .pin-link { min-height: 44px; margin-top: 4px; }
+    .pin-link-wrap + .pin-link-wrap .pin-link { margin-top: -6px; }
+    #forgotCard .mode-tabs { margin-top: 16px; }
+    #forgotCard > p { margin-top: 10px; color: var(--muted); }
+    #forgotCard .steps { display: grid; gap: 10px; margin: 14px 0 0; padding: 16px 16px 16px 36px; border-radius: 14px; background: #fbf3e1; }
+    #fgCode { font-size: 21px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
     .reg-box { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 10px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 15px; color: var(--muted); }
     .reg-box strong { display: block; font-weight: 600; color: var(--ink); }
     .btn-reg { flex: none; padding: 10px 18px; border: 1.5px solid var(--blue); border-radius: 12px; color: var(--blue); font-weight: 600; text-decoration: none; }
@@ -294,6 +299,7 @@
   <script src="globe_app.js"></script>
   <script src="globe_remind.js"></script>
   <script src="globe_update.js"></script>
+  <script src="globe_forgot.js"></script>
 </head>
 <body>
 
@@ -349,6 +355,7 @@
         <div id="loginErr" class="err-box" role="alert"></div>
         <button type="button" class="btn-login" id="loginBtn" onclick="doLogin()">Sign in</button>
         <div id="fpLoginBox" style="display:none;"><button type="button" class="btn-fp" id="fpLoginBtn" onclick="GlobeFingerprint.login()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 8.500A8 8 0 0 1 19 8M4 13a8 8 0 0 1 16-1c0 2-.2 3.600-.7 5.200M7.500 18.500c.6-1.700.9-3.500.9-5.700a3.600 3.600 0 0 1 7.200 0c0 2.900-.5 5.400-1.500 7.700M12 12.800c0 3-.5 5.600-1.500 7.900"/></svg><span id="fpLoginText">Sign in with fingerprint</span></button></div>
+        <div class="pin-link-wrap"><button type="button" class="pin-link" onclick="GlobeForgot.open()">Forgot password?</button></div>
         <div class="pin-link-wrap"><button type="button" class="pin-link" onclick="openPinModal()">Set or change password and PIN</button></div>
         <div class="reg-box">
           <div><strong>New staff member?</strong>Submit details to get access</div>
@@ -371,6 +378,11 @@
       <div id="pinOk" class="ok-box" role="status"></div>
       <button type="button" class="btn-login" id="savePinBtn" onclick="saveCredentials()">Save password and PIN</button>
     </div>
+  </div>
+
+  <!-- ==================== FORGOT PASSWORD ==================== -->
+  <div class="modal-overlay" id="forgotModal">
+    <form class="modal-card" id="forgotCard" role="dialog" aria-modal="true" aria-labelledby="forgotTitle" novalidate></form>
   </div>
 
   <!-- ==================== FINGERPRINT ==================== -->
@@ -433,6 +445,7 @@
       { id: "staff_attendance", short: "Attendance", name: "Staff Attendance", desc: "Daily attendance register, month/overall reports & self-only logs.", file: "globe_staff_attendance.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT", "WARDEN", "TRANSPORT", "TEACHER", "STAFF"], live: true },
       { id: "staff_payroll", short: "Payroll", name: "Staff Payroll", desc: "Monthly salary calculation, LOP, bank sheet & payslips.", file: "globe_staff_payroll.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT", "TEACHER", "STAFF"], live: true },
       { id: "emp_leave", short: "Leave", name: "Leave Portal", desc: "Apply CL / HD / LOP leaves & admin approvals.", file: "globe_staff_leave.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT", "TEACHER", "STAFF"], live: true },
+      { id: "pw_req", short: "Passwords", name: "Password Requests", desc: "Staff who forgot their password: give a temporary one.", file: "globe_password_requests.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL"], live: true },
       { id: "holidays", short: "Holidays", name: "Holidays", desc: "Holiday list for staff and students, and today’s sudden holiday.", file: "globe_holidays.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT", "WARDEN", "TRANSPORT", "TEACHER", "STAFF"], live: true },
       { id: "self_att", short: "Punch in", name: "Self GPS & Face Attendance", desc: "Mark your daily Punch-In & Punch-Out with campus GPS and live selfie.", file: "globe_staff_self_attendance.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT", "WARDEN", "TRANSPORT", "TEACHER", "STAFF"], live: true },
       { id: "stu_list", short: "Students", name: "Students", desc: "Nursery to class X: search, class and section lists, profiles.", file: "globe_students.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT", "TEACHER"], live: true },
@@ -455,7 +468,7 @@
     // Home and the menu show the modules in these groups, each with its own soft colour (.g-... in the page head).
     // A module that is in no group is still shown, at the end of the last one.
     var GROUPS = [
-      ["staff", "Staff", ["staff_reg", "staff_dir", "staff_attendance", "staff_payroll", "emp_leave", "self_att"]],
+      ["staff", "Staff", ["staff_reg", "staff_dir", "staff_attendance", "staff_payroll", "emp_leave", "self_att", "pw_req"]],
       ["money", "Fees and accounts", ["stu_fee", "exp_book"]],
       ["stu", "Students", ["stu_list", "stu_adm", "stu_att", "my_class"]],
       ["class", "Classes and exams", ["subject_map", "timetable", "diary", "stu_exam"]],
@@ -703,6 +716,7 @@
       parents: '<circle cx="8.500" cy="8" r="3"/><circle cx="16.500" cy="10" r="2.300"/><path d="M3 19c0-6 11-6 11 0M14.500 15c3-1 6 .5 6 4"/>',
       furniture: '<path d="M7 3v18M7 12h10v9M7 5h7v5H7M7 16.500h10"/>',
       emp_leave: '<path d="M4 6h16v13H4zM4 7l8 6 8-6"/>',
+      pw_req: '<circle cx="8" cy="15" r="4"/><path d="M11 12l8.500-8.500M16 7l3 3M13.500 9.500l2 2"/>',
       staff_payroll: '<path d="M7 4h10M7 8.500h10M7 4c8 0 8 9 0 9l8 7"/>',
       staff_dir: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.500" cy="11" r="2"/><path d="M5.500 16c.6-2 5.400-2 6 0M15 10h3M15 14h3"/>',
       staff_reg: '<circle cx="10" cy="8" r="4"/><path d="M3 20c.6-4 3.400-6 7-6 1.500 0 2.800.3 4 1M18 14v6M15 17h6"/>',
@@ -826,13 +840,14 @@
 
       var pending = function (list) { return list.filter(function (r) { return status(r) === "PENDING"; }).length; };
       var wait = [];
-      if (user.role === "ADMIN" || user.role === "PRINCIPAL") wait.push(["emp_leave", "Leave requests", pending(leaves), "globe_staff_leave.html"]);
+      if (user.role === "ADMIN" || user.role === "PRINCIPAL") wait.push(["pw_req", "Password requests", resetCount, "globe_password_requests.html"], ["emp_leave", "Leave requests", pending(leaves), "globe_staff_leave.html"]);
       if (user.role === "ADMIN") {
         wait.push(["staff_payroll", "Payslip requests", pending(slips), "globe_staff_payroll.html"]);
         wait.push(["staff_reg", "New staff to approve", pending(staff), "globe_staff_directory.html", "staff_dir"]);
       }
       wait.push(["staff_attendance", "Staff not marked today", off ? 0 : Math.max(0, active.length - today.filter(function (r) { return ["", "-", "N"].indexOf(status(r)) === -1; }).length), "globe_staff_attendance.html"]);
       showList("Waiting for you", wait);
+      if (wait[0][0] === "pw_req") addResets(user);
       document.getElementById("wideRow").style.display = "";
       document.getElementById("wingCard").style.display = "";
       document.getElementById("chartCard").style.display = "";
@@ -853,10 +868,19 @@
     }
 
     var WAIT_COLOUR = { my_class: "stu", gallery: "par", emp_leave: "leave", staff_payroll: "money", staff_reg: "staff", staff_attendance: "camp" };
+    // Asked apart from the other figures: Home opens also when this answer does not come.
+    function addResets(user) {
+      api({ action: "getResetRequests" }).then(function (d) {
+        if (currentUser !== user || document.getElementById("waitTitle").innerText !== "Waiting for you") return;
+        resetCount = d.waiting.length;
+        var b = document.querySelector("#waitList [data-pw] b"); if (b) b.innerText = resetCount;
+      }).catch(function () {});
+    }
+    var resetCount = 0;
     function showList(title, rows) {
       document.getElementById("waitTitle").innerText = title;
       setHtml("waitList", rows.map(function (r) {
-        return '<li class="g-' + (WAIT_COLOUR[r[0]] || 'staff') + '"><button type="button" onclick="openModule(\'' + r[3] + "','" + (r[4] || r[0]) + '\')">' + icon(r[0]) + '<span>' + r[1] + '</span><b>' + r[2] + '</b></button></li>';
+        return '<li class="g-' + (WAIT_COLOUR[r[0]] || 'staff') + '"' + (r[0] === "pw_req" ? " data-pw" : "") + '><button type="button" onclick="openModule(\'' + r[3] + "','" + (r[4] || r[0]) + '\')">' + icon(r[0]) + '<span>' + r[1] + '</span><b>' + (r[0] === "pw_req" ? resetCount : r[2]) + '</b></button></li>';
       }).join(""));
       if (rows.length && currentUser && ["ADMIN", "PRINCIPAL", "TEACHER"].indexOf(currentUser.role) !== -1 && rows[0][0] !== "my_class") {
         var me = currentUser;      // leave requests and messages of parents; n is null for someone who is not a class teacher
@@ -868,7 +892,7 @@
       if (GlobeKeep.unsaved() && !confirm("Something you typed in an open page is not saved. Sign out without saving?")) return;
       GlobeSecure.logout();
       GlobeGreeting.out();
-      currentUser = null; pendingUser = null;
+      currentUser = null; pendingUser = null; resetCount = 0;
       document.getElementById("aPass").value = ""; document.getElementById("sPin").value = "";
       closeModule();
       ["heroCard", "figures", "daysChart", "wingBars", "waitList"].forEach(function (id) { setHtml(id, ""); });
