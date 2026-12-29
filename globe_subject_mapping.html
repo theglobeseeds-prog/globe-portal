@@ -626,9 +626,11 @@
       var tb = document.getElementById("viewTbody");
 
       th.innerHTML = "<tr><th>Map ID</th><th>Emp ID</th><th>Teacher</th><th>Wing</th><th>Class</th><th>Sec</th><th>Subject</th><th>Periods</th>" + (isAdmin ? "<th>Action</th>" : "") + "</tr>";
+      var t = function (v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); };
       tb.innerHTML = filtered.length ? filtered.map(function (m) {
-        var act = isAdmin ? '<td><button class="btn btn-white btn-sm" onclick="editMapping(\'' + m.MapID + '\')">Edit</button> <button class="btn btn-danger btn-sm" onclick="deleteMapping(\'' + m.MapID + '\')">Del</button></td>' : "";
-        return '<tr><td>' + m.MapID + '</td><td>' + m.EmpID + '</td><td>' + m.TeacherName + '</td><td>' + m.Wing + '</td><td>' + m.ClassName + '</td><td>' + (NO_SECTION[up(m.ClassName)] ? "-" : m.Section) + '</td><td>' + m.Subject + '</td><td>' + (m.PeriodsPerWeek || 0) + '</td>' + act + '</tr>';
+        var id = t(m.MapID);
+        var act = isAdmin ? '<td><button class="btn btn-white btn-sm" data-id="' + id + '" onclick="editMapping(this.dataset.id)">Edit</button> <button class="btn btn-danger btn-sm" data-id="' + id + '" onclick="deleteMapping(this.dataset.id)">Del</button></td>' : "";
+        return '<tr><td>' + id + '</td><td>' + t(m.EmpID) + '</td><td>' + t(m.TeacherName) + '</td><td>' + t(m.Wing) + '</td><td>' + t(m.ClassName) + '</td><td>' + (NO_SECTION[up(m.ClassName)] ? "-" : t(m.Section)) + '</td><td>' + t(m.Subject) + '</td><td>' + t(m.PeriodsPerWeek || 0) + '</td>' + act + '</tr>';
       }).join("") : '<tr><td colspan="9" style="text-align:center;padding:20px;">No mappings found.</td></tr>';
     }
 

@@ -59,6 +59,8 @@
     #sPin::placeholder { font-size: 16px; letter-spacing: 0; }
     .err-box, .ok-box { display: none; margin-top: 14px; padding: 11px 14px; border-radius: 12px; font-weight: 500; }
     .err-box { background: #fbeceb; color: #99281f; }
+    .pin-note { margin: 8px 0 0; font-size: 13.5px; color: #4d5a75; }
+    #wrongNote { margin: 0 0 16px; }
     .ok-box { background: #e0f1e8; color: #1b5f42; }
     .btn-login { width: 100%; min-height: 52px; margin-top: 18px; border: 0; border-radius: 12px; background: var(--blue); color: #fff; font-size: 17px; font-weight: 600; }
     .btn-login:hover { background: #184d72; }
@@ -320,7 +322,7 @@
         <h2>Sign in to the portal</h2>
         <p>Your dashboard and daily reports</p>
         <div class="mode-tabs">
-          <button type="button" class="mode-btn active" id="tabAdmin" onclick="setLoginMode('ADMIN')">Office / Admin</button>
+          <button type="button" class="mode-btn active" id="tabAdmin" onclick="setLoginMode('ADMIN')">Password</button>
           <button type="button" class="mode-btn" id="tabStaff" onclick="setLoginMode('STAFF')">Quick PIN</button>
         </div>
         <div id="adminForm">
@@ -329,7 +331,7 @@
             <input type="text" id="aUser" class="inp uc" autocomplete="username" placeholder="GLB-EMP-001">
           </div>
           <div class="field">
-            <label for="aPass">Password or 4-digit PIN</label>
+            <label for="aPass">Password</label>
             <input type="password" id="aPass" class="inp" autocomplete="current-password" onkeydown="if(event.key==='Enter') doLogin()">
           </div>
         </div>
@@ -341,6 +343,7 @@
           <div class="field">
             <label for="sPin">4-digit PIN</label>
             <input type="password" inputmode="numeric" id="sPin" class="inp" maxlength="4" autocomplete="current-password" oninput="this.value=this.value.replace(/\D/g,'')" onkeydown="if(event.key==='Enter') doLogin()">
+            <p class="pin-note">The PIN works on your own phone after you sign in there once with your password.</p>
           </div>
         </div>
         <div id="loginErr" class="err-box" role="alert"></div>
@@ -360,9 +363,9 @@
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="pinTitle">
       <div class="modal-head"><h2 id="pinTitle">Change password and PIN</h2><button type="button" class="modal-close" aria-label="Close" onclick="closePinModal()">✖</button></div>
       <div class="field"><label for="pEmpId">User ID / Employee ID</label><input type="text" id="pEmpId" class="inp uc" placeholder="GLB-EMP-001"></div>
-      <div class="field"><label for="pOldPass">Current password or PIN</label><input type="password" id="pOldPass" class="inp"></div>
+      <div class="field"><label for="pOldPass">Current password</label><input type="password" id="pOldPass" class="inp"></div>
       <div class="field"><label for="pNewPass">New password (optional)</label><input type="password" id="pNewPass" class="inp" placeholder="8 or more letters and numbers"></div>
-      <div class="field"><label for="pNewPin">New 4-digit PIN</label><input type="password" inputmode="numeric" id="pNewPin" class="inp" maxlength="4" oninput="this.value=this.value.replace(/\D/g,'')"></div>
+      <div class="field"><label for="pNewPin">New 4-digit PIN (optional; not for Admin, Principal and Accounts)</label><input type="password" inputmode="numeric" id="pNewPin" class="inp" maxlength="4" oninput="this.value=this.value.replace(/\D/g,'')"></div>
       <div class="field"><label for="pConfirmPin">New PIN again</label><input type="password" inputmode="numeric" id="pConfirmPin" class="inp" maxlength="4" oninput="this.value=this.value.replace(/\D/g,'')"></div>
       <div id="pinErr" class="err-box" role="alert"></div>
       <div id="pinOk" class="ok-box" role="status"></div>
@@ -400,6 +403,7 @@
           </div>
         </details>
       </header>
+      <p id="wrongNote" class="err-box" role="status"></p>
       <section id="founderBand" hidden></section>
       <div class="top-row"><section id="heroCard"></section><section id="figures"></section></div>
       <div id="wideRow" style="display:none;">
@@ -510,9 +514,21 @@
       box.style.display = msg ? "block" : "none";
     }
 
+    // The server lets the PIN be tried only on a device that has such a pass (not a login by itself). Kept after logout, for the last 8 people.
+    function devicePasses() { try { var o = JSON.parse(localStorage.getItem("pinDevices") || "[]"); return Array.isArray(o) ? o : []; } catch (e) { return []; } }
+    function devicePass(id) { return (devicePasses().filter(function (x) { return x && x[0] === id; })[0] || ["", ""])[1]; }
+    function keepDevice(id, pass) {
+      if (!pass) return;
+      try { localStorage.setItem("pinDevices", JSON.stringify([[id, pass]].concat(devicePasses().filter(function (x) { return x && x[0] !== id; })).slice(0, 8))); } catch (e) {}
+    }
+
     // Shared by password login and fingerprint login.
     function finishLogin(res, enteredId) {
       GlobeGreeting.keep(res);
+      keepDevice(String(res.user.userId || enteredId).toUpperCase(), res.devicePass);
+      var w = res.wrongTries, note = document.getElementById("wrongNote"), many = !!w && w.count >= 20;
+      note.innerText = many ? w.count + " wrong sign-ins in the last 24 hours, for " + w.ids + (w.ids === 1 ? " user ID" : " user IDs") + ". See Audit_Log in the Google Sheet." : "";
+      note.style.display = many ? "block" : "none";
       try { localStorage.setItem("globeLastUserId", String(res.user.userId || enteredId).toUpperCase()); } catch (e) {}
       var normRole = normalizeRole(res.user.designation || res.user.role || "STAFF");
       var acc = getAccessMeta(normRole);
@@ -530,7 +546,7 @@
         pendingUser = sessionUser;
         openPinModal();
         document.getElementById("pEmpId").value = sessionUser.id;
-        document.getElementById("pinErr").innerText = "This is a temporary password. Set your own password (8+ letters and numbers) and a 4-digit PIN to continue.";
+        document.getElementById("pinErr").innerText = "This is a temporary password. Set your own password (8+ letters and numbers) to continue.";
         document.getElementById("pinErr").style.display = "block";
         return;
       }
@@ -545,13 +561,13 @@
       if (loginMode === "ADMIN") {
         enteredId = (document.getElementById("aUser").value || "").trim().toUpperCase();
         var p = (document.getElementById("aPass").value || "").trim();
-        if (!enteredId || !p) return showErr("Enter User ID and Password / PIN.");
-        payload = { action: "login", userId: enteredId, password: p, pin: p.replace(/\D/g, "") };
+        if (!enteredId || !p) return showErr("Enter User ID and password.");
+        payload = { action: "login", userId: enteredId, password: p, devicePass: devicePass(enteredId) };
       } else {
         enteredId = (document.getElementById("sEmpId").value || "").trim().toUpperCase();
         var pin = (document.getElementById("sPin").value || "").replace(/\D/g, "");
         if (!enteredId || pin.length !== 4) return showErr("Enter Employee ID & 4-digit PIN.");
-        payload = { action: "login", userId: enteredId, password: pin, pin: pin };
+        payload = { action: "login", userId: enteredId, password: pin, devicePass: devicePass(enteredId) };
       }
       btn.disabled = true; btn.innerText = "Signing in...";
       fetch(SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, redirect: "follow", body: JSON.stringify(payload) })
@@ -559,8 +575,14 @@
         .then(function (res) {
           if (res && res.ok && res.user) {
             finishLogin(res, enteredId);
-            if (currentUser) GlobeFingerprint.offer();
+            if (currentUser && !res.byPin) GlobeFingerprint.offer();
           } else {
+            if (res && res.code === "USE_PASSWORD") {
+              document.getElementById("aUser").value = enteredId;
+              document.getElementById("aPass").value = ""; document.getElementById("sPin").value = "";
+              setLoginMode("ADMIN");
+              document.getElementById("aPass").focus();
+            }
             showErr("" + ((res && res.error) || "Invalid User ID, Password, or PIN"));
           }
         })
@@ -590,15 +612,16 @@
       var p1 = (document.getElementById("pNewPin").value || "").replace(/\D/g, "");
       var p2 = (document.getElementById("pConfirmPin").value || "").replace(/\D/g, "");
       if (!uid) { err.innerText = "Enter User ID / Employee ID."; err.style.display = "block"; return; }
-      if (!oldPass) { err.innerText = "Enter your current password or PIN."; err.style.display = "block"; return; }
+      if (!oldPass) { err.innerText = "Enter your current password."; err.style.display = "block"; return; }
       if (!newPass && !p1) { err.innerText = "Enter a new password or 4-digit PIN."; err.style.display = "block"; return; }
       if (p1 && (p1.length !== 4 || p1 !== p2)) { err.innerText = "Enter matching 4-digit PINs."; err.style.display = "block"; return; }
       var btn = document.getElementById("savePinBtn"); btn.disabled = true; btn.innerText = "Saving...";
-      fetch(SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, redirect: "follow", body: JSON.stringify({ action: "updateCredentials", userId: uid, oldPassword: oldPass, newPassword: newPass, newPin: p1 }) })
+      fetch(SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, redirect: "follow", body: JSON.stringify({ action: "updateCredentials", userId: uid, oldPassword: oldPass, newPassword: newPass, newPin: p1, devicePass: devicePass(uid) }) })
         .then(function (r) { return r.json(); })
         .then(function (res) {
           if (res && res.ok) {
             try { localStorage.setItem("globeLastUserId", uid); } catch (e) {}
+            keepDevice(uid, res.devicePass);
             ok.innerText = "" + (res.message || "Saved!");
             ok.style.display = "block";
             if (newPass) GlobeFingerprint.passwordChanged();
