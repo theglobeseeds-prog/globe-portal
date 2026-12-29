@@ -84,6 +84,10 @@
     #forgotCard .mode-tabs { margin-top: 16px; }
     #forgotCard > p { margin-top: 10px; color: var(--muted); }
     #forgotCard .steps { display: grid; gap: 10px; margin: 14px 0 0; padding: 16px 16px 16px 36px; border-radius: 14px; background: #fbf3e1; }
+    .fg-num { display: block; margin: 14px 0 0; padding: 12px; border: 2px solid var(--gold); border-radius: 16px; background: #fbf3e1; color: var(--navy); text-align: center; font-size: 62px; font-weight: 700; line-height: 1.1; letter-spacing: .06em; }
+    .fg-state { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-weight: 500; }
+    .fg-state::before { content: ""; flex: none; width: 11px; height: 11px; border-radius: 50%; background: var(--gold); animation: fgWait 1.6s ease-in-out infinite; }
+    @keyframes fgWait { 50% { opacity: .25; } }
     #fgCode { font-size: 21px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
     .reg-box { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 10px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 15px; color: var(--muted); }
     .reg-box strong { display: block; font-weight: 600; color: var(--ink); }
@@ -445,7 +449,7 @@
       { id: "staff_attendance", short: "Attendance", name: "Staff Attendance", desc: "Daily attendance register, month/overall reports & self-only logs.", file: "globe_staff_attendance.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT", "WARDEN", "TRANSPORT", "TEACHER", "STAFF"], live: true },
       { id: "staff_payroll", short: "Payroll", name: "Staff Payroll", desc: "Monthly salary calculation, LOP, bank sheet & payslips.", file: "globe_staff_payroll.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT", "TEACHER", "STAFF"], live: true },
       { id: "emp_leave", short: "Leave", name: "Leave Portal", desc: "Apply CL / HD / LOP leaves & admin approvals.", file: "globe_staff_leave.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT", "TEACHER", "STAFF"], live: true },
-      { id: "pw_req", short: "Passwords", name: "Password Requests", desc: "Staff who forgot their password: give a temporary one.", file: "globe_password_requests.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL"], live: true },
+      { id: "pw_req", short: "Passwords", name: "Password Requests", desc: "Staff who forgot their password: check the number and approve.", file: "globe_password_requests.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL"], live: true },
       { id: "holidays", short: "Holidays", name: "Holidays", desc: "Holiday list for staff and students, and today’s sudden holiday.", file: "globe_holidays.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT", "WARDEN", "TRANSPORT", "TEACHER", "STAFF"], live: true },
       { id: "self_att", short: "Punch in", name: "Self GPS & Face Attendance", desc: "Mark your daily Punch-In & Punch-Out with campus GPS and live selfie.", file: "globe_staff_self_attendance.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT", "WARDEN", "TRANSPORT", "TEACHER", "STAFF"], live: true },
       { id: "stu_list", short: "Students", name: "Students", desc: "Nursery to class X: search, class and section lists, profiles.", file: "globe_students.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT", "TEACHER"], live: true },
@@ -537,6 +541,7 @@
 
     // Shared by password login and fingerprint login.
     function finishLogin(res, enteredId) {
+      GlobeForgot.signedIn(String(res.user.userId || enteredId).toUpperCase());
       GlobeGreeting.keep(res);
       keepDevice(String(res.user.userId || enteredId).toUpperCase(), res.devicePass);
       var w = res.wrongTries, note = document.getElementById("wrongNote"), many = !!w && w.count >= 20;
@@ -903,6 +908,7 @@
       growLogo();
       applySavedUserId();
       GlobeFingerprint.loggedOut();
+      GlobeForgot.resume();
     }
 
     window.onload = function () {
