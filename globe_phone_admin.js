@@ -1,10 +1,10 @@
-/* GLOBE portal: Admin tab "Phones & selfie check" in the attendance page.
+/* GLOBE portal: Admin tab "Phones and sign-ins" in the attendance page.
    The comparison of selfie and staff photo runs in this browser with files from the portal's own "face" folder.
    No photo is sent anywhere. It only flags; attendance is never changed from here. */
 (function () {
   // Distance between two faces: 0 = same picture. Above this it is flagged. Tune it with real selfies before trusting it.
   var LIMIT = 0.55, FACE = "face/";
-  var root = null, day = "", run = 0, checks = [], engine = null;
+  var root = null, day = "", run = 0, checks = [], engine = null, signs = null, show = "ALL", find = "", all = false;
 
   function send(body) {
     return fetch(SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, redirect: "follow", body: JSON.stringify(body) })
@@ -18,6 +18,10 @@
     if (!day) day = el("attDate").value;
     if (!root.innerHTML) {
       root.innerHTML =
+        '<div class="at-card" id="siCard"><div class="at-h"><h2>Staff sign-ins</h2><p id="siTop" role="status">Opening…</p></div>' +
+        '<div class="at-bar"><label class="at-f">Show<select id="siShow" class="sel"><option value="ALL">All</option><option value="YES">Signed in</option><option value="NEVER">Never signed in</option></select></label>' +
+        '<label class="at-f">Name or ID<input type="search" id="siFind" class="inp" autocomplete="off"></label></div>' +
+        '<div class="table-wrap"><table class="at-list"><thead><tr><th>Employee</th><th>Last sign-in</th><th>Phone for punch</th></tr></thead><tbody id="siList"></tbody></table></div><div class="at-bar" id="siMore" hidden><button type="button" class="btn btn-white" id="siAll"></button></div></div>' +
         '<div class="at-card"><div class="at-h"><h2>Phones</h2><p>Each employee can punch only from one approved phone. If a phone is lost, broken or forgotten, allow any phone for today.</p></div>' +
         '<div class="at-bar"><label class="at-f wide">Employee without a phone today<select id="phHelpEmp" class="sel" style="min-width:240px;"></select></label>' +
         '<button class="btn btn-white" onclick="GlobePhoneAdmin.help()">Allow any phone today</button></div>' +
@@ -25,11 +29,42 @@
         '<div class="at-card"><div class="at-h"><h2>Selfie check</h2><p>Compares each selfie with the staff photo on this computer. It only points out what to look at. Attendance does not change.</p></div>' +
         '<div class="at-bar"><label class="at-f">Date<input type="date" id="phDay" class="inp"></label><span id="phEngine" class="wide" role="status" style="font-size:15px;color:var(--muted);padding-bottom:10px;"></span></div>' +
         '<div class="table-wrap"><table class="at-list"><thead><tr><th>Employee</th><th>Punch</th><th>Staff photo</th><th>Selfie</th><th>Phone</th><th>Result</th><th>Your check</th></tr></thead><tbody id="phChecks"></tbody></table></div></div>';
+      Promise.resolve().then(function () { root.prepend(el("siCard")); });      // above the reminders, which globe_remind_admin.js puts on top
+      el("siShow").value = show; el("siFind").value = find;
+      el("siShow").onchange = function () { show = this.value; drawSigns(); };
+      el("siFind").oninput = function () { find = this.value; drawSigns(); };
+      el("siAll").onclick = function () { all = !all; drawSigns(); };
       el("phDay").value = day;
       el("phDay").onchange = function () { day = this.value; loadChecks(); };
     }
     el("phHelpEmp").innerHTML = '<option value="">Select employee</option>' + staffList.map(function (s) { return '<option value="' + esc(s.EmpID) + '">' + esc(s.EmpID) + " - " + esc(s.FullName) + "</option>"; }).join("");
-    loadPhones(); loadChecks();
+    loadSigns(); loadPhones(); loadChecks();
+  }
+
+  /* ---------- sign-ins ---------- */
+  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function dayText(t) { return Number(t.slice(8, 10)) + " " + MON[Number(t.slice(5, 7)) - 1] + " " + t.slice(0, 4); }
+  function timeText(t) { var h = Number(t.slice(11, 13)); return (h % 12 || 12) + t.slice(13, 16) + (h < 12 ? " AM" : " PM"); }
+  function loadSigns() {
+    return send({ action: "getSignIns" }).then(function (d) {
+      // Never signed in first, then the latest sign-in first.
+      d.staff.sort(function (a, b) { return !b.last - !a.last || (a.last === b.last ? (a.empId < b.empId ? -1 : 1) : a.last < b.last ? 1 : -1); });
+      signs = d; drawSigns();
+    }).catch(function (err) { if (!signs) el("siTop").innerText = "Sign-ins did not open. " + err.message; else fail(err); });
+  }
+  function drawSigns() {
+    if (!signs) return;
+    var yes = signs.staff.filter(function (s) { return s.last; }).length, q = find.trim().toUpperCase(), FEW = 10;
+    el("siTop").innerHTML = "<b>" + yes + "</b> of " + signs.staff.length + " employees signed in. <b>" + (signs.staff.length - yes) + "</b> never signed in." + (signs.since ? " Counted since " + dayText(signs.since) + "." : "");
+    var list = signs.staff.filter(function (s) { return (show === "ALL" || (show === "YES") === !!s.last) && (!q || (s.name + " " + s.empId).indexOf(q) !== -1); });
+    el("siList").innerHTML = (all || q ? list : list.slice(0, FEW)).map(function (s) {
+      return '<tr><td class="at-who full"><b>' + esc(s.name) + "</b><span>" + esc(s.empId) + '</span></td><td class="full" data-l="Last sign-in">' +
+        (s.last ? dayText(s.last) + ", " + timeText(s.last) : '<b style="color:var(--danger);">Never signed in</b>') + (s.login ? "" : '<span class="at-sub">The login is not open</span>') +
+        '</td><td class="full" data-l="Phone for punch">' + (s.phone === "ACTIVE" ? "Registered" : s.phone ? "Waiting for your approval" : "Not registered") + "</td></tr>";
+    }).join("") || '<tr><td colspan="3" class="at-empty">' + (q ? "No employee matches." : show === "NEVER" ? "Everyone has signed in." : "Nobody here yet.") + "</td></tr>";
+    el("siMore").hidden = !!q || list.length <= FEW;
+    el("siMore").style.display = el("siMore").hidden ? "none" : "";
+    el("siAll").innerText = all ? "Show fewer" : "Show all " + list.length;
   }
 
   /* ---------- phones ---------- */
@@ -49,7 +84,7 @@
   function decide(empId, id, what) {
     var ask = { APPROVE: "Approve this phone for " + empId + "? Check with the person first. An older phone stops working for punches.", REJECT: "Reject this phone for " + empId + "?", REMOVE: "Remove the phone of " + empId + "? They must register again before the next punch." };
     if (!confirm(ask[what])) return;
-    send({ action: "decidePhone", empId: empId, id: id, decision: what }).then(loadPhones, function (err) { fail(err); loadPhones(); });
+    send({ action: "decidePhone", empId: empId, id: id, decision: what }).then(function () { loadPhones(); loadSigns(); }, function (err) { fail(err); loadPhones(); });
   }
   function help() {
     var id = el("phHelpEmp").value;
