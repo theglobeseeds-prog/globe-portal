@@ -48,7 +48,8 @@
     .byclass button:hover { background: #f2f7fa; } .byclass [aria-pressed=true], .byclass [aria-pressed=true]:hover { color: #d5e1ea; background: #17395a; } .byclass [aria-pressed=true] b { color: #ffe0a0; }
     /* roll-call: the colour says how far a class is, the ring says which one is open */
     .byclass .r-part, .byclass .r-part:hover { background: #fbf1dc; } .byclass .r-done, .byclass .r-done:hover { background: #e0f1e8; } .byclass.roll [aria-pressed=true], .byclass.roll [aria-pressed=true]:hover { color: #40515f; box-shadow: 0 0 0 3px #1f5f8b; } .byclass.roll [aria-pressed=true]:not([class]) { background: #fff; } .byclass.roll [aria-pressed=true] b { color: #12304a; }
-    .byclass.roll button { display: flex; flex-direction: column; align-items: flex-start; } .byclass .r-note { display: block; color: #a02b24; font-weight: 500; white-space: normal; } .r-acts { display: flex; gap: 8px; } #rKids { scroll-margin-top: 12px; } .r-next { display: flex; justify-content: flex-end; padding: 12px 14px; border-top: 1px solid #e4eaef; }
+    .byclass.roll button { display: flex; flex-direction: column; align-items: flex-start; } .byclass .r-note { display: block; color: #a02b24; font-weight: 500; white-space: normal; } .r-acts { display: flex; gap: 8px; } #rKids { display: grid; gap: 14px; } .chips { display: flex; flex-wrap: wrap; gap: 8px; } .chips button { min-height: 40px; padding: 7px 13px; border: 0; border-radius: 11px; font: inherit; font-size: 14px; font-weight: 500; color: #40515f; background: #e3edf4; cursor: pointer; } .chips b { margin-left: 5px; font-weight: 600; color: #12304a; } .chips [aria-pressed=true] { color: #fff; background: #17395a; } .chips [aria-pressed=true] b { color: #ffe0a0; } .pick .grp { margin-top: 10px; padding: 8px 12px; border-radius: 10px; background: #e3edf4; font-weight: 600; color: #12304a; } .pick .grp span { margin-left: 8px; font-size: 14px; font-weight: 400; color: #40515f; }
+    .narrow { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 10px; } .narrow label { display: grid; gap: 4px; min-width: 0; font-size: 14px; color: #40515f; } .narrow select { width: 100%; min-width: 0; } #rKids { scroll-margin-top: 12px; } .r-next { display: flex; justify-content: flex-end; padding: 12px 14px; border-top: 1px solid #e4eaef; }
     .tbl tr.clshead td { padding: 9px 12px; color: #40515f; background: #e3edf4; } .tbl tr.clshead td b { display: inline; margin-right: 12px; }
 
     @media (max-width: 1000px) { .front { grid-template-columns: minmax(0, 1fr); } }
@@ -58,7 +59,7 @@
       .kid { grid-template-columns: minmax(0, 1fr); padding: 11px 14px; } .marks { grid-template-columns: repeat(4, 1fr); } .marks button { min-height: 46px; }
       .byclass { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .byclass button { padding: 9px 10px; } .byclass span { font-size: 13px; } .byclass b { font-size: 21px; } .byclass small { font-size: 12.5px; white-space: normal; line-height: 1.3; display: block; }
       .cards tr.clshead { display: block; padding: 10px 4px 0; background: none; box-shadow: none; } .cards tr.clshead td { display: block; padding: 0; background: none; }
-      .savebar { bottom: 8px; } .savebar .btn { flex: 1; } .savebar span { flex: 1 1 100%; } .savebar #rCount { flex: 1 1 55%; } .savebar #rBackAll { flex: 0 0 auto; }
+      .savebar { bottom: 8px; } .savebar .btn { flex: 1; } .savebar span { flex: 1 1 100%; } .savebar #rCount { flex: 1 1 55%; } .savebar #rBackAll { flex: 0 0 auto; } .savebar #rRest { flex: 1 1 45%; } .savebar #rSave { flex: 1 1 40%; }
     }
     @media print {
       .gp { border: 1px solid #c3d0da; border-radius: 10px; overflow: hidden; break-inside: avoid; } .gp + .gp { margin-top: 12mm; }
@@ -169,11 +170,23 @@
     }
     function roomBox(id) {
       var r = D.room[id], kids = inRoom(id), by = {}; kids.forEach(function (k) { by[k.bedNo] = k; });
-      openBox(roomName(r), BLOCK[r.block] + ", " + nice(/^\d+$/.test(r.floor) ? "Floor " + r.floor : r.floor) + (r.ac ? ", " + (r.ac === "AC" ? "AC" : "Non AC") : "") + (r.status === "CLOSED" ? ", closed" : ""), '<ul class="pick">' + Array.from({ length: r.beds }, function (_, i) {
-        var k = by[i + 1], can = D.me.canSetup && (k || r.status !== "CLOSED");
-        return "<li><button type=\"button\"" + (can || k ? "" : " disabled") + ' data-bed="' + (i + 1) + '"><span>' + (k ? "<b>" + esc(nice(k.studentName)) + "</b><small>" + esc(cls(k.className)) + ", " + esc(k.parentMobile) + "</small>" : '<span class="muted">Free bed' + (can ? ", add a student" : "") + "</span>") + '</span><span class="pill">Bed ' + (i + 1) + "</span></button></li>";
-      }).join("") + "</ul>" + (r.note ? '<p class="muted" style="margin-top:12px">' + esc(r.note) + "</p>" : ""), D.me.canSetup ? '<button type="button" class="btn btn-white" id="rEdit">Change room</button>' : "");
-      $("box").querySelectorAll("[data-bed]").forEach(function (b) { b.onclick = function () { var k = by[b.dataset.bed]; if (k) kidBox(k.id); else addStudent(id, Number(b.dataset.bed)); }; });
+      // Students of two classes or more: a heading for each class, and boxes to see one class. Else the beds in their order.
+      var groups = {}, raw = {}, names, free = [], row = function (n) {
+        var k = by[n], can = D.me.canSetup && (k || r.status !== "CLOSED");
+        return "<li><button type=\"button\"" + (can || k ? "" : " disabled") + ' data-bed="' + n + '"><span>' + (k ? "<b>" + esc(nice(k.studentName)) + "</b><small>" + esc(cls(k.className)) + ", " + esc(k.parentMobile) + "</small>" : '<span class="muted">Free bed' + (can ? ", add a student" : "") + "</span>") + '</span><span class="pill">Bed ' + n + "</span></button></li>";
+      };
+      for (var n = 1; n <= r.beds; n++) { if (by[n]) { var c = cls(by[n].className); raw[c] = by[n].className; (groups[c] = groups[c] || []).push(n); } else free.push(n); }
+      names = Object.keys(groups).sort(function (a, b) { return classFirst(raw[a], raw[b]); });
+      var many = names.length > 1, list = function (only) {
+        if (!many) return Array.from({ length: r.beds }, function (_, i) { return row(i + 1); }).join("");
+        return names.filter(function (c) { return !only || c === only; }).map(function (c) { return '<li class="grp">' + esc(c) + "<span>" + plural(groups[c].length, "student") + "</span></li>" + groups[c].map(row).join(""); }).join("") + (free.length && !only ? '<li class="grp">Free beds<span>' + free.length + "</span></li>" + free.map(row).join("") : "");
+      };
+      openBox(roomName(r), BLOCK[r.block] + ", " + nice(/^\d+$/.test(r.floor) ? "Floor " + r.floor : r.floor) + (r.ac ? ", " + (r.ac === "AC" ? "AC" : "Non AC") : "") + (r.status === "CLOSED" ? ", closed" : ""), (many ? '<div class="chips" id="rmCls" role="group" aria-label="Classes">' + [""].concat(names).map(function (c) { return '<button type="button" data-c="' + esc(c) + '" aria-pressed="' + !c + '">' + esc(c || "All") + "<b>" + (c ? groups[c].length : names.reduce(function (n, x) { return n + groups[x].length; }, 0)) + "</b></button>"; }).join("") + "</div>" : "") + '<ul class="pick" id="rmBeds">' + list("") + "</ul>" + (r.note ? '<p class="muted" style="margin-top:12px">' + esc(r.note) + "</p>" : ""), D.me.canSetup ? '<button type="button" class="btn btn-white" id="rEdit">Change room</button>' : "");
+      $("rmBeds").onclick = function (e) { var b = e.target.closest("[data-bed]"), k = b && by[b.dataset.bed]; if (k) kidBox(k.id); else if (b) addStudent(id, Number(b.dataset.bed)); };
+      if (many) $("rmCls").onclick = function (e) {
+        var b = e.target.closest("[data-c]"); if (!b) return;
+        this.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", x === b); }); $("rmBeds").innerHTML = list(b.dataset.c);
+      };
       if ($("rEdit")) $("rEdit").onclick = function () { roomForm(r); };
     }
     function roomForm(r, block) {
@@ -238,13 +251,41 @@
       if ($("kMove")) $("kMove").onclick = function () { if (r) kidForm(k, k); else giveBed(k); };
       if ($("kPass")) $("kPass").onclick = function () { passForm(k); };
     }
+    // Drop-downs above the search of the "choose a student" window: class, and floor or room when the list is of hostelers.
+    function pickStudent(title, people, choose, byHand, rooms) {
+      var shown = people.slice(), at = { c: "", r: "" }; pickBox(title, shown, choose, byHand);
+      $("pickQ").insertAdjacentHTML("beforebegin", '<div class="narrow"><label>Class<select class="inp" id="pkC"></select></label>' + (rooms ? '<label>Floor or room<select class="inp" id="pkR"></select></label>' : "") + "</div>");
+      var ofClass = function (p) { return !at.c || cls(p.className) === at.c; }, room = function (p) { return D.room[p.roomId]; }, floor = function (r) { return r.block + "|" + r.floor; };
+      var ofRoom = function (p) { var r = room(p); return !at.r || (at.r === "none" ? !r : !!r && (at.r === "r" + r.id || at.r === "f" + floor(r))); };
+      var opt = function (v, words, n) { return '<option value="' + esc(v) + '">' + esc(words) + " (" + n + ")</option>"; };
+      var draw = function () {
+        // Each list counts what the other choice leaves. The chosen one always stays in its list.
+        var a = people.filter(ofRoom), b = people.filter(ofClass), n = {}, raw = {};
+        people.forEach(function (p) { raw[cls(p.className)] = p.className; }); a.forEach(function (p) { var c = cls(p.className); n[c] = (n[c] || 0) + 1; });
+        $("pkC").innerHTML = opt("", "All classes", a.length) + Object.keys(raw).sort(function (x, y) { return classFirst(raw[x], raw[y]); }).filter(function (c) { return n[c] || c === at.c; }).map(function (c) { return opt(c, c, n[c] || 0); }).join(""); $("pkC").value = at.c;
+        if (rooms) {
+          var none = b.filter(function (p) { return !room(p); }).length, html = opt("", "All rooms", b.length) + (none || at.r === "none" ? opt("none", "No bed yet", none) : ""), floors = [];
+          D.rooms.forEach(function (r) { if (floors.indexOf(floor(r)) === -1) floors.push(floor(r)); });
+          floors.forEach(function (f) {
+            var list = D.rooms.filter(function (r) { return floor(r) === f; }), name = nice(/^\d+$/.test(list[0].floor) ? "Floor " + list[0].floor : list[0].floor), sum = 0;
+            var rows = list.map(function (r) { var k = b.filter(function (p) { return p.roomId === r.id; }).length; sum += k; return k || at.r === "r" + r.id ? opt("r" + r.id, roomName(r), k) : ""; }).join("");
+            if (sum || rows || at.r === "f" + f) html += '<optgroup label="' + esc(BLOCK[list[0].block] + ", " + name) + '">' + opt("f" + f, name + ", all rooms", sum) + rows + "</optgroup>";
+          });
+          $("pkR").innerHTML = html; $("pkR").value = at.r;
+        }
+        Array.prototype.splice.apply(shown, [0, shown.length].concat(people.filter(function (p) { return ofClass(p) && ofRoom(p); })));
+        $("pickQ").dispatchEvent(new Event("input"));      // the shared window draws its list again
+      };
+      $("pkC").onchange = function () { at.c = this.value; draw(); }; if (rooms) $("pkR").onchange = function () { at.r = this.value; draw(); };
+      draw();
+    }
     function addStudent(roomId, bed) {
       busy(true, "Opening the students list");
       api({ action: "getHostelBusPeople", place: "HOSTEL" }).then(function (d) {
         var g = roomId ? (D.room[roomId].block === "BOYS" ? "MALE" : "FEMALE") : "";
         var list = d.people.filter(function (p) { return !g || p.gender === g; }); list.forEach(function (p) { p.more = p.stay ? GlobeStay.name(p.stay) : ""; });
         list.sort(function (a, b) { return (b.residential ? 1 : 0) - (a.residential ? 1 : 0) || byName(a, b); });
-        pickBox(roomId ? "Student for " + roomName(D.room[roomId]) + ", bed " + bed : "Who joins the hostel?", list, function (p) { kidForm(null, Object.assign({}, p || {}, { roomId: roomId || "", bedNo: bed || "", joinDate: today, gender: p ? p.gender : g })); }, true);
+        pickStudent(roomId ? "Student for " + roomName(D.room[roomId]) + ", bed " + bed : "Who joins the hostel?", list, function (p) { kidForm(null, Object.assign({}, p || {}, { roomId: roomId || "", bedNo: bed || "", joinDate: today, gender: p ? p.gender : g })); }, true);
       }).catch(function (e) { toast(e.message); }).finally(function () { busy(false); });
     }
     function kidForm(old, v) {
@@ -294,7 +335,7 @@
       var all = onRoll(), can = D.me.canWork && (D.me.canSetup || roll.date >= addDays(today, -1)), kidsIn = {};
       all.forEach(function (k) { (kidsIn[k.className] = kidsIn[k.className] || []).push(k); });
       var classes = Object.keys(kidsIn).sort(classFirst); classes.forEach(function (c) { kidsIn[c].sort(byName); });
-      if (classes.indexOf(roll.open) === -1) roll.open = "";
+      if (roll.open !== "*" && classes.indexOf(roll.open) === -1) roll.open = "";      // "*": all classes
       $("view").innerHTML = '<div class="panel tools"><label>Day<input type="date" class="inp" id="rDate" value="' + roll.date + '" max="' + today + '"></label><div class="seg" id="rSession" role="group" aria-label="Time"><button type="button" data-v="MORNING">Morning</button><button type="button" data-v="NIGHT">Night</button></div>' + blockPick("rBlock") + "</div>" +
         (roll.saved ? '<p class="muted">Taken by ' + esc(roll.saved.by) + " on " + when(String(roll.saved.at).slice(0, 16)) + (can ? ". You can correct it and save again." : ".") + "</p>" : "") +
         (all.length ? '<div class="byclass roll" id="rCls" role="group" aria-label="Classes"></div><div id="rKids"></div>' + (can ? '<div class="savebar"><span id="rCount" role="status"></span><button type="button" class="btn btn-white" id="rBackAll">Reset all</button><button type="button" class="btn btn-white" id="rRest">Mark the rest present</button><button type="button" class="btn btn-gold" id="rSave">Save roll-call</button></div>' : "") : emptyBox("No students here", "No student was in the " + BLOCK[roll.block].toLowerCase() + " on this day."));
@@ -303,26 +344,26 @@
       var count = function (kids) { var n = { P: 0, A: 0, L: 0, S: 0, done: 0 }; kids.forEach(function (k) { var m = roll.marks[k.id]; if (m) { n[m]++; n.done++; } }); return n; };
       // The next class that is not finished, after the open one and then from the start.
       var nextOne = function () { var i = classes.indexOf(roll.open); return classes.slice(i + 1).concat(classes.slice(0, i)).filter(function (c) { return count(kidsIn[c]).done < kidsIn[c].length; })[0]; };
-      var drawKids = function () {
-        var c = roll.open, kids = kidsIn[c];
-        $("rKids").innerHTML = !c ? '<p class="muted">Press a class to see its students.</p>' : '<section class="panel room"><div class="room-h"><b>' + esc(cls(c)) + "</b>" + (can ? '<span class="r-acts"><button type="button" class="btn btn-white btn-sm" id="rBack">Reset</button><button type="button" class="btn btn-white btn-sm" data-all>All present</button></span>' : "") + "</div>" + kids.map(function (k) {
+      var classCard = function (c) {
+        return '<section class="panel room"><div class="room-h"><b>' + esc(cls(c)) + "</b>" + (can ? '<span class="r-acts"><button type="button" class="btn btn-white btn-sm" data-back="' + esc(c) + '">Reset</button><button type="button" class="btn btn-white btn-sm" data-all="' + esc(c) + '">All present</button></span>' : "") + "</div>" + kidsIn[c].map(function (k) {
           return '<div class="kid" data-kid="' + k.id + '"><div><b>' + esc(nice(k.studentName)) + "</b><small>" + esc(k.roomId ? roomOf(k) + (k.bedNo ? ", bed " + k.bedNo : "") : "No bed yet") + '</small></div><div class="marks" role="group" aria-label="' + esc(nice(k.studentName)) + '">' + Object.keys(MARK).map(function (m) { return '<button type="button" data-m="' + m + '"' + (can ? "" : " disabled") + ">" + MARK[m] + "</button>"; }).join("") + "</div></div>";
-        }).join("") + (can ? '<div class="r-next"><button type="button" class="btn btn-blue" id="rNext"></button></div>' : "") + "</section>";
+        }).join("") + (can && roll.open !== "*" ? '<div class="r-next"><button type="button" class="btn btn-blue" id="rNext"></button></div>' : "") + "</section>";
       };
+      var drawKids = function () { $("rKids").innerHTML = !roll.open ? '<p class="muted">Press a class to see its students.</p>' : (roll.open === "*" ? classes : [roll.open]).map(classCard).join(""); };
       var show = function (c, move) { roll.open = c; drawKids(); paint(); if (move) $("rKids").scrollIntoView({ block: "start" }); };
       var paint = function () {
         if (!all.length) return;
         var n = count(all), done = n.done, next = nextOne(), held = document.activeElement && document.activeElement.dataset.cls;
-        $("rCls").innerHTML = classes.map(function (c) {
-          var x = count(kidsIn[c]), of = kidsIn[c].length, not = [x.A && x.A + " absent", x.L && x.L + " on pass", x.S && x.S + " sick"].filter(Boolean).join(", ");
-          return '<button type="button" data-cls="' + esc(c) + '"' + (x.done ? ' class="' + (x.done === of ? "r-done" : "r-part") + '"' : "") + ' aria-pressed="' + (c === roll.open) + '"><span>' + esc(cls(c)) + "</span><b>" + x.done + " of " + of + "</b><small>marked</small>" + (not ? '<small class="r-note">' + not + "</small>" : "") + "</button>";
+        $("rCls").innerHTML = ["*"].concat(classes).map(function (c) {
+          var kids = c === "*" ? all : kidsIn[c], x = count(kids), of = kids.length, not = [x.A && x.A + " absent", x.L && x.L + " on pass", x.S && x.S + " sick"].filter(Boolean).join(", ");
+          return '<button type="button" data-cls="' + esc(c) + '"' + (x.done ? ' class="' + (x.done === of ? "r-done" : "r-part") + '"' : "") + ' aria-pressed="' + (c === roll.open) + '"><span>' + (c === "*" ? "All classes" : esc(cls(c))) + "</span><b>" + x.done + " of " + of + "</b><small>marked</small>" + (not ? '<small class="r-note">' + not + "</small>" : "") + "</button>";
         }).join("");
         if (held) $("rCls").querySelectorAll("button").forEach(function (b) { if (b.dataset.cls === held) b.focus({ preventScroll: true }); });
         $("rKids").querySelectorAll("[data-kid]").forEach(function (row) { row.querySelectorAll("[data-m]").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.m === roll.marks[row.dataset.kid]); }); });
         if ($("rNext")) { $("rNext").hidden = !next; $("rNext").textContent = next ? "Next class: " + cls(next) : ""; $("rNext").parentNode.hidden = !next; $("rNext").parentNode.style.display = next ? "" : "none"; }
         if (!can || !all.length) return;
         $("rCount").innerHTML = done < all.length ? "<b>" + done + "</b> of " + all.length + " marked" : "<b>" + n.P + "</b> present, <b>" + n.A + "</b> absent, <b>" + n.L + "</b> on pass, <b>" + n.S + "</b> sick";
-        $("rBackAll").hidden = !roll.dirty; if ($("rBack")) $("rBack").hidden = !roll.dirty || !kidsIn[roll.open].some(changed);
+        $("rBackAll").hidden = !roll.dirty; $("rKids").querySelectorAll("[data-back]").forEach(function (b) { b.hidden = !roll.dirty || !kidsIn[b.dataset.back].some(changed); });
         $("rRest").textContent = "Rest present (" + (all.length - done) + ")"; $("rRest").hidden = done === all.length; $("rSave").disabled = done < all.length || (!roll.dirty && !!roll.saved);
       };
       $("view").onclick = function (e) {
@@ -331,9 +372,9 @@
         if (e.target.id === "rNext") return show(nextOne(), true);
         if (!can) return;
         if (e.target.id === "rBackAll") return askBox("Reset all classes?", roll.saved ? "Every class goes back to the saved roll-call. The marks you changed after that are cleared." : "The marks you made in every class are cleared. Nothing was saved yet. A student on a gate-pass stays On pass.", "Reset all", function () { putBack(all); roll.dirty = false; paint(); return Promise.resolve(); });
-        if (e.target.id === "rBack") { putBack(kidsIn[roll.open]); roll.dirty = all.some(changed); return paint(); }
+        if (e.target.dataset.back) { putBack(kidsIn[e.target.dataset.back]); roll.dirty = all.some(changed); return paint(); }
         if (b) roll.marks[b.closest("[data-kid]").dataset.kid] = b.dataset.m;
-        else if (a) kidsIn[roll.open].forEach(function (k) { if (!roll.marks[k.id]) roll.marks[k.id] = "P"; });
+        else if (a) kidsIn[a.dataset.all].forEach(function (k) { if (!roll.marks[k.id]) roll.marks[k.id] = "P"; });
         else if (e.target.id === "rRest") all.forEach(function (k) { if (!roll.marks[k.id]) roll.marks[k.id] = "P"; });
         else return;
         roll.dirty = true; paint();
@@ -373,7 +414,7 @@
     function passForm(k) {
       if (!k) {
         var busyKid = {}; D.passes.forEach(function (p) { if (p.status === "OUT" || p.status === "WAITING") busyKid[p.residentId] = 1; });
-        return pickBox("Gate-pass for whom?", here().filter(function (r) { return !busyKid[r.id]; }).map(function (r) { return Object.assign({ more: roomOf(r) }, r); }).sort(byName), function (p) { passForm(D.kid[p.id]); });
+        return pickStudent("Gate-pass for whom?", here().filter(function (r) { return !busyKid[r.id]; }).map(function (r) { return Object.assign({ more: roomOf(r) }, r); }).sort(byName), function (p) { passForm(D.kid[p.id]); }, false, true);
       }
       formBox({
         title: "Gate-pass for " + nice(k.studentName), small: roomOf(k) + ", " + cls(k.className) + (k.parentMobile ? ", parent " + k.parentMobile : ""), values: { type: "HOME", outAt: D.now, dueAt: "", parentOk: "PHONE" }, saveText: "Give gate-pass",
