@@ -466,7 +466,8 @@
       { id: "hostel_mod", short: "Hostel", name: "Boys & Girls Hostel Manager", desc: "Room occupancy, roll-call & gate-pass.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "WARDEN"], file: "globe_hostel.html", live: true },
       { id: "bus_mod", short: "Buses", name: "School Buses & Transport", desc: "Routes, driver logs, Insurance & FC.", roles: ["ADMIN", "MANAGEMENT", "TRANSPORT"], file: "globe_transport.html", live: true },
       { id: "furniture", short: "Furniture", name: "Furniture", desc: "Benches, tables and chairs of every room, with a report to print or share.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL"], duty: ["CAMPUS", "CO"], file: "globe_furniture.html", live: true },
-      { id: "duty_desk", short: "Coordination", name: "Coordination", desc: "Teachers for absent teachers, one-day period changes and marks progress.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL"], duty: ["COORDINATOR", "CAMPUS", "CO"], file: "globe_duties.html", live: true },
+      { id: "duty_desk", short: "Coordination", name: "Coordination", desc: "Teachers for absent teachers, one-day period changes, question papers, answer scripts and marks progress.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL"], duty: ["COORDINATOR", "CAMPUS", "CO"], file: "globe_duties.html", live: true },
+      { id: "campus_care", short: "Care", name: "Campus Care", desc: "Sick students, parent counselling and display boards.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL"], duty: ["CAMPUS", "CO"], file: "globe_care.html", live: true },
       { id: "diary", short: "Class diary", name: "Class Diary", desc: "Homework, assignments and what was taught today.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "TEACHER"], file: "globe_class_diary.html", live: true },
       { id: "my_class", short: "My class", name: "My Class", desc: "Absent today, leave requests and messages from parents.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "TEACHER"], file: "globe_my_class.html", live: true },
       { id: "news", short: "News", name: "Announcements & Events", desc: "What parents read: announcements, events and achievements.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL"], file: "globe_announcements.html", live: true },
@@ -483,7 +484,7 @@
       ["stu", "Students", ["stu_list", "stu_adm", "stu_att", "my_class"]],
       ["class", "Classes and exams", ["duty_desk", "subject_map", "timetable", "diary", "stu_exam"]],
       ["par", "Parents and events", ["parents", "news", "gallery", "fest"]],
-      ["camp", "School and campus", ["holidays", "hostel_mod", "bus_mod", "furniture"]]
+      ["camp", "School and campus", ["campus_care", "holidays", "hostel_mod", "bus_mod", "furniture"]]
     ];
     function groupOf(id) { return GROUPS.filter(function (g) { return g[2].indexOf(id) !== -1; })[0] || GROUPS[GROUPS.length - 1]; }
 
@@ -721,6 +722,7 @@
       staff_attendance: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 9.500h16M8 3v4M16 3v4M9 14.500l2 2 4-4"/>',
       holidays: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/>',
       duty_desk: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
+      campus_care: '<path d="M12 20s-7-4.4-7-9.5A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.5C19 15.6 12 20 12 20zM12 10.5v5M9.5 13h5"/>',
       diary: '<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM9 8h6M9 12h6"/>',
       my_class: '<path d="M4 5h16v11H10l-4 4v-4H4zM8.500 9h7M8.500 12h4"/>',
       news: '<path d="M4 10v4h3l8 4V6l-8 4zM18 9.500a4 4 0 010 5"/>',
@@ -824,7 +826,10 @@
           var by = {}; list.forEach(function (x) { (by[x.date] = by[x.date] || []).push(line(x)); });
           return Object.keys(by).map(function (k) { return "<h2>" + title + ", " + (k === d.today ? "today" : new Date(k + "T00:00:00Z").toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" })) + "</h2><p>" + by[k].join("<br>") + "</p>"; }).join("");
         };
-        var html = part("Extra period for you", d.extra.filter(function (x) { return x.kind === "SUB"; })) + part("Your period is at another time", d.extra.filter(function (x) { return x.kind !== "SUB"; })) + part("Another teacher takes your period", d.free.map(function (x) { return Object.assign({}, x, { inPlaceOf: "" }); }));
+        var place = function (k) { var p = k.split("|"); return (/INTER|KG/.test(p[0]) || p[0].length < 5 ? p[0] : p[0].charAt(0) + p[0].slice(1).toLowerCase()) + (p[1] ? " " + (p[1].length < 5 && p[1] !== "RUBY" ? p[1] : p[1].charAt(0) + p[1].slice(1).toLowerCase()) : ""); };
+        var work = function (title, list) { return !list.length ? "" : "<h2>" + title + "</h2><p>" + list.map(function (x) { return safe(x.exam + ", " + place(x.key) + ", " + x.subject) + (x.by ? ": by <b>" + new Date(x.by + "T00:00:00Z").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }) + "</b>" + (x.by < d.today ? " <small>(late)</small>" : "") : ""); }).join("<br>") + "</p>"; };
+        var html = part("Extra period for you", d.extra.filter(function (x) { return x.kind === "SUB"; })) + part("Your period is at another time", d.extra.filter(function (x) { return x.kind !== "SUB"; })) + part("Another teacher takes your period", d.free.map(function (x) { return Object.assign({}, x, { inPlaceOf: "" }); })) +
+          work("Question papers to give", d.work.filter(function (x) { return x.what === "PAPER"; })) + work("Answer scripts to value", d.work.filter(function (x) { return x.what !== "PAPER"; }));
         setHtml("dutyNote", html); document.getElementById("dutyNote").hidden = !html;
         if ((user.duty || "") === d.duty) return;
         if (document.getElementById("moduleViewer").style.display === "block") return;      // a page is open: the menu changes at the next return to Home

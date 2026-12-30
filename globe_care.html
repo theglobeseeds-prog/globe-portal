@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="globe_secure.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Campus Care | Globe</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="globe_campus.css">
+  <style>
+    .card { padding: 20px 22px; } .card h2 { font-size: 19px; font-weight: 600; color: #12304a; } .note { color: #526270; font-size: 14.5px; }
+    .rows > * { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 0; border-top: 1px solid #e4eaef; } .rows b { font-weight: 600; color: #12304a; }
+    .rows .t { flex: 1 1 210px; min-width: 0; overflow-wrap: anywhere; } .rows small { display: block; color: #526270; font-size: 14px; } .rows time { flex: 0 0 122px; font-variant-numeric: tabular-nums; color: #40515f; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; } .chips button { min-height: 44px; padding: 8px 15px; border: 1px solid #9fb0bd; border-radius: 11px; font-weight: 500; color: #12304a; background: #fff; } .chips button[aria-pressed=true] { color: #fff; background: #12304a; border-color: #12304a; }
+    .talk { padding: 10px 0 0 14px; margin-top: 10px; border-left: 3px solid #d9e3ea; white-space: pre-line; overflow-wrap: anywhere; } .f .who1 { display: block; padding: 10px 0; font-weight: 600; color: #12304a; }
+    @media (max-width: 700px) { .card { padding: 16px; } .rows time { flex-basis: 100%; } .rows .btn { min-height: 44px; } }
+  </style>
+  <link rel="stylesheet" href="globe_navy.css">
+  <script src="globe_navy.js"></script>
+  <link rel="stylesheet" href="globe_gloss.css">
+  <script src="globe_gloss.js"></script>
+  <script src="globe_campus.js"></script>
+</head>
+<body>
+  <div class="topbar">
+    <div><h1>Campus Care</h1><span class="sub">Sick students, parent counselling and display boards</span></div>
+    <div>
+      <button type="button" class="btn btn-white home-btn" onclick="goHome()">← Home</button>
+      <button type="button" class="btn btn-white" onclick="show()">Refresh</button>
+    </div>
+  </div>
+  <main class="workspace">
+    <div class="tabs-bar" id="tabs" role="tablist" aria-label="Campus Care" hidden></div>
+    <div class="view" id="view"></div>
+  </main>
+  <dialog id="box" aria-labelledby="boxTitle"></dialog>
+  <div id="toast" role="status"></div>
+  <div id="loading"></div>
+
+  <script>
+    var D = null, tab = "sick", month = "", kids = null, only = "", ACT = { sick: "getSick", talk: "getCounselling", board: "getDisplay" }, openTab = null;
+    function place(k) { return cls(k.replace("|", " ").trim()); }
+    function time12(t) { return clock("x " + t); }
+    function pairs(o) { return Object.keys(o).map(function (k) { return [k, o[k]]; }); }
+    function list(a) { return a.map(function (x) { return [x, x]; }); }
+    function find(id) { return D.list.filter(function (x) { return x.id === id; })[0]; }
+    function btn(act, id, words, c) { return '<button type="button" class="btn ' + (c || "btn-white") + '" data-act="' + act + '" data-id="' + esc(id) + '">' + words + "</button>"; }
+
+    function start() {
+      busy(true, "Opening");
+      api({ action: "getSick" }).then(function (d) {
+        $("tabs").hidden = false; D = d; month = d.month;
+        openTab = tabs([["sick", "Sick students"]].concat(d.all ? [["talk", "Parent counselling"]] : [], [["board", "Display boards"]]), function (id) { tab = id; show(); }); openTab(tab);
+      }).catch(function (e) { $("view").innerHTML = emptyBox("This page did not open", e.message, '<button type="button" class="btn btn-blue" onclick="start()">Try again</button>'); }).finally(function () { busy(false); });
+    }
+    function show() {
+      if (!openTab) return start();
+      var was = tab; $("view").innerHTML = '<div class="panel empty">Opening…</div>';
+      api({ action: ACT[tab], month: month }).then(function (d) { if (tab === was) { D = d; draw(); } }).catch(function (e) { if (tab === was) $("view").innerHTML = emptyBox("This did not open", e.message, '<button type="button" class="btn btn-blue" onclick="show()">Try again</button>'); });
+    }
+    function draw() { if (tab === "sick") sick(); if (tab === "talk") talk(); if (tab === "board") board(); }
+    function saved(was, d, words) { toast(words); if (tab === was) { D = d; draw(); } }
+    // Names and classes only.
+    function choose(title, then) {
+      var go = function () { pickBox(title, kids, then); };
+      if (kids) return go();
+      busy(true, "Opening the names");
+      api({ action: "getCarePupils" }).then(function (d) { kids = d.list.map(function (k) { return { id: k.id, studentName: k.name, className: k.key.replace("|", " "), parentName: "", parentMobile: "" }; }); go(); }).catch(function (e) { toast(e.message); }).finally(function () { busy(false); });
+    }
+
+    /* ---------- sick students ---------- */
+    function sick() {
+      var today = D.list.filter(function (x) { return x.date === D.today; }), old = D.list.filter(function (x) { return x.date !== D.today; }), rest = today.filter(function (x) { return x.state === "REST"; }).length, quiet = today.filter(function (x) { return !x.told; }).length;
+      var row = function (x) {
+        return "<div><time>" + (x.date === D.today ? "" : shortDay(x.date) + ", ") + time12(x.time) + '</time><div class="t"><b>' + esc(nice(x.student)) + (x.key ? ", " + esc(place(x.key)) : "") + "</b><small>" + esc(x.problem) + (x.care ? ". Care: " + esc(x.care) : "") + "</small><small>Written by " + esc(nice(x.by)) + (x.changedBy ? ". Changed by " + esc(nice(x.changedBy)) + ", " + when(x.changedAt.slice(0, 16)) : "") + "</small>" + (x.added ? '<div class="talk"><small>Added later</small>' + esc(x.added) + "</div>" : "") + '</div><span class="pill ' + (x.state === "HOSPITAL" ? "bad" : x.state === "REST" ? "soon" : "ok") + '">' + D.states[x.state] + '</span><span class="pill ' + (x.told ? "ok" : "bad") + '">' + (x.told ? D.told[x.told] : "Parent not told") + "</span>" +
+          (x.date === D.today ? btn("phone", x.id, "Parent’s number") : "") + btn("sick", x.id, x.date === D.today ? "Update" : "Add a line", x.date === D.today && (x.state === "REST" || !x.told) ? "btn-blue" : "") + "</div>";
+      };
+      $("view").innerHTML = '<section class="hero-n"><div class="big"><b>' + rest + "</b><span>" + (rest === 1 ? "student is" : "students are") + " resting now. " + today.length + " in today’s list" + (quiet ? ", " + (quiet === 1 ? "1 parent" : quiet + " parents") + " not told yet" : "") + ".</span></div></section>" +
+        '<div class="panel tools">' + (D.all ? '<label>Month<input class="inp" type="month" id="mon" value="' + D.month + '" max="' + D.today.slice(0, 7) + '"></label>' : "") + btn("newsick", "", "Add a sick student", "btn-gold") + "</div>" +
+        '<div class="panel card"><h2>Today</h2><div class="rows" style="margin-top:10px">' + (today.map(row).join("") || '<div class="muted">No sick student today.</div>') + "</div></div>" +
+        (D.all ? (old.length ? '<div class="panel card"><h2>' + (D.month === D.today.slice(0, 7) ? "Earlier this month" : monthName(D.month)) + '</h2><div class="rows" style="margin-top:10px">' + old.map(row).join("") + "</div></div>" : "") : '<p class="note">You see today’s list. Earlier entries are with the Campus Incharge, the Principal and Admin.</p>');
+      if ($("mon")) $("mon").onchange = function () { if (!this.value) return; month = this.value; show(); };
+    }
+    function sickBox(x, kid) {
+      if (x && x.date !== D.today) return formBox({ title: "Add a line", small: nice(x.student) + ", " + place(x.key) + ", " + day(x.date), fields: [{ k: "line", l: "What happened later", t: "textarea", w: true, req: true, h: "What was written on that day stays as it is" }],
+        save: function (v) { return api({ action: "saveSick", id: x.id, seen: x.seen, line: v.line, month: month }); }, done: function (d) { saved("sick", d, "Added"); } });
+      var now = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" });
+      formBox({ title: x ? "Update" : "Sick student", small: x ? nice(x.student) + ", " + place(x.key) : nice(kid.studentName) + ", " + cls(kid.className),
+        fields: (x ? [] : [{ k: "problem", l: "What is the problem", w: true, req: true }, { k: "time", l: "Time", t: "time", req: true }]).concat([{ k: "state", l: "Now", t: "select", o: pairs(D.states) }, { k: "told", l: "Parent", t: "select", o: pairs(D.told) }, { k: "care", l: "Care given", t: "textarea", w: true, h: "Rest, water, first aid, whom you called" }]),
+        values: x || { time: now, state: "REST" },
+        extra: x && x.erase ? [{ text: "Written by mistake", fn: function () { api({ action: "saveSick", id: x.id, seen: x.seen, mistake: true, month: month }).then(function (d) { closeBox(); saved("sick", d, "Taken away"); }).catch(function (e) { toast(e.message); }); } }] : [],
+        save: function (v) { return api(Object.assign({ action: "saveSick", month: month }, x ? { id: x.id, seen: x.seen } : { studentId: kid.id }, v)); }, done: function (d) { saved("sick", d, "Saved"); } });
+    }
+
+    /* ---------- parent counselling ---------- */
+    function talk() {
+      var wait = D.list.filter(function (x) { return x.next; }).sort(function (a, b) { return a.next < b.next ? -1 : 1; }), late = wait.filter(function (x) { return x.next <= D.today; }).length, l = only === "all" ? D.list : wait;
+      $("view").innerHTML = '<section class="hero-n"><div class="big"><b>' + wait.length + "</b><span>" + (wait.length === 1 ? "student has" : "students have") + " a next talk" + (late ? ". " + late + " for today or before" : "") + '.</span></div></section><div class="panel tools"><div class="chips">' + [["", "Next talk"], ["all", "All"]].map(function (c) { return '<button type="button" data-only="' + c[0] + '" aria-pressed="' + (only === c[0]) + '">' + c[1] + "</button>"; }).join("") + "</div>" + btn("newtalk", "", "New talk with a parent", "btn-gold") + "</div>" +
+        '<p class="note">Only the Campus Incharge, the Principal and Admin can open these notes.</p>' +
+        (l.map(function (x) {
+          return '<div class="panel card"><div class="line-title"><h2>' + esc(nice(x.student)) + (x.key ? ", " + esc(place(x.key)) : "") + '</h2><span class="pill">' + esc(x.matter) + "</span></div>" + x.talks.map(function (t) { return '<div class="talk"><small class="note">' + day(t.date) + ", " + esc(t.came) + ". Written by " + esc(nice(t.by)) + "</small><br>" + esc(t.notes) + "</div>"; }).join("") +
+            '<div class="rows" style="margin-top:14px"><div><div class="t">' + (x.next ? '<span class="pill ' + (x.next <= D.today ? "bad" : "soon") + '">Next talk ' + shortDay(x.next) + "</span>" : '<span class="pill ok">Finished</span>') + "</div>" + (x.mine && x.talks.length === 1 ? btn("untalk", x.id, "Written by mistake") : "") + btn("moretalk", x.id, "Add a talk", "btn-blue") + "</div></div></div>";
+        }).join("") || '<div class="panel empty"><h2>Nothing here</h2><p>' + (only ? "No talk is written yet." : "No next talk is waiting.") + "</p></div>");
+    }
+    function talkBox(x, kid) {
+      formBox({ title: x ? "Add a talk" : "New talk with a parent", small: x ? nice(x.student) + ", " + place(x.key) : nice(kid.studentName) + ", " + cls(kid.className), values: { day: D.today },
+        fields: (x ? [] : [{ k: "matter", l: "About", t: "select", o: list(D.matters) }]).concat([{ k: "came", l: "Who came", t: "select", o: list(D.came) }, { k: "day", l: "Day", t: "date", req: true }, { k: "notes", l: "What was said and agreed", t: "textarea", w: true, req: true }, { k: "next", l: "Next talk", t: "date", h: "Leave it empty when nothing more is needed" }]),
+        save: function (v) { return api(Object.assign({ action: "saveCounselling" }, x ? { id: x.id, count: x.talks.length } : { studentId: kid.id }, v)); }, done: function (d) { if (!x) only = "all"; saved("talk", d, "Saved"); } });
+    }
+
+    /* ---------- display boards ---------- */
+    function board() {
+      var rank = { REPAIR: 0, CHANGE: 1, "": 2, GOOD: 3 }, need = D.list.filter(function (x) { return x.state === "CHANGE" || x.state === "REPAIR"; }).length, never = D.list.filter(function (x) { return !x.state; }).length;
+      var name = function (x) { return x.room ? place(x.place) + " class room" : x.place; };
+      $("view").innerHTML = '<section class="hero-n"><div class="big"><b>' + need + "</b><span>" + (need === 1 ? "board needs" : "boards need") + " work. " + (never ? never + " not checked yet." : "All are checked.") + '</span></div></section><div class="panel tools">' + btn("newboard", "", "Add another board", "btn-gold") + '</div><div class="panel card"><h2>Boards</h2><div class="rows" style="margin-top:10px">' +
+        D.list.map(function (x, i) { return { x: x, i: i }; }).sort(function (a, b) { return rank[a.x.state] - rank[b.x.state] || a.i - b.i; }).map(function (o) {
+          var x = o.x, late = x.changeBy && x.changeBy < D.today && x.state !== "GOOD", old = x.date && daysBetween(x.date, D.today) > 30;
+          return '<div><div class="t"><b>' + esc(name(x)) + "</b><small>" + (x.date ? "Checked " + shortDay(x.date) + " by " + esc(nice(x.by)) + (old ? ", more than a month ago" : "") : "Not checked yet") + (x.note ? ". " + esc(x.note) : "") + "</small>" + (x.changeBy ? "<small>" + (x.state === "GOOD" ? "Next change " : "To be done by ") + shortDay(x.changeBy) + (late ? " (late)" : "") + "</small>" : "") + "</div>" + (x.state ? '<span class="pill ' + ({ GOOD: "ok", CHANGE: "soon", REPAIR: "bad" }[x.state]) + '">' + D.states[x.state] + "</span>" : "") + btn("board", o.i, "Check", x.state === "GOOD" ? "" : "btn-blue") + "</div>";
+        }).join("") + "</div></div>";
+    }
+    function boardBox(x) {
+      formBox({ title: x ? (x.room ? place(x.place) + " class room" : x.place) : "Another board", small: "Display board", values: { state: x && x.state ? x.state : "GOOD" },
+        fields: (x ? [] : [{ k: "place", l: "Name of the board", w: true, req: true, h: "For example: Notice board near the office" }]).concat([{ k: "state", l: "How is it", t: "select", o: pairs(D.states).filter(function (s) { return s[0] !== "REMOVED" || (x && !x.room); }) }, { k: "changeBy", l: "Change by", t: "date" }, { k: "note", l: "What is shown, or what is needed", t: "textarea", w: true }]),
+        save: function (v) { return api(Object.assign({ action: "saveDisplay" }, x ? { place: x.place, checks: x.checks } : { fresh: true }, v)); }, done: function (d) { saved("board", d, "Saved"); } });
+    }
+
+    $("view").addEventListener("click", function (e) {
+      var o = e.target.closest("[data-only]"), b = e.target.closest("[data-act]");
+      if (o) { only = o.dataset.only; return talk(); }
+      if (!b) return;
+      var act = b.dataset.act, x = find(b.dataset.id);
+      if (act === "newsick") choose("Which student is sick?", function (k) { sickBox(null, k); });
+      if (act === "sick") sickBox(x);
+      if (act === "phone") api({ action: "getSickPhone", id: x.id }).then(function (d) { x.erase = false; openBox("Parent’s number", nice(x.student) + ", " + place(x.key), '<p style="font-size:22px;padding:6px 0">' + tel(d.mobile) + '</p><p class="note">Press the number to call. It is written that you opened it. After the call, write “Told by phone” in Update.</p>'); }).catch(function (er) { toast(er.message); });
+      if (act === "newtalk") choose("Whose parent came?", function (k) { talkBox(null, k); });
+      if (act === "moretalk") talkBox(x);
+      if (act === "untalk") askBox("Take this entry away?", "Use this only when it was written by mistake.", "Take away", function () { return api({ action: "saveCounselling", id: x.id, mistake: true }).then(function (d) { saved("talk", d, "Taken away"); }); });
+      if (act === "newboard") boardBox();
+      if (act === "board") boardBox(D.list[b.dataset.id]);
+    });
+    start();
+  </script>
+</body>
+</html>

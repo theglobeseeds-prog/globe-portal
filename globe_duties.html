@@ -26,7 +26,7 @@
 </head>
 <body>
   <div class="topbar">
-    <div><h1>Coordination</h1><span class="sub">Substitute teachers, one-day changes and marks progress</span></div>
+    <div><h1>Coordination</h1><span class="sub">Substitute teachers, one-day changes, question papers, answer scripts and marks</span></div>
     <div>
       <button type="button" class="btn btn-white home-btn" onclick="goHome()">← Home</button>
       <button type="button" class="btn btn-white" onclick="load()">Refresh</button>
@@ -41,7 +41,7 @@
   <div id="loading"></div>
 
   <script>
-    var D = null, M = null, G = null, tab = "sub", date = "", key = "", examId = "", extra = {}, picked = [];
+    var D = null, M = null, G = null, W = null, wCls = "", tab = "sub", date = "", key = "", examId = "", extra = {}, picked = [];
     // extra: teachers the coordinator says have not come. Only on this screen; Staff attendance is not changed.
     function place(k) { return cls(k.replace("|", " ").trim()); }
     function sub(v) { return nice(v).replace(/\bEvs\b/, "EVS"); }
@@ -58,11 +58,12 @@
         D = d; date = d.date; picked = [];
         if (d.classes.indexOf(key) === -1) key = d.classes[0] || "";
         $("tabs").hidden = false;
-        tabs([["sub", "Substitutes"], ["time", "Change periods"], ["marks", "Marks progress"]].concat(d.isAdmin ? [["who", "Who has which duty"]] : []), function (id) { tab = id; show(true); })(tab);
+        tabs([["sub", "Substitutes"], ["time", "Change periods"], ["work", "Papers and scripts"], ["marks", "Marks progress"]].concat(d.isAdmin ? [["who", "Who has which duty"]] : []), function (id) { tab = id; show(true); })(tab);
       }).catch(function (e) { $("tabs").hidden = true; $("view").innerHTML = emptyBox("This page did not open", e.message, '<button type="button" class="btn btn-blue" onclick="load()">Try again</button>'); }).finally(function () { busy(false); });
     }
     function show(fresh) {
       if (tab === "marks") return fresh || !M ? ask({ action: "getMarksProgress", examId: examId }, function (d) { M = d; marks(); }) : marks();
+      if (tab === "work") return fresh || !W ? ask({ action: "getExamWork", examId: examId }, function (d) { W = d; work(); }) : work();
       if (tab === "who") return fresh || !G ? ask({ action: "getDuties" }, function (d) { G = d; duties(); }) : duties();
       if (tab === "time") return changes();
       subs();
@@ -159,8 +160,54 @@
         (Object.keys(late).length ? '<div class="panel card"><h2>Not complete, by teacher</h2><div class="rows" style="margin-top:10px">' + Object.keys(late).sort().map(function (t) { return '<div><div class="t"><b>' + esc(/^No teacher/.test(t) ? t : nice(t)) + "</b><small>" + esc(late[t].join(", ")) + "</small></div></div>"; }).join("") + "</div></div>" : "");
     }
 
+    /* ---------- question papers and answer scripts: only who and by when, never what is in a paper ---------- */
+    function whoIs(id) { var t = W.teachers.filter(function (x) { return x.id === id; })[0]; return t ? nice(t.name) : id ? id : ""; }
+    function stage(x) {
+      var t = W.today;
+      if (!x.gotAt) return !x.paperBy ? ["No day set", ""] : x.paperBy < t ? ["Paper late", "bad"] : ["Paper by " + shortDay(x.paperBy), "soon"];
+      if (!x.outAt) return ["Paper received", "ok"];
+      if (!x.backAt) return x.scriptBy && x.scriptBy < t ? ["Scripts late", "bad"] : ["Scripts with teacher", "soon"];
+      return ["Scripts valued", "ok"];
+    }
+    var NEXT = { PAPER: "Paper received", OUT: "Scripts given", BACK: "Scripts valued" };
+    function nextStep(x) { return !x.gotAt ? "PAPER" : !x.outAt ? "OUT" : !x.backAt ? "BACK" : ""; }
+    function rowOf(b) { return W.rows.filter(function (x) { return x.key === b.dataset.k && x.sid === b.dataset.s; })[0]; }
+    function work() {
+      if (!W.exams.length) return $("view").innerHTML = emptyBox("No exams", "Admin adds the exams in the marks page.");
+      var e = W.exams.filter(function (x) { return x.id === W.examId; })[0], keys = [], late = {}, can = W.change.length > 0;
+      W.rows.forEach(function (x) { if (keys.indexOf(x.key) === -1) keys.push(x.key); var s = stage(x); if (s[1] === "bad") { var n = whoIs(x.gotAt ? x.scriptEmp : x.paperEmp) || "No teacher chosen"; (late[n] = late[n] || []).push(place(x.key) + " " + x.name + " (" + (x.gotAt ? "scripts, " + shortDay(x.scriptBy) : "paper, " + shortDay(x.paperBy)) + ")"); } });
+      if (keys.indexOf(wCls) === -1) wCls = keys[0] || "";
+      var count = function (f) { return W.rows.filter(f).length; }, out = count(function (x) { return !x.gotAt; }), lateN = count(function (x) { return stage(x)[1] === "bad"; });
+      $("view").innerHTML = '<div class="chips" role="group" aria-label="Exam">' + W.exams.map(function (x) { return '<button type="button" data-exam="' + x.id + '" aria-pressed="' + (x.id === W.examId) + '">' + esc(x.name) + "</button>"; }).join("") + "</div>" +
+        '<section class="hero-n"><div class="big"><b>' + out + "</b><span>of " + plural(W.rows.length, "question paper") + " for " + esc(e.name) + " still to come. " + plural(count(function (x) { return x.outAt && !x.backAt; }), "bundle") + " of scripts with teachers. " + lateN + " late.</span></div></section>" +
+        '<div class="panel tools"><label class="grow">Class<select class="sel" id="wCl">' + options(keys.map(function (k) { return [k, place(k)]; }), wCls) + "</select></label>" + (can ? '<button type="button" class="btn btn-gold" data-act="dates">Set the last days</button>' : "") + "</div>" +
+        (Object.keys(late).length ? '<div class="panel card"><h2>Late, by teacher</h2><div class="rows" style="margin-top:10px">' + Object.keys(late).sort().map(function (t) { return '<div><div class="t"><b>' + esc(t) + "</b><small>" + esc(late[t].join(", ")) + "</small></div></div>"; }).join("") + "</div></div>" : "") +
+        (!keys.length ? emptyBox("No subjects", "This exam has no subjects in your classes.") : '<div class="panel card"><h2>' + esc(place(wCls)) + ", " + esc(e.name) + '</h2><p class="note">Only who and by when. Please do not write anything from a question paper here.</p><div class="rows" style="margin-top:12px">' + W.rows.filter(function (x) { return x.key === wCls; }).map(function (x) {
+          var s = stage(x), may = W.change.indexOf(x.key) !== -1, n = nextStep(x), at = ' data-k="' + x.key + '" data-s="' + esc(x.sid) + '">';
+          return '<div><div class="t"><b>' + esc(x.name) + "</b><small>Paper: " + esc(whoIs(x.paperEmp) || "no teacher chosen") + (x.gotAt ? ", received " + shortDay(x.gotAt) : x.paperBy ? ", by " + shortDay(x.paperBy) : "") + "</small><small>Scripts: " + esc(whoIs(x.scriptEmp) || "no teacher chosen") + (x.backAt ? ", valued " + shortDay(x.backAt) : (x.outAt ? ", given " + shortDay(x.outAt) : "") + (x.scriptBy ? ", by " + shortDay(x.scriptBy) : "")) + (x.done ? ". Marks " + x.done + " of " + x.n : "") + '</small></div><span class="pill ' + s[1] + '">' + s[0] + "</span>" +
+            (may ? (n ? '<button type="button" class="btn btn-blue" data-act="step"' + at + NEXT[n] + "</button>" : "") + '<button type="button" class="btn btn-white" data-act="wrow"' + at + "Change</button>" : "") + "</div>";
+        }).join("") + "</div></div>");
+      $("wCl").onchange = function () { wCls = this.value; work(); };
+    }
+    function workSaved(d, words) { W = d; toast(words); if (tab === "work") work(); }
+    function datesBox() {
+      var keys = []; W.rows.forEach(function (x) { if (keys.indexOf(x.key) === -1 && W.change.indexOf(x.key) !== -1) keys.push(x.key); });
+      formBox({ title: "Set the last days", small: W.exams.filter(function (x) { return x.id === W.examId; })[0].name + ", every subject of the ticked classes",
+        fields: [{ k: "paperBy", l: "Question papers by", t: "date" }, { k: "scriptBy", l: "Scripts valued by", t: "date" }],
+        html: '<span>Classes</span><div class="ticks">' + keys.map(function (k) { return '<label><input type="checkbox" value="' + k + '" checked>' + esc(place(k)) + "</label>"; }).join("") + "</div><small>The teacher comes from Subject mapping. One subject can be changed after this. What is received already stays.</small>",
+        save: function (v) { return api({ action: "saveExamWork", what: "DATES", examId: W.examId, paperBy: v.paperBy, scriptBy: v.scriptBy, keys: [].map.call($("box").querySelectorAll(".ticks input:checked"), function (i) { return i.value; }) }); },
+        done: function (d) { workSaved(d, "Saved. The teachers see it on Home."); } });
+    }
+    function workBox(x) {
+      var people = function (now) { var l = [["", "Not chosen"]].concat(W.teachers.map(function (t) { return [t.id, nice(t.name)]; })); if (now && !W.teachers.some(function (t) { return t.id === now; })) l.push([now, now]); return l; };
+      var last = x.backAt ? "BACK" : x.outAt ? "OUT" : x.gotAt ? "PAPER" : "";
+      formBox({ title: x.name, small: place(x.key), values: x, fields: [{ k: "paperEmp", l: "Question paper from", t: "select", o: people(x.paperEmp) }, { k: "paperBy", l: "By", t: "date" }, { k: "scriptEmp", l: "Scripts valued by", t: "select", o: people(x.scriptEmp) }, { k: "scriptBy", l: "By this day", t: "date" }],
+        extra: last ? [{ text: "Take back “" + NEXT[last] + "”", fn: function () { api({ action: "saveExamWork", what: "STEP", examId: W.examId, key: x.key, sid: x.sid, seen: x.seen, step: last, on: false }).then(function (d) { closeBox(); workSaved(d, "Taken back"); }).catch(function (e) { toast(e.message); }); } }] : [],
+        save: function (v) { return api(Object.assign({ action: "saveExamWork", what: "ROW", examId: W.examId, key: x.key, sid: x.sid, seen: x.seen }, v)); }, done: function (d) { workSaved(d, "Saved"); } });
+    }
+
     /* ---------- Admin: who has which duty ---------- */
-    var ABOUT = { COORDINATOR: "Substitutes, one-day changes, marks progress and marks entry of the ticked classes", CAMPUS: "Sees substitutes and marks of all classes, changes furniture", CO: "Substitutes and one-day changes of all classes, sees marks, changes furniture" };
+    var ABOUT = { COORDINATOR: "Substitutes, one-day changes, papers and scripts, marks progress and marks entry of the ticked classes", CAMPUS: "Sees substitutes, papers and marks of all classes. Sick students, parent counselling, display boards and furniture", CO: "Substitutes, one-day changes, papers and scripts of all classes, sees marks. Today’s sick students, display boards and furniture" };
     function duties() {
       $("view").innerHTML = '<div class="panel card"><div class="line-title"><h2>Who has which duty</h2><button type="button" class="btn btn-gold" data-act="duty">Give a duty</button></div><p class="note" style="margin-top:6px">A duty is added to the person’s own login. Their classes, marks, punch and leave stay. It opens no fees, salaries or passwords.</p><div class="rows" style="margin-top:12px">' +
         (G.list.map(function (x) {
@@ -193,6 +240,9 @@
       if (act === "give") giveBox(per(b));
       if (act === "came") { delete extra[date + b.dataset.id]; subs(); }
       if (act === "share") shareList();
+      if (act === "dates") datesBox();
+      if (act === "wrow") workBox(rowOf(b));
+      if (act === "step") { var w = rowOf(b), st = nextStep(w); b.disabled = true; api({ action: "saveExamWork", what: "STEP", examId: W.examId, key: w.key, sid: w.sid, seen: w.seen, step: st, on: true }).then(function (d) { workSaved(d, place(w.key) + " " + w.name + ": " + NEXT[st].toLowerCase()); }).catch(function (e) { b.disabled = false; toast(e.message); }); }
       if (act === "duty") dutyBox(b.dataset.id);
       if (act === "exams") { try { if (parent !== window && parent.openModule) return parent.openModule("globe_exams.html", "stu_exam"); } catch (er) {} location.href = "globe_exams.html"; }
       if (act === "notcome") {
