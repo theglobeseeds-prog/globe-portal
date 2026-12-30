@@ -574,7 +574,7 @@
       }
     }
     function printOne() {
-      var s = One.s; paper(head("Student attendance", "Year " + yearName()) + '<h2 class="pr-h" style="font-size:18px">' + esc(s.name) + '</h2><div style="font-size:12px">' + esc(place(s)) + ", " + GlobeStay.name(s.stay) + ", Adm. no. " + esc(s.adm) + ", " + s.id + "</div>" + oneHtml() + '<div class="pr-foot">Green came, amber late, blue leave, red absent.</div>' + SIGN, "Attendance " + s.id);
+      var s = One.s; paper(head("Student attendance", "Year " + yearName()) + '<h2 class="pr-h" style="font-size:18px">' + esc(s.name) + '</h2><div style="font-size:12px">' + esc(place(s)) + ", " + GlobeStay.name(s.stay) + ", Adm. no. " + esc(s.adm) + ", " + s.id + "</div>" + oneHtml() + '<div class="pr-foot">Green came, amber late, blue leave, red absent.</div>' + SIGN, s.id + " " + s.name + " attendance");
     }
     function doExcel() {
       if (!window.XLSX) return toast("Excel needs the internet. Try again.");

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="globe_secure.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Signatures | Globe</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="globe_navy.css">
+  <script src="globe_navy.js"></script>
+  <link rel="stylesheet" href="globe_gloss.css">
+  <script src="globe_gloss.js"></script>
+  <link rel="stylesheet" href="globe_money.css">
+  <script src="globe_money.js"></script>
+  <script src="globe_sign.js"></script>
+  <style>
+    .workspace{max-width:1100px}
+    #signs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}#signs>*{grid-column:1/-1}#signs>[data-side]{grid-column:auto}
+    #signs .sg-side{margin:0;padding:18px 20px;border-radius:18px;background:#fff;box-shadow:0 6px 18px #12304a1f}#signs .sg-side h3{font-size:18px}
+    #signs .sg-pic{border:1px solid #dfe7ed}#signs .hint{font-size:14px;color:#526270}#signs .sg-log{max-height:340px}
+    #signs .btn-sm{display:inline-flex;align-items:center;min-height:36px;padding:6px 12px;font-size:14px;vertical-align:middle}#signs .btn-sm[hidden]{display:none}
+    @media(max-width:760px){#signs>[data-side]{grid-column:1/-1}#signs .sg-side{padding:16px 14px}#signs .btn-sm{min-height:42px;margin-top:6px}#signs .sg-pic img{height:70px}
+      .sg-log tr{display:flex;flex-wrap:wrap;gap:0 10px;padding:7px 0;border-bottom:1px solid #e4eaef}.sg-log td{padding:0!important;border:0!important}}
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div><h1>Signatures</h1><span class="sub">Printed on fee statements, receipts and report cards</span></div>
+    <div>
+      <button type="button" class="btn btn-white home-btn" onclick="Money.goHome()">← Home</button>
+      <button type="button" class="btn btn-white" onclick="load()">Refresh</button>
+    </div>
+  </div>
+  <main class="workspace"><div id="signs"></div></main>
+  <div id="toast" role="status"></div>
+  <div id="loading"></div>
+  <script>
+    function load() { Money.busy(true, "Opening signatures"); return GlobeSign.page($("signs")).then(function () { Money.busy(false); }); }
+    load();
+  </script>
+</body>
+</html>

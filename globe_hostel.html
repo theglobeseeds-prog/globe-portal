@@ -431,7 +431,7 @@
     function printPass(p) {
       var k = D.kid[p.residentId] || {}, r = D.room[k.roomId], f = [["Student", nice(p.studentName)], ["Class", cls(k.className)], ["Hostel and room", BLOCK[p.block] + (r ? ", " + r.roomNo : "")], ["Going out", when(p.outAt)], ["Must be back by", when(p.dueAt)], ["Why", TYPE[p.type] + ", " + nice(p.reason)], ["Going with", nice(p.withName) + (p.withRelation ? " (" + nice(p.withRelation) + ")" : "")], ["Their mobile", p.withMobile], ["Parent mobile", k.parentMobile]];
       var one = function (copy) { return '<section class="gp">' + reportHead({ title: "Hostel gate-pass", sub: p.id }) + '<dl class="facts">' + f.map(function (x) { return "<div><dt>" + x[0] + "</dt><dd>" + (esc(x[1]) || "&nbsp;") + "</dd></div>"; }).join("") + '</dl><div class="pr-sign"><span>Warden</span><span>Person taking the student</span><span>Security, time out</span></div><div class="cut">' + copy + ". " + printed() + "</div></section>"; };
-      paper(one("Copy for the student") + one("Copy for the gate"), "Gate-pass " + p.id);
+      paper(one("Copy for the student") + one("Copy for the gate"), p.studentName + " gate-pass " + p.id);
     }
 
     /* ---------- reports ---------- */

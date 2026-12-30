@@ -83,7 +83,6 @@
     <div>
       <button type="button" class="btn btn-white home-btn" onclick="Money.goHome()">← Home</button>
       <button type="button" class="btn btn-white" id="setBtn" onclick="openSettings()" hidden>Fee settings</button>
-      <button type="button" class="btn btn-white" id="signBtn" onclick="GlobeSign.settings()" hidden>Signatures</button>
       <button type="button" class="btn btn-white" id="stayBtn" onclick="openStay()" hidden>Day scholar, hosteler</button>
       <button type="button" class="btn btn-white" id="fillBtn" onclick="openFill()" hidden>Fill from Excel</button>
       <button type="button" class="btn btn-white" onclick="load()">Refresh</button>
@@ -176,7 +175,7 @@
         all.forEach(function (s) { s.net = s.fee - s.conc; s.state = state(s); s.items = s.items || { books: Number(s.acc.booksBefore) || 0, uniform: Number(s.acc.uniformBefore) || 0, kit: Number(s.acc.kitBefore) || 0 }; s.kits = s.items.books + s.items.uniform + s.items.kit; s.find = [s.name, s.father, s.admissionNo, s.mobile, s.id, catName(s), s.acc.staffName, s.acc.staffId, s.acc.refName].join(" ").toLowerCase(); });
         d.order = order.filter(function (c) { return all.some(function (s) { return s.className === c; }); });
         $("yearText").textContent = "Tuition, bus and hostel, " + yearName();
-        $("setBtn").hidden = $("signBtn").hidden = $("fillBtn").hidden = $("stayBtn").hidden = !d.can.settings; if (!$("fStay").options.length) $("fStay").innerHTML = GlobeStay.OPTIONS.replace("Day and hostel", "Day scholar or hosteler: All"); setColumns();
+        $("setBtn").hidden = $("fillBtn").hidden = $("stayBtn").hidden = !d.can.settings; if (!$("fStay").options.length) $("fStay").innerHTML = GlobeStay.OPTIONS.replace("Day and hostel", "Day scholar or hosteler: All"); setColumns();
         $("fCls").innerHTML = '<option value="">All classes</option>' + d.order.map(function (c) { return '<option value="' + c + '">' + clsName(c) + "</option>"; }).join(""); $("fCls").value = cls;
         if (!$("dFrom").value) { $("dFrom").value = $("dTo").value = d.today; }
         draw();
@@ -313,7 +312,7 @@
     }
     function showReceipt(r, fresh) {
       var d = M.open("recBox", M.popTop(fresh ? "Receipt saved" : "Receipt " + r.no) + receiptCard(r) + FeeTerms.history(r) + '<div class="pop-foot">' + (live(r) && D.can.settings ? '<button type="button" class="btn btn-white" id="rcFix">Correct</button>' : "") + (live(r) && D.can.cancel ? '<button type="button" class="btn btn-white" id="rcCancel">Cancel receipt</button>' : "") + '<button type="button" class="btn btn-gold" id="rcPrint">Print 2 copies</button></div>');
-      $("rcPrint").onclick = function () { (live(r) ? GlobeSign.get({ paper: "RECEIPT", receiptNo: r.no }, this) : Promise.resolve("")).then(function (sg) { M.paper(receiptCard(r, "Parent copy", sg) + '<div class="cut"></div>' + receiptCard(r, "Office copy", sg), "Receipt " + r.no); }); };
+      $("rcPrint").onclick = function () { (live(r) ? GlobeSign.get({ paper: "RECEIPT", receiptNo: r.no }, this) : Promise.resolve("")).then(function (sg) { M.paper(receiptCard(r, "Parent copy", sg) + '<div class="cut"></div>' + receiptCard(r, "Office copy", sg), r.studentId + " " + r.studentName + " receipt " + r.no); }); };
       if ($("rcFix")) $("rcFix").onclick = function () { FeeTerms.correct(r, function (n) { showReceipt(n); }); };
       if ($("rcCancel")) $("rcCancel").onclick = function () {
         M.askReason("Cancel receipt", r.no + ", " + r.studentName + ", " + rs(r.total) + ". The receipt stays in the book as cancelled and the amount is due again.", function (why) {

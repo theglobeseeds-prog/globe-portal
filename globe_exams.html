@@ -370,7 +370,7 @@
       var go = function (id) { leave(function () { pick.id = id; drawCards(c, d); }); };
       $("kPick").onchange = function () { var v = this.value; if (dirty) this.value = k.id; go(v); }; $("prev").disabled = !i; $("next").disabled = i === d.students.length - 1; $("prev").onclick = function () { go(d.students[i - 1].id); }; $("next").onclick = function () { go(d.students[i + 1].id); };
       $("pOne").disabled = $("pAll").disabled = !chosen.length;
-      $("pOne").onclick = function () { var b = this; leave(function () { signed([k], b).then(function (sg) { printCards(card(c, d, chosen, k, sg), "Report card " + nice(k.name)); }); }); };
+      $("pOne").onclick = function () { var b = this; leave(function () { signed([k], b).then(function (sg) { printCards(card(c, d, chosen, k, sg), k.id + " " + k.name + " report card " + examNames(chosen)); }); }); };
       $("pAll").onclick = function () { leave(function () { printClass(c, d, chosen); }); };
       $("view").onclick = function (ev) {
         var x = ev.target.closest("[data-x]"), s = ev.target.closest("[data-k]"), t = ev.target.closest("[data-t]");
@@ -383,8 +383,10 @@
       }
     }
     // Measured off the screen at the width of the paper, between paper() filling the stage and the print window.
+    // No margin of the page itself: the browser then has no place for its own line with the web address.
+    function examNames(list) { return list.map(function (e) { return e.name; }).join(" "); }
     function printCards(html, name) {
-      paper(html, name);
+      paper('<style>@page{margin:0}#printStage .rc{margin:10mm 10mm 0}</style>' + html, name);
       var stage = $("printStage"); stage.style.cssText = "display:block;position:absolute;left:-9999px;top:0";
       stage.querySelectorAll(".rc-b").forEach(function (b) { for (var z = 1; b.scrollHeight > b.clientHeight + 1 && z > .5;) { z -= .02; b.style.zoom = z; } });
       stage.style.cssText = "";
@@ -393,7 +395,7 @@
     function signed(list, btn) { return GlobeSign.card(list.map(function (k) { return k.id; }), btn); }
     function printClass(c, d, chosen) {
       var has = d.students.filter(function (k) { return chosen.some(function (e) { return result(c, d, e.id, k.id).any; }); }), part = has.filter(function (k) { return chosen.some(function (e) { var r = result(c, d, e.id, k.id); return r.any && !r.full; }); });
-      var go = function () { return signed(has).then(function (sg) { printCards(has.map(function (k) { return card(c, d, chosen, k, sg); }).join(""), "Report cards " + cname(c)); }); };
+      var go = function () { return signed(has).then(function (sg) { printCards(has.map(function (k) { return card(c, d, chosen, k, sg); }).join(""), "Report cards " + cname(c) + " " + examNames(chosen)); }); };
       if (!part.length && has.length === d.students.length) return go();
       askBox("Some marks are missing", (part.length ? plural(part.length, "student has", "students have") + " marks missing; their total is left empty. " : "") + (has.length < d.students.length ? plural(d.students.length - has.length, "student has", "students have") + " no marks and will not be printed. " : "") + "Print " + plural(has.length, "card") + " now?", "Print", go);
     }

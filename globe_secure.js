@@ -158,6 +158,23 @@
     }, true);
   });
 
+  /* ---------- the file name of a print that is saved as PDF ----------
+     Inside the portal the browser takes the title of the main window. So it gets the title of this page for the print,
+     and its own title comes back after it. */
+  if (window !== window.top) {
+    var realPrint = window.print.bind(window), mainTitle = null;
+    var titleBack = function () { if (mainTitle !== null) try { window.top.document.title = mainTitle; } catch (e) {} mainTitle = null; };
+    window.addEventListener("afterprint", titleBack); window.addEventListener("pagehide", titleBack);
+    window.print = function () {
+      try {
+        var main = window.top.document, name = document.title.replace(/^The Globe School & Junior College - | \| Globe$/g, "").replace(/[\\/:*?"<>|\x00-\x1f]+/g, " ").replace(/\s+/g, " ").replace(/[. ]+$/, "").trim();
+        if (mainTitle === null) mainTitle = main.title;
+        if (name) main.title = name;
+      } catch (e) {}
+      realPrint();
+    };
+  }
+
   /* ---------- page guard ---------- */
   window.GlobeSecure = {
     clear: clearSession,

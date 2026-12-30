@@ -473,6 +473,7 @@
       { id: "news", short: "News", name: "Announcements & Events", desc: "What parents read: announcements, events and achievements.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL"], file: "globe_announcements.html", live: true },
       { id: "gallery", short: "Gallery", name: "Photo Gallery", desc: "Photos of school events, only for parents who signed in.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "TEACHER"], file: "globe_gallery.html", live: true },
       { id: "parents", short: "Parents", name: "Parents’ Login", desc: "First PINs for parents, and what parents see.", roles: ["ADMIN", "MANAGEMENT"], file: "globe_parents.html", live: true },
+      { id: "signs", short: "Signatures", name: "Signatures", desc: "Signatures of the Principal, Head Mistress and class teachers on printed papers.", file: "globe_signatures.html", roles: ["ADMIN", "MANAGEMENT"], live: true },
       { id: "fest", short: "Festivals", name: "Festival Wishes", desc: "Dates and words of the founders’ festival greetings.", roles: ["ADMIN", "MANAGEMENT"], file: "globe_festivals.html", live: true }
     ];
 
@@ -484,7 +485,7 @@
       ["stu", "Students", ["stu_list", "stu_adm", "stu_att", "my_class"]],
       ["class", "Classes and exams", ["duty_desk", "subject_map", "timetable", "diary", "stu_exam"]],
       ["par", "Parents and events", ["parents", "news", "gallery", "fest"]],
-      ["camp", "School and campus", ["campus_care", "holidays", "hostel_mod", "bus_mod", "furniture"]]
+      ["camp", "School and campus", ["campus_care", "holidays", "hostel_mod", "bus_mod", "furniture", "signs"]]
     ];
     function groupOf(id) { return GROUPS.filter(function (g) { return g[2].indexOf(id) !== -1; })[0] || GROUPS[GROUPS.length - 1]; }
 
@@ -730,6 +731,7 @@
       parents: '<circle cx="8.500" cy="8" r="3"/><circle cx="16.500" cy="10" r="2.300"/><path d="M3 19c0-6 11-6 11 0M14.500 15c3-1 6 .5 6 4"/>',
       furniture: '<path d="M7 3v18M7 12h10v9M7 5h7v5H7M7 16.500h10"/>',
       emp_leave: '<path d="M4 6h16v13H4zM4 7l8 6 8-6"/>',
+      signs: '<path d="M3 17c3-1 4-11 7-11 2.500 0-2 10 .5 10 2 0 2-4 4-4 1.500 0 .5 3 2.500 3 1 0 2-.5 4-1.500M4 21h16"/>',
       pw_req: '<circle cx="8" cy="15" r="4"/><path d="M11 12l8.500-8.500M16 7l3 3M13.500 9.500l2 2"/>',
       staff_payroll: '<path d="M7 4h10M7 8.500h10M7 4c8 0 8 9 0 9l8 7"/>',
       staff_dir: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.500" cy="11" r="2"/><path d="M5.500 16c.6-2 5.400-2 6 0M15 10h3M15 14h3"/>',

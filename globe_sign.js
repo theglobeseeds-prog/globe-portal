@@ -1,4 +1,4 @@
-/* The Globe: signature, name stamp and round stamp on the printed fee statement, fee receipts and report cards. Used by globe_fees.html and globe_exams.html.
+/* The Globe: signature, name stamp and round stamp on the printed fee statement, fee receipts and report cards. Used by globe_fees.html and globe_exams.html. Admin puts them in on globe_signatures.html.
    No picture is in this file or on the site: the server (Signs.gs) sends them for one print, after login, and writes who printed what.
    Without them (switched off, not uploaded, no answer) the paper has the empty line to sign on, as before. */
 var GlobeSign = (function () {
@@ -94,9 +94,9 @@ var GlobeSign = (function () {
     }, function () { throw new Error("This is not a picture"); });
   }
 
-  /* ---------- Admin: the window on the Fees page ---------- */
+  /* ---------- Admin: the page Signatures ---------- */
   function clsName(c, s) { return (/^(LKG|UKG)$/.test(c) ? c : c === "NURSERY" ? "Nursery" : c === "JUNIOR INTER" ? "Inter 1st year" : c === "SENIOR INTER" ? "Inter 2nd year" : "Class " + c) + (s ? " " + (/^(CO|MPC|BIPC)$/.test(s) ? s : Money.cap(s)) : ""); }
-  // One row for each class. A save changes only its own rows, so the window stays where it is.
+  // One row for each class. A save changes only its own rows, so the page stays where it is.
   function teachers(box, list) {
     var M = Money, esc = M.esc, sec = box.querySelector("#sgT"), fresh = {};
     function pill(ok, t) { return '<span class="pill' + (ok ? " ok" : "") + '">' + t + "</span>"; }
@@ -120,16 +120,14 @@ var GlobeSign = (function () {
     };
   }
   var PAPER = { STATEMENT: "Fee statement", RECEIPT: "Fee receipt", REPORT: "Report card" };
-  function settings() {
+  function page(box) {
     var M = Money, esc = M.esc, fresh = {};
-    if (!$("signBox")) { var d = document.createElement("dialog"); d.id = "signBox"; d.className = "pop big-pop"; d.setAttribute("aria-label", "Signatures"); document.body.appendChild(d); }
-    M.open("signBox", M.popTop("Signatures") + "<p>Opening…</p>");
     return ask({ action: "getSignPhotos" }).then(function (s) {
-      var box = M.open("signBox", M.popTop("Signatures") + '<p>Printed on the fee statement, fee receipts and report cards. Not on the Transfer Certificate or Study Certificate: sign those by hand.</p><div class="sg-row" style="margin-top:12px"><b>' + (s.on ? "On: papers are printed with the signature" : "Off: papers have an empty line to sign") + '</b><button type="button" class="btn ' + (s.on ? "btn-white" : "btn-gold") + '" id="sgOn">' + (s.on ? "Switch off" : "Switch on") + "</button></div>" +
+      box.innerHTML = '<section class="sg-side" id="sgS"><div class="sg-row"><b>' + (s.on ? "On: papers are printed with the signature" : "Off: papers have an empty line to sign") + '</b><button type="button" class="btn ' + (s.on ? "btn-white" : "btn-gold") + '" id="sgOn">' + (s.on ? "Switch off" : "Switch on") + '</button></div><p class="hint" style="margin-top:8px">Not on the Transfer Certificate or Study Certificate: sign those by hand.</p><p class="bad-txt" role="alert"></p></section>' +
         SIDES.map(function (x) {
           var p = s.sides[x[0]]; return '<section class="sg-side" data-side="' + x[0] + '"><h3>' + x[1] + '</h3><div class="sg-pic">' + (p ? pics(p) : "No picture yet") + '</div><div class="sg-row"><label class="btn btn-white">Choose picture<input type="file" accept="image/png,image/jpeg" hidden></label><button type="button" class="btn btn-gold" data-save hidden>Save this signature</button>' + (p ? '<button type="button" class="btn btn-white" data-gone>Remove</button><span class="hint">Saved by ' + esc(p.by) + ", " + M.day(p.at) + "</span>" : "") + '</div><p class="bad-txt" role="alert"></p></section>';
-        }).join("") + '<section class="sg-side" id="sgT"></section><section class="sg-side"><h3>Printed with a signature</h3>' + (s.log.length ? '<div class="sg-log"><table>' + s.log.map(function (l) { return "<tr><td>" + M.day(l.at) + " " + esc(l.at.slice(11, 16)) + "</td><td>" + esc(l.by) + "</td><td>" + (PAPER[l.paper] || "") + (l.count > 1 ? ", " + l.count + " students" : "") + "</td><td>" + esc(l.count > 1 ? l.what.split(":")[0].slice(0, 24) : l.what) + "</td></tr>"; }).join("") + '</table></div><p class="hint">The last 30. All are in the Sheet, tab Sign_Log.</p>' : '<p class="hint">Nothing yet.</p>') + "</section>");
-      function send(btn, err, body, done) { M.save(btn, err, function () { return ask(Object.assign({ action: "saveSign" }, body)); }).then(function () { M.toast(done); settings(); }, function () {}); }
+        }).join("") + '<section class="sg-side" id="sgT"></section><section class="sg-side"><h3>Printed with a signature</h3>' + (s.log.length ? '<div class="sg-log"><table>' + s.log.map(function (l) { return "<tr><td>" + M.day(l.at) + " " + esc(l.at.slice(11, 16)) + "</td><td>" + esc(l.by) + "</td><td>" + (PAPER[l.paper] || "") + (l.count > 1 ? ", " + l.count + " students" : "") + "</td><td>" + esc(l.count > 1 ? l.what.split(":")[0].slice(0, 24) : l.what) + "</td></tr>"; }).join("") + '</table></div><p class="hint">The last 30. All are in the Sheet, tab Sign_Log.</p>' : '<p class="hint">Nothing yet.</p>') + "</section>";
+      function send(btn, err, body, done) { M.save(btn, err, function () { return ask(Object.assign({ action: "saveSign" }, body)); }).then(function () { M.toast(done); page(box); }, function () {}); }
       teachers(box, s.teachers || []);
       $("sgOn").onclick = function () { send(this, box.querySelector(".bad-txt"), { on: !s.on }, s.on ? "Signatures are off" : "Signatures are on"); };
       box.querySelectorAll("[data-side]").forEach(function (sec) {
@@ -141,7 +139,7 @@ var GlobeSign = (function () {
         save.onclick = function () { send(save, err, { side: side, photoBase64: fresh[side].sign, thumbBase64: fresh[side].stamp }, "Signature saved"); };
         if (gone) gone.onclick = function () { if (confirm("Remove this signature? Papers will have an empty line to sign.")) send(gone, err, { side: side, remove: true }, "Signature removed"); };
       });
-    }).catch(function (e) { M.open("signBox", M.popTop("Signatures") + '<p class="bad-txt">' + esc(e.message) + "</p>"); });
+    }).catch(function (e) { box.innerHTML = M.empty("Signatures did not open", e.message, '<button type="button" class="btn btn-blue" id="sgAgain">Try again</button>'); $("sgAgain").onclick = function () { page(box); }; });
   }
-  return { get: get, card: card, settings: settings, cut: cut, cutOne: cutOne };
+  return { get: get, card: card, page: page, cut: cut, cutOne: cutOne };
 })();
