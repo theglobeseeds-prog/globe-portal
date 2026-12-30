@@ -46,6 +46,9 @@
     .byclass { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; } .byclass button { padding: 11px 14px 12px; border: 0; border-radius: 14px; text-align: left; color: #40515f; background: #fff; box-shadow: 0 1px 3px #12304a1f; }
     .byclass span { display: block; font-size: 14px; font-weight: 500; } .byclass b { display: block; font-size: 24px; font-weight: 600; line-height: 1.25; color: #12304a; } .byclass small { font-size: 13.5px; white-space: nowrap; }
     .byclass button:hover { background: #f2f7fa; } .byclass [aria-pressed=true], .byclass [aria-pressed=true]:hover { color: #d5e1ea; background: #17395a; } .byclass [aria-pressed=true] b { color: #ffe0a0; }
+    /* roll-call: the colour says how far a class is, the ring says which one is open */
+    .byclass .r-part, .byclass .r-part:hover { background: #fbf1dc; } .byclass .r-done, .byclass .r-done:hover { background: #e0f1e8; } .byclass.roll [aria-pressed=true], .byclass.roll [aria-pressed=true]:hover { color: #40515f; box-shadow: 0 0 0 3px #1f5f8b; } .byclass.roll [aria-pressed=true]:not([class]) { background: #fff; } .byclass.roll [aria-pressed=true] b { color: #12304a; }
+    .byclass.roll button { display: flex; flex-direction: column; align-items: flex-start; } .byclass .r-note { display: block; color: #a02b24; font-weight: 500; white-space: normal; } #rKids { scroll-margin-top: 12px; } .r-next { display: flex; justify-content: flex-end; padding: 12px 14px; border-top: 1px solid #e4eaef; }
     .tbl tr.clshead td { padding: 9px 12px; color: #40515f; background: #e3edf4; } .tbl tr.clshead td b { display: inline; margin-right: 12px; }
 
     @media (max-width: 1000px) { .front { grid-template-columns: minmax(0, 1fr); } }
@@ -92,7 +95,7 @@
 
   <script>
     var D = null, tab = "rooms", openTab = null, today = "", months = {}, q = "";
-    var roll = { date: "", session: "", block: "", marks: {}, key: "", dirty: false }, rep = {};
+    var roll = { date: "", session: "", block: "", marks: {}, key: "", dirty: false, open: "" }, rep = {};
     var BLOCK = { BOYS: "Boys hostel", GIRLS: "Girls hostel" }, MARK = { P: "Present", A: "Absent", L: "On pass", S: "Sick" }, TYPE = { HOME: "Going home", OUTING: "Outing", MEDICAL: "Hospital", OTHER: "Other" };
     var bedPick = "", clsPick = "";
     var STATUS = { WAITING: "Waiting for OK", OUT: "Out", RETURNED: "Came back", REFUSED: "Not allowed", CANCELLED: "Cancelled" };
@@ -103,6 +106,9 @@
         D = d; today = d.now.slice(0, 10); months = {};
         D.room = {}; D.rooms.forEach(function (r) { D.room[r.id] = r; }); D.kid = {}; D.residents.forEach(function (r) { D.kid[r.id] = r; });
         D.noBed = D.noBed || []; know(D.noBed); know(D.others);
+        // Refresh: a roll-call without unsaved marks is read again. Unsaved marks stay, also of a student who got a bed meanwhile.
+        if (roll.key && !roll.dirty) roll.key = " ";
+        D.residents.forEach(function (r) { if (r.studentId && roll.marks[r.studentId]) { if (!roll.marks[r.id]) roll.marks[r.id] = roll.marks[r.studentId]; delete roll.marks[r.studentId]; } });
         D.rooms.sort(function (a, b) { return a.block.localeCompare(b.block) || floorNo(a.floor) - floorNo(b.floor) || natural(a.floor, b.floor) || natural(a.roomNo, b.roomNo); });
         $("sub").textContent = D.me.blocks.length === 1 ? BLOCK[D.me.blocks[0]] : "Boys and girls hostels";
         $("addRoom").hidden = !D.me.canSetup; $("addKid").hidden = !D.me.canSetup || !D.rooms.length; $("addPass").hidden = !D.me.canWork || !here().length;
@@ -278,40 +284,55 @@
         if (roll.date >= back) rollStart(rollOf(D.rolls, roll.date, roll.session, roll.block));
         else { $("view").innerHTML = '<div class="panel empty">Opening the roll-call…</div>'; return monthOf(roll.date.slice(0, 7)).then(function (d) { rollStart(rollOf(d.rolls, roll.date, roll.session, roll.block)); if (tab === "roll") showRoll(); }).catch(function (e) { $("view").innerHTML = emptyBox("The roll-call did not open", e.message, '<button type="button" class="btn btn-blue" onclick="showRoll()">Try again</button>'); }); }
       }
-      var all = onRoll(), can = D.me.canWork && (D.me.canSetup || roll.date >= addDays(today, -1)), rooms = D.rooms.filter(function (r) { return r.block === roll.block; }).map(function (r) { return { id: r.id, name: roomName(r), kids: all.filter(function (k) { return k.roomId === r.id; }).sort(function (a, b) { return a.bedNo - b.bedNo; }) }; });
-      // Without a bed: one card for each class.
-      var free = all.filter(function (k) { return !k.roomId; }), classes = free.map(function (k) { return k.className; }).filter(function (c, i, a) { return a.indexOf(c) === i; }).sort(classFirst);
-      rooms = rooms.concat(classes.map(function (c, i) { return { id: "c" + i, name: cls(c) + ", no bed yet", kids: free.filter(function (k) { return k.className === c; }).sort(byName) }; })).filter(function (r) { return r.kids.length; });
-      var group = {}; rooms.forEach(function (r) { r.kids.forEach(function (k) { group[k.id] = r.id; }); });
+      var all = onRoll(), can = D.me.canWork && (D.me.canSetup || roll.date >= addDays(today, -1)), kidsIn = {};
+      all.forEach(function (k) { (kidsIn[k.className] = kidsIn[k.className] || []).push(k); });
+      var classes = Object.keys(kidsIn).sort(classFirst); classes.forEach(function (c) { kidsIn[c].sort(byName); });
+      if (classes.indexOf(roll.open) === -1) roll.open = "";
       $("view").innerHTML = '<div class="panel tools"><label>Day<input type="date" class="inp" id="rDate" value="' + roll.date + '" max="' + today + '"></label><div class="seg" id="rSession" role="group" aria-label="Time"><button type="button" data-v="MORNING">Morning</button><button type="button" data-v="NIGHT">Night</button></div>' + blockPick("rBlock") + "</div>" +
         (roll.saved ? '<p class="muted">Taken by ' + esc(roll.saved.by) + " on " + when(String(roll.saved.at).slice(0, 16)) + (can ? ". You can correct it and save again." : ".") + "</p>" : "") +
-        (all.length ? '<div class="rooms">' + rooms.map(function (r) {
-          var kids = r.kids;
-          return '<section class="panel room"><div class="room-h"><b>' + esc(r.name) + "</b>" + (can ? '<button type="button" class="btn btn-white btn-sm" data-all="' + r.id + '">All present</button>' : "") + "</div>" + kids.map(function (k) {
-            return '<div class="kid" data-kid="' + k.id + '"><div><b>' + esc(nice(k.studentName)) + "</b><small>" + esc(cls(k.className)) + '</small></div><div class="marks" role="group" aria-label="' + esc(nice(k.studentName)) + '">' + Object.keys(MARK).map(function (m) { return '<button type="button" data-m="' + m + '"' + (can ? "" : " disabled") + ">" + MARK[m] + "</button>"; }).join("") + "</div></div>";
-          }).join("") + "</section>";
-        }).join("") + "</div>" + (can ? '<div class="savebar"><span id="rCount" role="status"></span><button type="button" class="btn btn-white" id="rRest">Mark the rest present</button><button type="button" class="btn btn-gold" id="rSave">Save roll-call</button></div>' : "") : emptyBox("No students here", "No student was in the " + BLOCK[roll.block].toLowerCase() + " on this day."));
+        (all.length ? '<div class="byclass roll" id="rCls" role="group" aria-label="Classes"></div><div id="rKids"></div>' + (can ? '<div class="savebar"><span id="rCount" role="status"></span><button type="button" class="btn btn-white" id="rRest">Mark the rest present</button><button type="button" class="btn btn-gold" id="rSave">Save roll-call</button></div>' : "") : emptyBox("No students here", "No student was in the " + BLOCK[roll.block].toLowerCase() + " on this day."));
       $("rDate").onchange = function () { if (this.value && this.value <= today) changeRoll("date", this.value); else this.value = roll.date; };
       press("rSession", roll.session, function (v) { changeRoll("session", v); }); press("rBlock", roll.block, function (v) { changeRoll("block", v); });
+      var count = function (kids) { var n = { P: 0, A: 0, L: 0, S: 0, done: 0 }; kids.forEach(function (k) { var m = roll.marks[k.id]; if (m) { n[m]++; n.done++; } }); return n; };
+      // The next class that is not finished, after the open one and then from the start.
+      var nextOne = function () { var i = classes.indexOf(roll.open); return classes.slice(i + 1).concat(classes.slice(0, i)).filter(function (c) { return count(kidsIn[c]).done < kidsIn[c].length; })[0]; };
+      var drawKids = function () {
+        var c = roll.open, kids = kidsIn[c];
+        $("rKids").innerHTML = !c ? '<p class="muted">Press a class to see its students.</p>' : '<section class="panel room"><div class="room-h"><b>' + esc(cls(c)) + "</b>" + (can ? '<button type="button" class="btn btn-white btn-sm" data-all>All present</button>' : "") + "</div>" + kids.map(function (k) {
+          return '<div class="kid" data-kid="' + k.id + '"><div><b>' + esc(nice(k.studentName)) + "</b><small>" + esc(k.roomId ? roomOf(k) + (k.bedNo ? ", bed " + k.bedNo : "") : "No bed yet") + '</small></div><div class="marks" role="group" aria-label="' + esc(nice(k.studentName)) + '">' + Object.keys(MARK).map(function (m) { return '<button type="button" data-m="' + m + '"' + (can ? "" : " disabled") + ">" + MARK[m] + "</button>"; }).join("") + "</div></div>";
+        }).join("") + (can ? '<div class="r-next"><button type="button" class="btn btn-blue" id="rNext"></button></div>' : "") + "</section>";
+      };
+      var show = function (c, move) { roll.open = c; drawKids(); paint(); if (move) $("rKids").scrollIntoView({ block: "start" }); };
       var paint = function () {
-        var n = { P: 0, A: 0, L: 0, S: 0 }, done = 0;
-        all.forEach(function (k) { var m = roll.marks[k.id]; if (m) { n[m]++; done++; } var row = $("view").querySelector('[data-kid="' + k.id + '"]'); row.querySelectorAll("[data-m]").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.m === m); }); });
+        if (!all.length) return;
+        var n = count(all), done = n.done, next = nextOne(), held = document.activeElement && document.activeElement.dataset.cls;
+        $("rCls").innerHTML = classes.map(function (c) {
+          var x = count(kidsIn[c]), of = kidsIn[c].length, not = [x.A && x.A + " absent", x.L && x.L + " on pass", x.S && x.S + " sick"].filter(Boolean).join(", ");
+          return '<button type="button" data-cls="' + esc(c) + '"' + (x.done ? ' class="' + (x.done === of ? "r-done" : "r-part") + '"' : "") + ' aria-pressed="' + (c === roll.open) + '"><span>' + esc(cls(c)) + "</span><b>" + x.done + " of " + of + "</b><small>marked</small>" + (not ? '<small class="r-note">' + not + "</small>" : "") + "</button>";
+        }).join("");
+        if (held) $("rCls").querySelectorAll("button").forEach(function (b) { if (b.dataset.cls === held) b.focus({ preventScroll: true }); });
+        $("rKids").querySelectorAll("[data-kid]").forEach(function (row) { row.querySelectorAll("[data-m]").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.m === roll.marks[row.dataset.kid]); }); });
+        if ($("rNext")) { $("rNext").hidden = !next; $("rNext").textContent = next ? "Next class: " + cls(next) : ""; $("rNext").parentNode.hidden = !next; $("rNext").parentNode.style.display = next ? "" : "none"; }
         if (!can || !all.length) return;
         $("rCount").innerHTML = done < all.length ? "<b>" + done + "</b> of " + all.length + " marked" : "<b>" + n.P + "</b> present, <b>" + n.A + "</b> absent, <b>" + n.L + "</b> on pass, <b>" + n.S + "</b> sick";
-        $("rRest").hidden = done === all.length; $("rSave").disabled = done < all.length || (!roll.dirty && !!roll.saved);
+        $("rRest").textContent = "Rest present (" + (all.length - done) + ")"; $("rRest").hidden = done === all.length; $("rSave").disabled = done < all.length || (!roll.dirty && !!roll.saved);
       };
       $("view").onclick = function (e) {
-        var b = e.target.closest("[data-m]"), a = e.target.closest("[data-all]"); if (!can) return;
+        var b = e.target.closest("[data-m]"), a = e.target.closest("[data-all]"), c = e.target.closest("[data-cls]");
+        if (c) return show(c.dataset.cls, true);
+        if (e.target.id === "rNext") return show(nextOne(), true);
+        if (!can) return;
         if (b) roll.marks[b.closest("[data-kid]").dataset.kid] = b.dataset.m;
-        else if (a) all.forEach(function (k) { if (group[k.id] === a.dataset.all && !roll.marks[k.id]) roll.marks[k.id] = "P"; });
+        else if (a) kidsIn[roll.open].forEach(function (k) { if (!roll.marks[k.id]) roll.marks[k.id] = "P"; });
         else if (e.target.id === "rRest") all.forEach(function (k) { if (!roll.marks[k.id]) roll.marks[k.id] = "P"; });
         else return;
         roll.dirty = true; paint();
       };
       if (can && all.length) $("rSave").onclick = function () {
         var s = this, marks = {}; all.forEach(function (k) { marks[k.id] = roll.marks[k.id]; }); s.disabled = true; s.textContent = "Saving…";
-        api({ action: "saveRollCall", date: roll.date, session: roll.session, block: roll.block, marks: marks }).then(function () { roll.dirty = false; roll.key = " "; again("Roll-call saved"); }).catch(function (e) { s.disabled = false; s.textContent = "Save roll-call"; toast(e.message); });
+        api({ action: "saveRollCall", date: roll.date, session: roll.session, block: roll.block, marks: marks }).then(function () { roll.dirty = false; roll.key = " "; roll.open = ""; again("Roll-call saved"); }).catch(function (e) { s.disabled = false; s.textContent = "Save roll-call"; toast(e.message); });
       };
+      if (all.length) drawKids();
       paint();
     }
     window.addEventListener("beforeunload", function (e) { if (roll.dirty) e.preventDefault(); });
