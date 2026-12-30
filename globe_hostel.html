@@ -26,6 +26,7 @@
     /* roll-call: made for a phone in one hand */
     .room { overflow: hidden; } .room-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px 10px 18px; background: #e3edf4; } .room-h b { font-size: 16px; font-weight: 600; color: #12304a; }
     .kid { display: grid; grid-template-columns: 1fr auto; gap: 8px 14px; align-items: center; padding: 10px 14px 10px 18px; border-top: 1px solid #e4eaef; } .kid b { display: block; font-size: 15.5px; font-weight: 600; color: #12304a; } .kid small { font-size: 13.5px; color: #526270; }
+    .who { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; } .who [hidden] { display: none; } .who .btn { flex: none; } .rep-out td a { color: #1f5f8b; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; } .tel-p { display: none; }
     .marks { display: grid; grid-template-columns: repeat(4, 74px); gap: 5px; } .marks button { min-height: 42px; border: 1px solid #c9d5de; border-radius: 10px; font-size: 14px; font-weight: 600; color: #40515f; background: #fff; }
     .marks [data-m=P][aria-pressed=true] { color: #fff; background: #22704f; border-color: #22704f; } .marks [data-m=A][aria-pressed=true] { color: #fff; background: #b3372f; border-color: #b3372f; } .marks [data-m=L][aria-pressed=true] { color: #12304a; background: #e3b45c; border-color: #e3b45c; } .marks [data-m=S][aria-pressed=true] { color: #fff; background: #6b4a8a; border-color: #6b4a8a; }
     .rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr)); gap: 14px; align-items: start; }
@@ -59,6 +60,7 @@
       .kid { grid-template-columns: minmax(0, 1fr); padding: 11px 14px; } .marks { grid-template-columns: repeat(4, 1fr); } .marks button { min-height: 46px; }
       .byclass { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .byclass button { padding: 9px 10px; } .byclass span { font-size: 13px; } .byclass b { font-size: 21px; } .byclass small { font-size: 12.5px; white-space: normal; line-height: 1.3; display: block; }
       .cards tr.clshead { display: block; padding: 10px 4px 0; background: none; box-shadow: none; } .cards tr.clshead td { display: block; padding: 0; background: none; }
+      .rep-out .tel-w { display: none; } .rep-out .tel-p { display: block; padding: 6px 0 2px; }
       .savebar { bottom: 8px; } .savebar .btn { flex: 1; } .savebar span { flex: 1 1 100%; } .savebar #rCount { flex: 1 1 55%; } .savebar #rBackAll { flex: 0 0 auto; } .savebar #rRest { flex: 1 1 45%; } .savebar #rSave { flex: 1 1 40%; }
     }
     @media print {
@@ -346,7 +348,7 @@
       var nextOne = function () { var i = classes.indexOf(roll.open); return classes.slice(i + 1).concat(classes.slice(0, i)).filter(function (c) { return count(kidsIn[c]).done < kidsIn[c].length; })[0]; };
       var classCard = function (c) {
         return '<section class="panel room"><div class="room-h"><b>' + esc(cls(c)) + "</b>" + (can ? '<span class="r-acts"><button type="button" class="btn btn-white btn-sm" data-back="' + esc(c) + '">Reset</button><button type="button" class="btn btn-white btn-sm" data-all="' + esc(c) + '">All present</button></span>' : "") + "</div>" + kidsIn[c].map(function (k) {
-          return '<div class="kid" data-kid="' + k.id + '"><div><b>' + esc(nice(k.studentName)) + "</b><small>" + esc(k.roomId ? roomOf(k) + (k.bedNo ? ", bed " + k.bedNo : "") : "No bed yet") + '</small></div><div class="marks" role="group" aria-label="' + esc(nice(k.studentName)) + '">' + Object.keys(MARK).map(function (m) { return '<button type="button" data-m="' + m + '"' + (can ? "" : " disabled") + ">" + MARK[m] + "</button>"; }).join("") + "</div></div>";
+          return '<div class="kid" data-kid="' + k.id + '"><div class="who"><div><b>' + esc(nice(k.studentName)) + "</b><small>" + esc(k.roomId ? roomOf(k) + (k.bedNo ? ", bed " + k.bedNo : "") : "No bed yet") + '</small></div><span data-call hidden>' + (isMobile(k.parentMobile) ? '<a class="btn btn-white btn-sm" href="tel:+91' + k.parentMobile + '" aria-label="Call the parent of ' + esc(nice(k.studentName)) + '">Call parent</a>' : '<small>No mobile</small>') + '</span></div><div class="marks" role="group" aria-label="' + esc(nice(k.studentName)) + '">' + Object.keys(MARK).map(function (m) { return '<button type="button" data-m="' + m + '"' + (can ? "" : " disabled") + ">" + MARK[m] + "</button>"; }).join("") + "</div></div>";
         }).join("") + (can && roll.open !== "*" ? '<div class="r-next"><button type="button" class="btn btn-blue" id="rNext"></button></div>' : "") + "</section>";
       };
       var drawKids = function () { $("rKids").innerHTML = !roll.open ? '<p class="muted">Press a class to see its students.</p>' : (roll.open === "*" ? classes : [roll.open]).map(classCard).join(""); };
@@ -359,7 +361,7 @@
           return '<button type="button" data-cls="' + esc(c) + '"' + (x.done ? ' class="' + (x.done === of ? "r-done" : "r-part") + '"' : "") + ' aria-pressed="' + (c === roll.open) + '"><span>' + (c === "*" ? "All classes" : esc(cls(c))) + "</span><b>" + x.done + " of " + of + "</b><small>marked</small>" + (not ? '<small class="r-note">' + not + "</small>" : "") + "</button>";
         }).join("");
         if (held) $("rCls").querySelectorAll("button").forEach(function (b) { if (b.dataset.cls === held) b.focus({ preventScroll: true }); });
-        $("rKids").querySelectorAll("[data-kid]").forEach(function (row) { row.querySelectorAll("[data-m]").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.m === roll.marks[row.dataset.kid]); }); });
+        $("rKids").querySelectorAll("[data-kid]").forEach(function (row) { row.querySelectorAll("[data-m]").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.m === roll.marks[row.dataset.kid]); }); row.querySelector("[data-call]").hidden = ["A", "S"].indexOf(roll.marks[row.dataset.kid]) === -1; });
         if ($("rNext")) { $("rNext").hidden = !next; $("rNext").textContent = next ? "Next class: " + cls(next) : ""; $("rNext").parentNode.hidden = !next; $("rNext").parentNode.style.display = next ? "" : "none"; }
         if (!can || !all.length) return;
         $("rCount").innerHTML = done < all.length ? "<b>" + done + "</b> of " + all.length + " marked" : "<b>" + n.P + "</b> present, <b>" + n.A + "</b> absent, <b>" + n.L + "</b> on pass, <b>" + n.S + "</b> sick";
@@ -386,7 +388,9 @@
       if (all.length) drawKids();
       paint();
     }
-    window.addEventListener("beforeunload", function (e) { if (roll.dirty) e.preventDefault(); });
+    // Pressing a phone number also makes the browser ask "Leave site?". The page stays, so with unsaved marks it must not ask then.
+    var calling = 0; document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest('a[href^="tel:"]')) calling = Date.now(); }, true);
+    window.addEventListener("beforeunload", function (e) { if (roll.dirty && !(e.isTrusted && Date.now() - calling < 1000)) e.preventDefault(); });
 
     /* ---------- gate-pass ---------- */
     function chip(p) { return '<span class="pill ' + (late(p) ? "bad" : p.status === "RETURNED" ? "ok" : p.status === "WAITING" || p.status === "OUT" ? "soon" : "") + '">' + (p.status === "OUT" && late(p) ? "Late" : p.status === "RETURNED" && late(p) ? "Came back late" : STATUS[p.status]) + "</span>"; }
@@ -486,6 +490,14 @@
         block: { l: "Hostel", o: D.me.blocks.length > 1 ? [["", "Both"], ["BOYS", "Boys hostel"], ["GIRLS", "Girls hostel"]] : [[D.me.blocks[0], BLOCK[D.me.blocks[0]]]] },
         date: { l: "Day", t: "date", max: today }, month: { l: "Month", t: "month", max: today.slice(0, 7) }, session: { l: "Time", o: [["NIGHT", "Night"], ["MORNING", "Morning"]] }
       }, rep);
+      // On the screen a number under "Mobile" can be pressed to call. Print and Excel are made from the report itself, not from this table.
+      new MutationObserver(function () {
+        $("repOut").querySelectorAll("table").forEach(function (t) {
+          var ths = Array.from(t.querySelectorAll("thead th")), names = ths.map(function (h) { return h.textContent; }), at = names.indexOf("Mobile"), name = names.indexOf("Student name");
+          if (at === -1) return; ths[at].classList.add("tel-w");      // on a phone the number stands under the name, the far column is not shown
+          t.querySelectorAll("tbody tr").forEach(function (r) { var c = r.cells[at]; if (!c || c.querySelector("a")) return; var ok = isMobile(c.textContent), who = r.cells[name]; if (ok) c.innerHTML = tel(c.textContent); c.classList.add("tel-w"); if (ok && who) who.insertAdjacentHTML("beforeend", '<span class="tel-p">' + c.innerHTML + "</span>"); });
+        });
+      }).observe($("repOut"), { childList: true });
     }
 
     load();

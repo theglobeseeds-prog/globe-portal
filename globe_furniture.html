@@ -17,6 +17,7 @@
     .kind b { font-size: 25px; font-weight: 600; line-height: 1.1; color: #12304a; font-variant-numeric: tabular-nums; } .kind span { font-size: 14.5px; color: #526270; }
     .kind[aria-pressed=true] { background: linear-gradient(180deg, #3b5e7c 0%, #17395a 46%, #12304a 52%, #0d2438 100%); } .kind[aria-pressed=true] b { color: #ffe0a0; } .kind[aria-pressed=true] span { color: #d5e1ea; }
     svg.i { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .bld { margin-top: 10px; padding: 0 4px; font-size: 24px; font-weight: 600; color: #12304a; } .bld span { font-size: 16px; font-weight: 400; color: #526270; }
     .scroll { overflow-x: auto; max-width: 100%; } .scroll .seg button { white-space: nowrap; }
     /* --c is the colour of the floor, --s a light tint of it, --m a middle one (FurnitureReport.COLOURS) */
     .floor { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; padding: 11px 18px; border-radius: 14px; color: #fff; background: linear-gradient(180deg, #ffffff38, #ffffff0a 48%, #0000001f), var(--c); } .floor h2 { font-size: 19px; font-weight: 600; } .floor span { text-align: right; }
@@ -36,6 +37,7 @@
       .front .go { width: 100%; } .front .go .btn { flex: 1; min-height: 48px; } .kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .kind { grid-template-columns: 40px 1fr; padding: 11px; gap: 2px 10px; } .kind svg { width: 40px; height: 40px; padding: 8px; }
       .rooms { grid-template-columns: minmax(0, 1fr); } .rows { grid-template-columns: minmax(0, 1fr); } .tools .btn { flex: 1 1 40%; min-height: 46px; }
     }
+    @media (max-width: 700px) { .seg.blds { display: grid; grid-template-columns: 1fr 1fr; } }
     @media print { #printStage img { display: block; width: 210mm; height: 296.500mm; } #printStage img + img { break-before: page; } }
   </style>
   <link rel="stylesheet" href="globe_navy.css">
@@ -48,7 +50,7 @@
 </head>
 <body>
   <div class="topbar">
-    <div><h1>Furniture</h1><span class="sub">Every room, floor by floor</span></div>
+    <div><h1>Furniture</h1><span class="sub">School building and hostels, floor by floor</span></div>
     <div>
       <button type="button" class="btn btn-white home-btn" onclick="goHome()">← Home</button>
       <button type="button" class="btn btn-white" onclick="load()">Refresh</button>
@@ -65,17 +67,21 @@
   <div id="printStage"></div>
 
   <script>
-    var D = null, R = null, tab = "rooms", openTab = null, floor = "", kind = "", onlyCheck = false, run = 0;
-    var many = FurnitureReport.many, FLOORS = FurnitureReport.FLOORS;
-    var USUAL = ["Bench", "Table", "Chair", "Small chair", "Small table", "Sofa", "Rack", "Cupboard"];
+    var D = null, R = null, tab = "rooms", openTab = null, bld = "", floor = "", kind = "", onlyCheck = false, run = 0;
+    var many = FurnitureReport.many, FLOORS = FurnitureReport.FLOORS, BUILDINGS = FurnitureReport.BUILDINGS;
+    var USUAL = ["Bench", "Table", "Chair", "Small chair", "Small table", "Sofa", "Rack", "Cupboard"], USUAL_HOSTEL = ["Cot", "Mattress", "Fan", "Cupboard", "Table", "Chair", "Rack", "Bench"];
     var ICON = {
       Bench: '<path d="M4 6h16v4H4zM3 14h18M6 10v4M18 10v4M5 14v6M19 14v6"/>', Table: '<path d="M3 8h18v3H3zM5 11v9M19 11v9"/>', Chair: '<path d="M7 3v18M7 13h10v8M7 5h6v5H7"/>',
-      Sofa: '<path d="M5 11V7a2 2 0 012-2h10a2 2 0 012 2v4M3 12a2 2 0 014 0v3h10v-3a2 2 0 014 0v6H3zM6 18v2M18 18v2"/>', Rack: '<path d="M5 3v18M19 3v18M5 6h14M5 12h14M5 18h14"/>', Cupboard: '<path d="M5 3h14v16H5zM12 3v16M10 10v2M14 10v2M7 19v2M17 19v2"/>', Other: '<path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/>'
+      Sofa: '<path d="M5 11V7a2 2 0 012-2h10a2 2 0 012 2v4M3 12a2 2 0 014 0v3h10v-3a2 2 0 014 0v6H3zM6 18v2M18 18v2"/>', Rack: '<path d="M5 3v18M19 3v18M5 6h14M5 12h14M5 18h14"/>', Cupboard: '<path d="M5 3h14v16H5zM12 3v16M10 10v2M14 10v2M7 19v2M17 19v2"/>', Cot: '<path d="M3 5v14M21 11v8M3 15h18M3 11h18M6 11V8h5v3"/>', Mattress: '<path d="M3 9h18v7H3zM3 12.500h18"/>', Fan: '<path d="M12 3v5M12 12a2 2 0 100-4 2 2 0 000 4zM10 10L3 8v4zM14 10l7-2v4zM12 12l-2 7h4z"/>', Other: '<path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/>'
     };
     function colours(no) { var c = FurnitureReport.COLOURS[no]; return ' style="--c:' + c + ";--s:" + FurnitureReport.light(c, .11) + ";--m:" + FurnitureReport.light(c, .3) + '"'; }
     function icon(k) { var w = Object.keys(ICON).filter(function (x) { return new RegExp("\\b" + x + "\\b", "i").test(k); })[0]; return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + ICON[w || "Other"] + "</svg>"; }
 
-    function take(d) { D = d; R = FurnitureReport.build(d.rooms); R.asOf = d.changedAt ? "As on " + day(d.changedAt) : "Count of December 2026"; if (kind && !R.sums[kind]) kind = ""; if (!R.check.length) onlyCheck = false; }
+    function take(d) { D = d; R = FurnitureReport.build(d.rooms.filter(function (r) { return !bld || FurnitureReport.building(r)[0] === bld; })); R.asOf = d.changedAt ? "As on " + day(d.changedAt) : "Count of December 2026"; if (kind && !R.sums[kind]) kind = ""; if (!R.check.length) onlyCheck = false; }
+    function name() { return (BUILDINGS.filter(function (b) { return b[0] === bld; })[0] || ["", "All buildings"])[1]; }
+    function where(r) { return FurnitureReport.building(r)[1] + ", " + FLOORS[r.floor]; }
+    function buildings() { return '<div class="scroll"><div class="seg blds" role="group" aria-label="Building">' + [["", "All buildings"]].concat(BUILDINGS).map(function (b) { return '<button type="button" data-b="' + b[0] + '" aria-pressed="' + (b[0] === bld) + '">' + b[1] + "</button>"; }).join("") + "</div></div>"; }
+    function none() { return emptyBox("No rooms of the " + name().toLowerCase() + " yet", D.canEdit ? "Add the first room and write what is in it." : "They show here when the school has added them.", D.canEdit ? '<button type="button" class="btn btn-gold" onclick="roomForm()">Add room</button>' : ""); }
     function load() {
       busy(true, "Opening furniture");
       return api({ action: "getFurniture" }).then(function (d) {
@@ -88,16 +94,18 @@
 
     /* ---------- rooms ---------- */
     function showRooms() {
-      $("view").innerHTML = '<section class="hero-n front" aria-label="All items"><div class="big"><b>' + R.total + "</b><span>items in all</span><p>" + plural(R.places, "room and place", "rooms and places") + " on " + plural(R.floors.length, "floor") + ". " + R.asOf + '.</p></div><div class="go">' +
+      if (!R.places) { $("view").innerHTML = buildings() + none(); return; }
+      $("view").innerHTML = buildings() + '<section class="hero-n front" aria-label="All items"><div class="big"><b>' + R.total + "</b><span>items in all</span><p>" + plural(R.places, "room and place", "rooms and places") + (R.buildings.length > 1 ? " in " + R.buildings.length + " buildings" : " on " + plural(R.floors.length, "floor")) + ". " + R.asOf + '.</p></div><div class="go">' +
         (R.check.length ? '<button type="button" class="btn btn-white" id="chk" aria-pressed="' + onlyCheck + '">' + (onlyCheck ? "Show all rooms" : plural(R.check.length, "room") + " to check") + "</button>" : "") + '<button type="button" class="btn btn-gold" onclick="openTab(\'report\')">Open report</button></div></section>' +
         '<div class="kinds" role="group" aria-label="Show rooms with">' + R.items.map(function (x) { return '<button type="button" class="kind" data-k="' + esc(x[0]) + '" aria-pressed="' + (x[0] === kind) + '">' + icon(x[0]) + "<b>" + x[1] + "</b><span>" + esc(x[1] === 1 ? x[0] : many(x[0])) + "</span></button>"; }).join("") + "</div>" +
-        '<div class="scroll"><div class="seg" role="group" aria-label="Floor">' + [["", "All floors"]].concat(R.floors.map(function (f) { return [String(f.no), f.name.replace(" floor", "")]; })).map(function (x) { return '<button type="button" data-f="' + x[0] + '" aria-pressed="' + (x[0] === floor) + '">' + (x[0] === "" ? "" : '<i class="dot"' + colours(x[0]) + "></i>") + x[1] + "</button>"; }).join("") + "</div></div>" + list();
+        '<div class="scroll"><div class="seg" role="group" aria-label="Floor">' + [["", "All floors"]].concat(FLOORS.map(function (n, i) { return [String(i), n.replace(" floor", "")]; }).filter(function (x) { return R.floors.some(function (f) { return String(f.no) === x[0]; }); })).map(function (x) { return '<button type="button" data-f="' + x[0] + '" aria-pressed="' + (x[0] === floor) + '">' + (x[0] === "" ? "" : '<i class="dot"' + colours(x[0]) + "></i>") + x[1] + "</button>"; }).join("") + "</div></div>" + list();
     }
     function list() {
-      var html = R.floors.filter(function (f) { return floor === "" || String(f.no) === floor; }).map(function (f) {
+      var last = "", html = R.floors.filter(function (f) { return floor === "" || String(f.no) === floor; }).map(function (f) {
         var rooms = f.rooms.filter(function (r) { return (!kind || r.items[kind]) && (!onlyCheck || r.check); }); if (!rooms.length) return "";
         var n = kind ? rooms.reduce(function (s, r) { return s + r.items[kind]; }, 0) : rooms.reduce(function (s, r) { return s + FurnitureReport.total(r.items); }, 0);
-        return '<div class="floor"' + colours(f.no) + '><h2>' + f.name + "</h2><span>" + plural(rooms.length, "place") + ", " + n + " " + (kind ? (n === 1 ? kind : many(kind)).toLowerCase() : n === 1 ? "piece" : "pieces") + '</span></div><div class="rooms"' + colours(f.no) + ">" + rooms.map(card).join("") + "</div>";
+        var b = R.buildings.filter(function (x) { return x.code === f.building; })[0], head = R.buildings.length > 1 && last !== b.code ? '<h2 class="bld">' + b.name + " <span>" + b.total + (b.total === 1 ? " piece" : " pieces") + "</span></h2>" : ""; last = b.code;
+        return head + '<div class="floor"' + colours(f.no) + '><h2>' + f.name + "</h2><span>" + plural(rooms.length, "place") + ", " + n + " " + (kind ? (n === 1 ? kind : many(kind)).toLowerCase() : n === 1 ? "piece" : "pieces") + '</span></div><div class="rooms"' + colours(f.no) + ">" + rooms.map(card).join("") + "</div>";
       }).join("");
       return html || emptyBox("No room matches", "Choose another floor, or show all items.", '<button type="button" class="btn btn-blue" data-all="1">Show all rooms</button>');
     }
@@ -108,24 +116,28 @@
         (r.check ? '<small class="chk">' + esc(r.check) + "</small>" : "") + "</" + t + ">";
     }
     $("view").addEventListener("click", function (e) {
-      var b = e.target.closest("button"); if (!b || tab !== "rooms") return;
+      var b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.b !== undefined) { bld = b.dataset.b; kind = floor = ""; onlyCheck = false; var g = b.closest(".scroll").scrollLeft; take(D); tab === "report" ? showReport() : showRooms(); $("view").querySelector(".scroll").scrollLeft = g; return; }
+      if (tab !== "rooms") return;
       if (b.dataset.id) return roomForm(D.rooms.filter(function (r) { return r.id === b.dataset.id; })[0]);
       if (b.dataset.k) kind = kind === b.dataset.k ? "" : b.dataset.k;
       else if (b.dataset.f !== undefined) floor = b.dataset.f;
       else if (b.dataset.all) { kind = floor = ""; onlyCheck = false; }
       else if (b.id === "chk") { onlyCheck = !onlyCheck; kind = floor = ""; }
       else return;
-      var at = b.closest(".scroll"), x = at ? at.scrollLeft : 0; showRooms(); if (at) $("view").querySelector(".scroll").scrollLeft = x;
+      var at = b.closest(".scroll"), x = at ? at.scrollLeft : 0; showRooms(); if (at) $("view").querySelectorAll(".scroll")[1].scrollLeft = x;
     });
 
     /* ---------- change a room ---------- */
     function roomForm(r) {
-      var v = r || { floor: floor === "" ? "" : floor, room: "", items: {}, note: "", check: "" }, names = USUAL.concat(Object.keys(v.items).filter(function (k) { return USUAL.indexOf(k) < 0; }));
+      var went = "", v = r || { building: bld, floor: floor === "" ? "" : floor, room: "", items: {}, note: "", check: "" };
+      // the usual things of the building first, then what else the room has
+      var lines = function (b, items) { var u = !b || b === "SCHOOL" ? USUAL : USUAL_HOSTEL; return u.concat(Object.keys(items).filter(function (k) { return u.indexOf(k) < 0; })).map(function (k) { return line(k, items[k] || 0); }).join(""); };
       var line = function (k, n) { return '<div class="row" data-item="' + esc(k) + '">' + (k ? "<span>" + esc(many(k)) + "</span>" : '<input class="inp" maxlength="30" placeholder="Name of the item" aria-label="Name of the item">') + '<div class="step"><button type="button" data-s="-1" aria-label="One less">−</button><input class="inp" type="number" min="0" max="999" inputmode="numeric" value="' + n + '" aria-label="' + esc(k ? many(k) : "How many") + '"><button type="button" data-s="1" aria-label="One more">+</button></div></div>'; };
       formBox({
-        title: r ? "Change " + (/^\d/.test(r.room) ? "room " : "") + r.room : "Add room", small: r ? FLOORS[r.floor] : "", values: v, saveText: "Save room",
-        fields: [{ k: "floor", l: "Floor", t: "select", req: true, o: [["", "Choose"]].concat(FLOORS.map(function (f, i) { return [i, f]; })) }, { k: "room", l: "Room number or name", req: true }, { k: "note", l: "Note", w: true, h: "For example: Computer room" }, { k: "check", l: "To be checked", w: true, h: "Empty this when the count is correct" }],
-        html: '<div class="rows" id="rows">' + names.map(function (k) { return line(k, v.items[k] || 0); }).join("") + '</div><button type="button" class="btn btn-white" id="more" style="align-self:flex-start;margin-top:8px">Add another item</button>',
+        title: r ? "Change " + (/^\d/.test(r.room) ? "room " : "") + r.room : "Add room", small: r ? where(r) : "", values: v, saveText: "Save room",
+        fields: [{ k: "building", l: "Building", t: "select", req: true, w: true, o: [["", "Choose"]].concat(BUILDINGS) }, { k: "floor", l: "Floor", t: "select", req: true, o: [["", "Choose"]].concat(FLOORS.map(function (f, i) { return [i, f]; })) }, { k: "room", l: "Room number or name", req: true }, { k: "note", l: "Note", w: true, h: "For example: Computer room" }, { k: "check", l: "To be checked", w: true, h: "Empty this when the count is correct" }],
+        html: '<div class="rows" id="rows">' + lines(v.building, v.items) + '</div><button type="button" class="btn btn-white" id="more" style="align-self:flex-start;margin-top:8px">Add another item</button>',
         extra: r ? [{ text: "Remove room", fn: function () { removeRoom(r); } }] : [],
         save: function (x) {
           var items = {}, bad = "";
@@ -137,37 +149,44 @@
             else if (Number(n)) items[k] = n;
           });
           if (bad) return Promise.reject(Object.assign(new Error(bad), { data: { field: "stops" } }));
-          return api({ action: "saveFurniture", id: r ? r.id : "", seen: r ? r.seen : "", mapId: FLOORS[x.floor] + ", " + x.room, floor: x.floor, room: x.room, items: items, note: x.note, check: x.check });
+          went = x.building; return api({ action: "saveFurniture", id: r ? r.id : "", seen: r ? r.seen : "", mapId: where(x) + ", " + x.room, building: x.building, floor: x.floor, room: x.room, items: items, note: x.note, check: x.check });
         },
-        done: function (d) { saved(d, "Saved"); },
+        done: function (d) { if (bld && bld !== went) { bld = went; kind = floor = ""; onlyCheck = false; } saved(d, "Saved"); },
         ready: function (form) {
           $("f_room").maxLength = 40; $("f_note").maxLength = 80; $("f_check").maxLength = 120;
           var box = form.querySelector('[data-f="stops"]'); box.insertAdjacentHTML("afterbegin", "<span>Furniture in this room</span>"); form.querySelector('[data-f="note"]').before(box);
+          // another building: its usual things come, and every number already written stays
+          $("f_building").addEventListener("change", function () {
+            var have = {}, own = [];
+            $("rows").querySelectorAll(".row").forEach(function (q) { var n = parseInt(q.querySelector(".step input").value, 10) || 0; if (q.querySelector(":scope > .inp")) own.push(q); else if (n) have[q.dataset.item] = n; });
+            $("rows").innerHTML = lines(this.value, have); own.forEach(function (q) { $("rows").appendChild(q); });
+          });
           $("rows").onclick = function (e) { var b = e.target.closest("[data-s]"); if (!b) return; var i = b.parentNode.querySelector("input"); i.value = Math.min(999, Math.max(0, (parseInt(i.value, 10) || 0) + Number(b.dataset.s))); };
           $("rows").addEventListener("focusin", function (e) { if (e.target.type === "number") e.target.select(); });
           $("more").onclick = function () { $("rows").insertAdjacentHTML("beforeend", line("", 1)); $("rows").lastChild.querySelector(".inp").focus(); };
         }
       });
     }
-    function removeRoom(r) { askBox("Remove " + r.room + "?", FLOORS[r.floor] + ", " + r.room + " and its furniture go out of the list and the report. The line stays in the Google sheet.", "Yes, remove it", function () { return api({ action: "saveFurniture", id: r.id, seen: r.seen, mapId: FLOORS[r.floor] + ", " + r.room + ", removed", remove: true }).then(function (d) { saved(d, r.room + " is removed"); }); }); }
+    function removeRoom(r) { askBox("Remove " + r.room + "?", where(r) + ", " + r.room + " and its furniture go out of the list and the report. The line stays in the Google sheet.", "Yes, remove it", function () { return api({ action: "saveFurniture", id: r.id, seen: r.seen, mapId: where(r) + ", " + r.room + ", removed", remove: true }).then(function (d) { saved(d, r.room + " is removed"); }); }); }
     function saved(d, words) { take(d); if (floor !== "" && !R.floors.some(function (f) { return String(f.no) === floor; })) floor = ""; openTab(tab); toast(words); }
 
     /* ---------- report ---------- */
     function showReport() {
-      var me = ++run, file = null, pages = null, name = "Globe Furniture report " + (D.changedAt ? day(D.changedAt) : "Dec 2026");
-      $("view").innerHTML = '<div class="panel tools"><button type="button" class="btn btn-gold" id="rShare" hidden>Share PDF</button><button type="button" class="btn btn-blue" id="rPdf" disabled>Download PDF</button><button type="button" class="btn btn-white" id="rPrint" disabled>Print</button><button type="button" class="btn btn-white" id="rXls" disabled>Excel</button></div><div class="sheets" id="sheets" aria-live="polite"><div class="panel empty">Making the report…</div></div>';
+      var me = ++run, file = null, pages = null, title = "Globe Furniture report " + (bld ? name() + " " : "") + (D.changedAt ? day(D.changedAt) : "Dec 2026");
+      if (!R.places) { $("view").innerHTML = buildings() + none(); return; }
+      $("view").innerHTML = buildings() + '<div class="panel tools"><button type="button" class="btn btn-gold" id="rShare" hidden>Share PDF</button><button type="button" class="btn btn-blue" id="rPdf" disabled>Download PDF</button><button type="button" class="btn btn-white" id="rPrint" disabled>Print</button><button type="button" class="btn btn-white" id="rXls" disabled>Excel</button></div><div class="sheets" id="sheets" aria-live="polite"><div class="panel empty">Making the report…</div></div>';
       var download = function () { var a = document.createElement("a"), u = URL.createObjectURL(file); a.href = u; a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); };
       FurnitureReport.pages(R).then(function (list) {
         if (me !== run || !$("sheets")) return;
-        file = new File([MappingReport.pdf(list)], name + ".pdf", { type: "application/pdf" });
+        file = new File([MappingReport.pdf(list)], title + ".pdf", { type: "application/pdf" });
         pages = list.map(function (p) { return p.cv.toDataURL("image/jpeg", .92); });
         $("sheets").innerHTML = pages.map(function (u, i) { return '<img src="' + u + '" alt="Furniture report, page ' + (i + 1) + " of " + pages.length + '">'; }).join("");
         ["rPdf", "rPrint", "rXls"].forEach(function (i) { $(i).disabled = false; });
         var can = false; try { can = !!(navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) {} $("rShare").hidden = !can;
         $("rPdf").onclick = download;
         $("rShare").onclick = function () { navigator.share({ files: [file], title: "Furniture report" }).catch(function (e) { if (e.name !== "AbortError") { toast("Sharing did not open. The PDF is downloaded instead."); download(); } }); };
-        $("rPrint").onclick = function () { paper("<style>@page{margin:0}</style>" + pages.map(function (u) { return '<img src="' + u + '" alt="">'; }).join(""), name); };
-        $("rXls").onclick = function () { if (!window.XLSX) return toast("Excel needs the internet. Try again."); XLSX.writeFile(FurnitureReport.excel(R), name + ".xlsx"); };
+        $("rPrint").onclick = function () { paper("<style>@page{margin:0}</style>" + pages.map(function (u) { return '<img src="' + u + '" alt="">'; }).join(""), title); };
+        $("rXls").onclick = function () { if (!window.XLSX) return toast("Excel needs the internet. Try again."); XLSX.writeFile(FurnitureReport.excel(R), title + ".xlsx"); };
       }).catch(function (e) { if (me === run && $("sheets")) $("sheets").innerHTML = emptyBox("The report did not open", e.message); });
     }
 
