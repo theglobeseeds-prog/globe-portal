@@ -87,13 +87,27 @@ var FeeTerms = (function () {
   /* ---------- paper and Excel ---------- */
   var A3 = "<style>@page{size:A3 landscape;margin:8mm}</style>";
   function ready(then) { if (pays) return then(); get().then(function (ok) { if (ok) then(); }).catch(function (e) { M.toast(e.message); }); }
+  // name: the file name when it is saved as PDF. In the portal this page is inside the main window, and the browser takes
+  // the title of the main window. That title comes back after the print.
+  var mainTitle = null;
+  function paper(html, name) {
+    name = name.replace(/[\\/:*?"<>|\x00-\x1f]+/g, " ").replace(/\s+/g, " ").replace(/[. ]+$/, "").trim();
+    try {
+      if (window.top !== window) {
+        var main = window.top.document, back = function () { if (mainTitle !== null) main.title = mainTitle; mainTitle = null; };
+        if (mainTitle === null) mainTitle = main.title;
+        main.title = name; window.addEventListener("afterprint", back, { once: true }); window.addEventListener("pagehide", back, { once: true });
+      }
+    } catch (e) { }
+    M.paper(html, name);
+  }
   function print() {
     if (!view.length) return M.toast("Nothing to print");
     ready(function () {
       var T = D.settings.terms, groups = D.order.map(function (c) { return [c, view.filter(function (s) { return s.className === c; })]; }).filter(function (g) { return g[1].length; });
       var th = function (t, x) { return "<th" + (x || "") + ">" + t + "</th>"; }, r = ' class="r"', r2 = ' rowspan="2" class="r"';
       var td = function (l, foot) { var c = function (v) { return '<td class="r n">' + num(v) + "</td>"; }; return c(l.fee) + c(l.conc) + c(l.net) + (l.terms ? l.terms.map(function (t) { return c(t.to) + c(t.paid) + "<td>" + (foot ? "" : when(t)) + '</td><td class="r n' + (t.late && !foot ? " late" : "") + '">' + num(t.bal) + "</td>"; }).join("") : '<td colspan="' + T.length * 4 + '"></td>') + c(l.paid) + c(l.bal) + c(l.due); };
-      M.paper(A3 + groups.map(function (g) {
+      paper(A3 + groups.map(function (g) {
         var i = 0, every = [], body = g[1].map(function (s) {
           var l = lines(s, pays[s.id]); every = every.concat(l); var a = l.length > 1 ? l.concat(Object.assign(add(l), { sum: 1 })) : l, n = Math.max(1, a.length), first = '<td class="r n" rowspan="' + n + '">' + ++i + '</td><td rowspan="' + n + '"><b>' + esc(s.name) + "</b><br>" + esc(place(s)) + (s.stay === "RESIDENTIAL" ? ", hosteler" : "") + (mark(s) ? "<br>" + esc(mark(s)) : "") + "</td>", kit = '<td class="r n" rowspan="' + n + '">' + num(s.kits) + "</td>";
           return "<tbody>" + (a.length ? a.map(function (x, k) { return "<tr" + (x.sum ? ' class="sm"' : "") + ">" + (k ? "" : first) + "<td>" + label(x) + "</td>" + td(x) + (k ? "" : kit) + "</tr>"; }).join("") : "<tr>" + first + '<td colspan="' + (7 + T.length * 4) + '">No fee is entered yet</td>' + kit + "</tr>") + "</tbody>";
@@ -101,7 +115,7 @@ var FeeTerms = (function () {
         return '<section class="sheet">' + M.head("Term-wise fees, " + clsName(g[0]), yearName()) + M.counts([["Students", g[1].length], ["Net fee", rs(tot.net)], ["Paid", rs(tot.paid)], ["Balance", rs(tot.bal)], ["Due now", rs(tot.due)], ["As on", M.day(D.today)]]) +
           '<table class="pr-t tm-p"><thead><tr>' + th("No.", r2) + th("Student", ' rowspan="2"') + th("For", ' rowspan="2"') + ["Total fee", "Concession", "Net fee"].map(function (x) { return th(x, r2); }).join("") + T.map(function (t, k) { return th(esc(termHead(t, k)), ' colspan="4"'); }).join("") + ["Total paid", "Total balance", "Due now", "Books, uniform paid"].map(function (x) { return th(x, r2); }).join("") + "</tr><tr>" + T.map(function () { return th("To pay", r) + th("Paid", r) + th("Last paid on") + th("Balance", r); }).join("") + "</tr></thead>" + body +
           '<tbody><tr class="t"><td></td><td>Total</td><td></td>' + td(tot, 1) + '<td class="r n">' + num(M.sum(g[1], "kits")) + '</td></tr></tbody></table><p>Payments fill Term 1 first, then the next term. "No date": paid before the portal, the date is not entered.</p><div class="pr-sign"><span>Accounts</span><span>Principal</span></div></section>';
-      }).join(""), "Term-wise fees " + (cls ? clsName(cls) : "all classes"));
+      }).join(""), "Term-wise fees " + (cls ? clsName(cls) : "all classes") + " " + yearName());
     });
   }
   function excel() {
@@ -192,13 +206,13 @@ var FeeTerms = (function () {
     Object.keys(more).forEach(function (k) { extra.push([k, num(more[k])]); });
     pay.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
     var got = rests(s, old).map(function (x) { return ["Paid before, date not entered", "", NAME[x[0]], "", num(x[1])]; }).concat(pay.map(function (x) { return [M.day(x.date), x.no, x.k, x.how, num(x.amount)]; })), box = function (t, v, c) { return '<div class="' + (c || "") + '"><span>' + t + "</span><b>" + v + "</b></div>"; };
-    M.paper('<style>@page{size:A4;margin:0}</style><section class="sheet tm-st">' + M.head("Fee statement", yearName(), s.wing === "COLLEGE" ? "COLLEGE" : "GLOBE SCHOOL") +
+    paper('<style>@page{size:A4;margin:0}</style><section class="sheet tm-st">' + M.head("Fee statement", yearName(), s.wing === "COLLEGE" ? "COLLEGE" : "GLOBE SCHOOL") +
       M.counts([["Student", s.name], ["Class", place(s)], ["Father", s.father], ["Student ID", s.id]].concat(s.admissionNo ? [["Adm. no.", s.admissionNo]] : [], s.stay ? [["Type", GlobeStay.name(s.stay)]] : [])) +
       '<div class="pr-h">Fee for the year</div>' + M.table([["For"], ["Fee", 1], ["Concession", 1], ["Net fee", 1], ["Paid", 1], ["Balance", 1]], l.map(function (x) { return [x.name, num(x.fee), num(x.conc), num(x.net), num(x.paid), num(x.bal)]; }), ["Total", num(s.fee), num(s.conc), num(s.net), num(s.paid), num(s.balance)]) +
       (rows.length ? '<div class="pr-h">Term by term</div>' + M.table([["For"], ["Term"], ["Last day to pay"], ["To pay", 1], ["Paid", 1], ["Date paid"], ["Balance", 1]], rows, ["Total", "", "", num(M.sum(tm.terms, "to")), num(M.sum(tm.terms, "paid")), "", num(M.sum(tm.terms, "bal"))]) : "") +
       '<div class="pr-h">Payments</div>' + (got.length ? M.table([["Date"], ["Receipt or bill"], ["For"], ["Paid by"], ["Amount", 1]], got, ["Total paid", "", "", "", num(M.sum(pay, "amount") + M.sum(rests(s, old), 1))]) : "<p>No payment yet.</p>") +
       (extra.length ? '<div class="pr-h">Books, uniform and other payments, not part of the fee above</div>' + M.table([["For"], ["Paid", 1]], extra, ["Total", num(ex)]) : "") +
-      '<div class="tm-end">' + box("Total paid", rs(s.paid)) + box("Total balance", rs(s.balance)) + box("Due now", rs(s.due), s.due ? "due" : "") + (next ? box("Next: " + esc(next.name) + ", by " + M.day(next.by), rs(next.bal)) : "") + '</div><div class="pr-sign"><span>Accounts</span><span>Principal</span></div></section>', "Fee statement " + s.name);
+      '<div class="tm-end">' + box("Total paid", rs(s.paid)) + box("Total balance", rs(s.balance)) + box("Due now", rs(s.due), s.due ? "due" : "") + (next ? box("Next: " + esc(next.name) + ", by " + M.day(next.by), rs(next.bal)) : "") + '</div><div class="pr-sign"><span>Accounts</span><span>Principal</span></div></section>', s.id + " " + s.name);
   }
 
   /* ---------- old bills between two dates, on the Receipts tab ---------- */
