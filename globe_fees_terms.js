@@ -192,7 +192,7 @@ var FeeTerms = (function () {
   }
   // The student's paper for the parent, one A4 page. The payments add up to Paid; books and other extra payments stand apart.
   // No page margin: then the browser does not print its own header and web address.
-  function statement(s, list, old) {
+  function statement(s, list, old, sign) {
     var l = lines(s, dated(list, old)), tm = add(l), rows = [], next = null, line = function (d, no, k, m, ref, a) { return { date: d, no: no, k: k, how: (m ? M.mode(m) : "") + (ref ? (m ? ", " : "") + ref : ""), amount: a }; };
     l.forEach(function (x) {
       if (one(x)) return rows.push([x.name, "Fully paid", "", num(x.net), num(x.paid), lastOf(x) ? M.day(lastOf(x)) : "Date not entered", "0"]);
@@ -212,7 +212,7 @@ var FeeTerms = (function () {
       (rows.length ? '<div class="pr-h">Term by term</div>' + M.table([["For"], ["Term"], ["Last day to pay"], ["To pay", 1], ["Paid", 1], ["Date paid"], ["Balance", 1]], rows, ["Total", "", "", num(M.sum(tm.terms, "to")), num(M.sum(tm.terms, "paid")), "", num(M.sum(tm.terms, "bal"))]) : "") +
       '<div class="pr-h">Payments</div>' + (got.length ? M.table([["Date"], ["Receipt or bill"], ["For"], ["Paid by"], ["Amount", 1]], got, ["Total paid", "", "", "", num(M.sum(pay, "amount") + M.sum(rests(s, old), 1))]) : "<p>No payment yet.</p>") +
       (extra.length ? '<div class="pr-h">Books, uniform and other payments, not part of the fee above</div>' + M.table([["For"], ["Paid", 1]], extra, ["Total", num(ex)]) : "") +
-      '<div class="tm-end">' + box("Total paid", rs(s.paid)) + box("Total balance", rs(s.balance)) + box("Due now", rs(s.due), s.due ? "due" : "") + (next ? box("Next: " + esc(next.name) + ", by " + M.day(next.by), rs(next.bal)) : "") + '</div><div class="pr-sign"><span>Accounts</span><span>Principal</span></div></section>', s.id + " " + s.name);
+      '<div class="tm-end">' + box("Total paid", rs(s.paid)) + box("Total balance", rs(s.balance)) + box("Due now", rs(s.due), s.due ? "due" : "") + (next ? box("Next: " + esc(next.name) + ", by " + M.day(next.by), rs(next.bal)) : "") + '</div><div class="pr-sign"><span>Accounts</span>' + (sign || "<span>Principal</span>") + "</div></section>", s.id + " " + s.name);
   }
 
   /* ---------- old bills between two dates, on the Receipts tab ---------- */

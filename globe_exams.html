@@ -123,6 +123,7 @@
   <script src="globe_stay.js"></script>
   <script src="globe_exams_excel.js"></script>
   <script src="globe_poster.js"></script>
+  <script src="globe_sign.js"></script>
 </head>
 <body>
   <div class="topbar">
@@ -369,7 +370,7 @@
       var go = function (id) { leave(function () { pick.id = id; drawCards(c, d); }); };
       $("kPick").onchange = function () { var v = this.value; if (dirty) this.value = k.id; go(v); }; $("prev").disabled = !i; $("next").disabled = i === d.students.length - 1; $("prev").onclick = function () { go(d.students[i - 1].id); }; $("next").onclick = function () { go(d.students[i + 1].id); };
       $("pOne").disabled = $("pAll").disabled = !chosen.length;
-      $("pOne").onclick = function () { leave(function () { printCards(card(c, d, chosen, k), "Report card " + nice(k.name)); }); };
+      $("pOne").onclick = function () { var b = this; leave(function () { signed([k], b).then(function (sg) { printCards(card(c, d, chosen, k, sg), "Report card " + nice(k.name)); }); }); };
       $("pAll").onclick = function () { leave(function () { printClass(c, d, chosen); }); };
       $("view").onclick = function (ev) {
         var x = ev.target.closest("[data-x]"), s = ev.target.closest("[data-k]"), t = ev.target.closest("[data-t]");
@@ -388,15 +389,17 @@
       stage.querySelectorAll(".rc-b").forEach(function (b) { for (var z = 1; b.scrollHeight > b.clientHeight + 1 && z > .5;) { z -= .02; b.style.zoom = z; } });
       stage.style.cssText = "";
     }
+    // The signature is only for Admin and Principal. A teacher's print has the line to sign on.
+    function signed(list, btn) { return D.role === "TEACHER" ? Promise.resolve("") : GlobeSign.get({ paper: "REPORT", studentIds: list.map(function (k) { return k.id; }) }, btn); }
     function printClass(c, d, chosen) {
       var has = d.students.filter(function (k) { return chosen.some(function (e) { return result(c, d, e.id, k.id).any; }); }), part = has.filter(function (k) { return chosen.some(function (e) { var r = result(c, d, e.id, k.id); return r.any && !r.full; }); });
-      var go = function () { printCards(has.map(function (k) { return card(c, d, chosen, k); }).join(""), "Report cards " + cname(c)); return Promise.resolve(); };
+      var go = function () { return signed(has).then(function (sg) { printCards(has.map(function (k) { return card(c, d, chosen, k, sg); }).join(""), "Report cards " + cname(c)); }); };
       if (!part.length && has.length === d.students.length) return go();
       askBox("Some marks are missing", (part.length ? plural(part.length, "student has", "students have") + " marks missing; their total is left empty. " : "") + (has.length < d.students.length ? plural(d.students.length - has.length, "student has", "students have") + " no marks and will not be printed. " : "") + "Print " + plural(has.length, "card") + " now?", "Print", go);
     }
 
     // One student's card: marks of the chosen exams, other tests, chart, attendance, remarks, signatures.
-    function card(c, d, chosen, k) {
+    function card(c, d, chosen, k, sign) {
       chosen = chosen.filter(function (e, i, all) { return !notHeld(c, e.id) || result(c, d, e.id, k.id).any || all.length === 1; });      // not held for this class: no empty column
       var main = chosen.filter(function (e) { return e.kind === "MAIN"; }), tests = chosen.filter(function (e) { return e.kind === "TEST"; }), res = {}, wide = main.length > 3, last = main[main.length - 1];
       chosen.forEach(function (e) { res[e.id] = result(c, d, e.id, k.id); });
@@ -420,7 +423,7 @@
       return '<article class="rc' + (main.length > 1 || subs.length > 7 ? " many" : "") + '"><header class="rc-h"><img src="logo_full.webp" alt=""><div><h1>' + esc(GlobeGloss.school(c.wing === "COLLEGE" ? "GLOBE JUNIOR COLLEGE" : "GLOBE SCHOOL")) + "</h1>" + (line ? "<strong>" + esc(line) + "</strong>" : "") + "<small>Recognised by the Govt. of A.P.<br>" + esc(GlobeGloss.address) + '</small></div></header><div class="rc-t">Progress report' + (main.length === 1 ? ": " + esc(main[0].name) : "") + "<span>Academic year " + D.year + '</span></div><div class="rc-b"><dl class="rc-w">' + who.filter(function (w) { return w[1]; }).map(function (w) { return "<div><dt>" + w[0] + "</dt><dd>" + esc(w[1]) + "</dd></div>"; }).join("") + "</dl>" + table +
         (side.length ? '<div class="rc-2" style="--c:' + side.length + '">' + side.join("") + "</div>" : "") + (other && charts.length > 1 ? other : "") + months(d, k, (last || chosen[0]).upto) +
         '<div class="rc-r"><h3>Remarks</h3>' + (text ? "<p>" + esc(text) + "</p>" : "<hr><hr>") + "</div>" + (S.grades[c.wing].length ? '<p class="rc-g">Grades: ' + scaleText(c.wing) + (subs.some(function (s) { return s.lang2; }) ? ". " + esc(subs.filter(function (s) { return s.lang2; }).map(function (s) { return s.name; }).join(", ")) + ": " + scaleText("LANG2") : "") + ". AB: absent.</p>" : "") +
-        '<div class="rc-s"><span>Class teacher</span><span>Principal</span><span>Parent</span></div></div></article>';
+        '<div class="rc-s"><span>Class teacher</span>' + (sign || "<span>Principal</span>") + "<span>Parent</span></div></div></article>";
     }
     function scaleText(w) { return S.grades[w].map(function (g, i, a) { return esc(g[0]) + (g[1] ? " " + g[1] + "% and above" : i ? " below " + a[i - 1][1] + "%" : ""); }).map(function (t, i) { return i ? t.replace("% and above", "%") : t; }).join(", "); }
     // Bars are percentages, so a subject of 50 marks compares fairly with one of 100. The number on top is the mark itself.

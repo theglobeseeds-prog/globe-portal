@@ -18,6 +18,7 @@
   <script src="globe_stay.js"></script>
   <link rel="stylesheet" href="globe_fees_terms.css">
   <script src="globe_fees_terms.js"></script>
+  <script src="globe_sign.js"></script>
   <style>
     .stay-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin-bottom:12px;padding:10px 14px;border-radius:12px;background:#f1f6f9}.stay-row b{font-weight:600;color:#12304a}
     /* totals of the students in the list, under the headings and always in sight */
@@ -82,6 +83,7 @@
     <div>
       <button type="button" class="btn btn-white home-btn" onclick="Money.goHome()">← Home</button>
       <button type="button" class="btn btn-white" id="setBtn" onclick="openSettings()" hidden>Fee settings</button>
+      <button type="button" class="btn btn-white" id="signBtn" onclick="GlobeSign.settings()" hidden>Signatures</button>
       <button type="button" class="btn btn-white" id="stayBtn" onclick="openStay()" hidden>Day scholar, hosteler</button>
       <button type="button" class="btn btn-white" id="fillBtn" onclick="openFill()" hidden>Fill from Excel</button>
       <button type="button" class="btn btn-white" onclick="load()">Refresh</button>
@@ -174,7 +176,7 @@
         all.forEach(function (s) { s.net = s.fee - s.conc; s.state = state(s); s.items = s.items || { books: Number(s.acc.booksBefore) || 0, uniform: Number(s.acc.uniformBefore) || 0, kit: Number(s.acc.kitBefore) || 0 }; s.kits = s.items.books + s.items.uniform + s.items.kit; s.find = [s.name, s.father, s.admissionNo, s.mobile, s.id, catName(s), s.acc.staffName, s.acc.staffId, s.acc.refName].join(" ").toLowerCase(); });
         d.order = order.filter(function (c) { return all.some(function (s) { return s.className === c; }); });
         $("yearText").textContent = "Tuition, bus and hostel, " + yearName();
-        $("setBtn").hidden = $("fillBtn").hidden = $("stayBtn").hidden = !d.can.settings; if (!$("fStay").options.length) $("fStay").innerHTML = GlobeStay.OPTIONS.replace("Day and hostel", "Day scholar or hosteler: All"); setColumns();
+        $("setBtn").hidden = $("signBtn").hidden = $("fillBtn").hidden = $("stayBtn").hidden = !d.can.settings; if (!$("fStay").options.length) $("fStay").innerHTML = GlobeStay.OPTIONS.replace("Day and hostel", "Day scholar or hosteler: All"); setColumns();
         $("fCls").innerHTML = '<option value="">All classes</option>' + d.order.map(function (c) { return '<option value="' + c + '">' + clsName(c) + "</option>"; }).join(""); $("fCls").value = cls;
         if (!$("dFrom").value) { $("dFrom").value = $("dTo").value = d.today; }
         draw();
@@ -304,14 +306,14 @@
           return '<tr data-rec="' + esc(r.no) + '" data-id="" class="' + (live(r) ? "" : "off") + '"><td><b class="t1">' + esc(r.no) + '</b><span class="sub2">' + M.day(r.date) + (live(r) ? "" : ", cancelled") + '</span></td><td class="c-full" style="order:1">' + esc(r.studentName) + '</td><td class="c-hide">' + esc(r.className) + (stayOf(r.studentId) ? '<span class="sub2">' + stayOf(r.studentId) + "</span>" : "") + '</td><td class="c-opt c-hide">' + esc(forWhat(r)) + '</td><td class="c-hide">' + M.mode(r.mode) + '</td><td class="r n"><b class="t1">' + rs(r.total) + "</b></td></tr>";
         }).join("") + "</tbody></table>" : M.empty("No receipts", "No fee was collected in the portal on these dates.")) + "</div>" + FeeTerms.oldList(oldBills);
     }
-    function receiptCard(r, copy) {
+    function receiptCard(r, copy, sign) {
       var f = [["Student", r.studentName], ["Class", r.className], ["Student ID", r.studentId], ["Date", M.day(r.date)], ["Paid by", M.mode(r.mode) + (r.refNo ? ", " + r.refNo : "")], ["Received from", r.paidBy || "Parent"]];
       return '<div class="rc' + (live(r) ? "" : " void") + '">' + M.head("Receipt " + r.no, copy || "Fee receipt", r.wing === "COLLEGE" ? "COLLEGE" : "GLOBE SCHOOL") + '<div class="rc-in"><dl class="rc-f">' + f.map(function (x) { return "<div><dt>" + x[0] + "</dt><dd>" + esc(x[1]) + "</dd></div>"; }).join("") + "</dl><table>" +
-        HEADS.concat([["other", r.otherName]]).filter(function (h) { return r[h[0]]; }).map(function (h) { return "<tr><td>" + esc(h[1]) + (h[0] === "tuition" || h[0] === "bus" || h[0] === "hostel" ? " fee" : "") + "</td><td>" + rs(r[h[0]]) + "</td></tr>"; }).join("") + '<tr class="t"><td>Total</td><td>' + rs(r.total) + '</td></tr></table><p class="words">' + M.words(r.total) + (r.remarks ? ". " + esc(r.remarks) : "") + '</p><div class="rc-end"><span>Entered by ' + esc(r.by) + (r.history ? ", corrected by Admin" : "") + (live(r) ? "" : ". Cancelled: " + esc(r.cancelReason)) + "</span><span>Cashier</span></div></div></div>";
+        HEADS.concat([["other", r.otherName]]).filter(function (h) { return r[h[0]]; }).map(function (h) { return "<tr><td>" + esc(h[1]) + (h[0] === "tuition" || h[0] === "bus" || h[0] === "hostel" ? " fee" : "") + "</td><td>" + rs(r[h[0]]) + "</td></tr>"; }).join("") + '<tr class="t"><td>Total</td><td>' + rs(r.total) + '</td></tr></table><p class="words">' + M.words(r.total) + (r.remarks ? ". " + esc(r.remarks) : "") + '</p><div class="rc-end"><span>Entered by ' + esc(r.by) + (r.history ? ", corrected by Admin" : "") + (live(r) ? "" : ". Cancelled: " + esc(r.cancelReason)) + "</span>" + (sign || "") + "<span>Cashier</span></div></div></div>";
     }
     function showReceipt(r, fresh) {
       var d = M.open("recBox", M.popTop(fresh ? "Receipt saved" : "Receipt " + r.no) + receiptCard(r) + FeeTerms.history(r) + '<div class="pop-foot">' + (live(r) && D.can.settings ? '<button type="button" class="btn btn-white" id="rcFix">Correct</button>' : "") + (live(r) && D.can.cancel ? '<button type="button" class="btn btn-white" id="rcCancel">Cancel receipt</button>' : "") + '<button type="button" class="btn btn-gold" id="rcPrint">Print 2 copies</button></div>');
-      $("rcPrint").onclick = function () { M.paper(receiptCard(r, "Parent copy") + '<div class="cut"></div>' + receiptCard(r, "Office copy"), "Receipt " + r.no); };
+      $("rcPrint").onclick = function () { (live(r) ? GlobeSign.get({ paper: "RECEIPT", receiptNo: r.no }, this) : Promise.resolve("")).then(function (sg) { M.paper(receiptCard(r, "Parent copy", sg) + '<div class="cut"></div>' + receiptCard(r, "Office copy", sg), "Receipt " + r.no); }); };
       if ($("rcFix")) $("rcFix").onclick = function () { FeeTerms.correct(r, function (n) { showReceipt(n); }); };
       if ($("rcCancel")) $("rcCancel").onclick = function () {
         M.askReason("Cancel receipt", r.no + ", " + r.studentName + ", " + rs(r.total) + ". The receipt stays in the book as cancelled and the amount is due again.", function (why) {
@@ -354,10 +356,10 @@
       };
       M.api({ action: "getReceipts", studentId: id }).then(function (r) {
         if (openId !== id || !$("hist")) return; FeeTerms.student(s, r);
-        $("stmt").disabled = false; $("stmt").onclick = function () { statement(s, r.receipts.filter(live), r.old || []); };
+        $("stmt").disabled = false; $("stmt").onclick = function () { GlobeSign.get({ paper: "STATEMENT", studentIds: [s.id] }, this).then(function (sg) { statement(s, r.receipts.filter(live), r.old || [], sg); }); };
       }).catch(function (e) { if ($("hist")) $("hist").textContent = e.message; });
     }
-    function statement(s, list, old) { FeeTerms.statement(s, list, old); }
+    function statement(s, list, old, sign) { FeeTerms.statement(s, list, old, sign); }
     function openAccount(s) {
       var bus = !noBus(s), free = FREE.filter(function (h) { return bus || h[0] !== "bus"; }), a = s.acc, no = D.can.concession ? "" : " disabled", boss = !!(D.categories && D.can.category), noC = no || (a.category && !boss ? " disabled" : ""), opt = function (list, on) { return '<option value="">Not using</option>' + list.map(function (x) { return "<option" + (x.name === on ? " selected" : "") + ' value="' + esc(x.name) + '">' + esc(x.name) + ", " + rs(x.amount) + "</option>"; }).join(""); };
       var m = function (k, t) { return "<label>" + t + '<input class="inp" data-k="' + k + '" inputmode="numeric" value="' + esc(a[k] === 0 && !/^own/.test(k) ? "" : a[k]) + '"' + (/Conc$/.test(k) ? noC : no) + "></label>"; };
