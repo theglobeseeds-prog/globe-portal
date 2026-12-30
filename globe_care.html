@@ -13,6 +13,7 @@
     .rows .t { flex: 1 1 210px; min-width: 0; overflow-wrap: anywhere; } .rows small { display: block; color: #526270; font-size: 14px; } .rows time { flex: 0 0 122px; font-variant-numeric: tabular-nums; color: #40515f; }
     .chips { display: flex; flex-wrap: wrap; gap: 8px; } .chips button { min-height: 44px; padding: 8px 15px; border: 1px solid #9fb0bd; border-radius: 11px; font-weight: 500; color: #12304a; background: #fff; } .chips button[aria-pressed=true] { color: #fff; background: #12304a; border-color: #12304a; }
     .talk { padding: 10px 0 0 14px; margin-top: 10px; border-left: 3px solid #d9e3ea; white-space: pre-line; overflow-wrap: anywhere; } .f .who1 { display: block; padding: 10px 0; font-weight: 600; color: #12304a; }
+    .why { margin: 6px 0 0; padding: 0; list-style: none; font-size: 15px; color: #33434f; } .why li { padding: 1px 0; } .why b { font-weight: 600; }
     @media (max-width: 700px) { .card { padding: 16px; } .rows time { flex-basis: 100%; } .rows .btn { min-height: 44px; } }
   </style>
   <link rel="stylesheet" href="globe_navy.css">
@@ -38,7 +39,7 @@
   <div id="loading"></div>
 
   <script>
-    var D = null, tab = "sick", month = "", kids = null, only = "", ACT = { sick: "getSick", talk: "getCounselling", board: "getDisplay" }, openTab = null;
+    var D = null, tab = "sick", month = "", kids = null, only = "", why = "", room = "", ACT = { sick: "getSick", list: "getTalkList", talk: "getCounselling", board: "getDisplay" }, openTab = null;
     function place(k) { return cls(k.replace("|", " ").trim()); }
     function time12(t) { return clock("x " + t); }
     function pairs(o) { return Object.keys(o).map(function (k) { return [k, o[k]]; }); }
@@ -50,7 +51,7 @@
       busy(true, "Opening");
       api({ action: "getSick" }).then(function (d) {
         $("tabs").hidden = false; D = d; month = d.month;
-        openTab = tabs([["sick", "Sick students"]].concat(d.all ? [["talk", "Parent counselling"]] : [], [["board", "Display boards"]]), function (id) { tab = id; show(); }); openTab(tab);
+        openTab = tabs([["sick", "Sick students"]].concat(d.all ? [["list", "Students to talk about"], ["talk", "Parent counselling"]] : [], [["board", "Display boards"]]), function (id) { tab = id; show(); }); openTab(tab);
       }).catch(function (e) { $("view").innerHTML = emptyBox("This page did not open", e.message, '<button type="button" class="btn btn-blue" onclick="start()">Try again</button>'); }).finally(function () { busy(false); });
     }
     function show() {
@@ -58,7 +59,7 @@
       var was = tab; $("view").innerHTML = '<div class="panel empty">Opening…</div>';
       api({ action: ACT[tab], month: month }).then(function (d) { if (tab === was) { D = d; draw(); } }).catch(function (e) { if (tab === was) $("view").innerHTML = emptyBox("This did not open", e.message, '<button type="button" class="btn btn-blue" onclick="show()">Try again</button>'); });
     }
-    function draw() { if (tab === "sick") sick(); if (tab === "talk") talk(); if (tab === "board") board(); }
+    function draw() { if (tab === "sick") sick(); if (tab === "list") people(); if (tab === "talk") talk(); if (tab === "board") board(); }
     function saved(was, d, words) { toast(words); if (tab === was) { D = d; draw(); } }
     // Names and classes only.
     function choose(title, then) {
@@ -92,6 +93,34 @@
         save: function (v) { return api(Object.assign({ action: "saveSick", month: month }, x ? { id: x.id, seen: x.seen } : { studentId: kid.id }, v)); }, done: function (d) { saved("sick", d, "Saved"); } });
     }
 
+    /* ---------- students to talk about ---------- */
+    var KINDS = [["", "Studies and attendance", function (x) { return x.weak || x.late || x.att; }], ["weak", "Weak subjects", function (x) { return x.weak; }], ["late", "Late", function (x) { return x.late; }], ["att", "Attendance", function (x) { return x.att; }], ["fee", "Fee pending", function (x) { return x.fee; }]];
+    function weakWords(w) { return w.name + (w.mark === "AB" ? " (absent, " : " (" + w.mark + " of " + w.max + ", ") + w.exam + ")"; }
+    // The reasons as text for the note. The fee stands alone, under its own filter. Never its amount: everyone who opens the notes reads it.
+    function reasons(x) {
+      if (why === "fee") return ["Fee pending"];
+      return [x.weak && "Weak in " + x.weak.map(weakWords).join(", "), x.late && "Late " + x.late + " times in " + monthName(D.today.slice(0, 7)), x.att && "Attendance " + x.att.pct + "%, away " + x.att.away + " of " + x.att.days + " days"].filter(Boolean);
+    }
+    function talkOf(x) { return (why === "fee" ? x.feeTalk : x.talk) || {}; }
+    function people() {
+      var kinds = KINDS.filter(function (k) { return k[0] !== "fee" || D.fees; }), kind = kinds.filter(function (k) { return k[0] === why; })[0] || kinds[0]; why = kind[0];
+      var rooms = D.list.map(function (x) { return x.key; }).filter(function (k, i, a) { return a.indexOf(k) === i; }); if (rooms.indexOf(room) === -1) room = "";
+      var here = D.list.filter(function (x) { return !room || x.key === room; }), l = here.filter(kind[2]), todo = l.filter(function (x) { return !talkOf(x).done; }), done = l.filter(function (x) { return talkOf(x).done; });
+      var row = function (x) {
+        var t = talkOf(x), next = Object.keys(t.open || {}).map(function (m) { return t.open[m].next; }).sort()[0];
+        return '<div><div class="t"><b>' + esc(nice(x.student)) + ", " + esc(place(x.key)) + '</b><ul class="why">' + reasons(x).map(function (r) { return "<li>" + esc(r) + (r === "Fee pending" && x.due ? ": <b>₹" + Number(x.due).toLocaleString("en-IN") + "</b>" : "") + "</li>"; }).join("") + "</ul>" + (t.last ? "<small>Last talk " + shortDay(t.last) + (next ? ", next talk " + shortDay(next) : "") + "</small>" : "") + "</div>" + btn("talkto", x.studentId, "Talk with parent", t.done ? "" : "btn-blue") + "</div>";
+      };
+      $("view").innerHTML = '<section class="hero-n"><div class="big"><b>' + todo.length + "</b><span>" + (todo.length === 1 ? "student" : "students") + " to talk about" + (done.length ? ". " + done.length + " talked about in the last " + D.limits.again + " days" : "") + '.</span></div></section><div class="panel tools"><div class="chips">' + kinds.map(function (k) { return '<button type="button" data-why="' + k[0] + '" aria-pressed="' + (k === kind) + '">' + k[1] + " " + here.filter(k[2]).length + "</button>"; }).join("") + '</div><label>Class<select class="sel" id="room"><option value="">All classes</option>' + rooms.map(function (k) { return '<option value="' + esc(k) + '"' + (k === room ? " selected" : "") + ">" + esc(place(k)) + "</option>"; }).join("") + "</select></label></div>" +
+        '<p class="note">Weak: below the pass mark, or absent, in the last exam of the subject. Late: more than ' + D.limits.late + " times this month. Attendance: below " + D.limits.attendance + "% this year, after " + D.limits.days + " marked days." + (kind[0] === "fee" ? " Fee pending: a part that should be paid by today." : "") + "</p>" +
+        (todo.length ? '<div class="panel card"><h2>To talk about</h2><div class="rows" style="margin-top:10px">' + todo.map(row).join("") + "</div></div>" : '<div class="panel empty"><h2>Nobody here now</h2><p>The list fills from marks entry and roll call.</p></div>') +
+        (done.length ? '<div class="panel card"><h2>Talked about in the last ' + D.limits.again + ' days</h2><div class="rows" style="margin-top:10px">' + done.map(row).join("") + "</div></div>" : "");
+      $("room").onchange = function () { room = this.value; people(); };
+    }
+    function talkTo(x) {
+      var about = { weak: "Studies", late: "Attendance", att: "Attendance", fee: "Fee" }[why] || (x.weak ? "Studies" : "Attendance"), open = (talkOf(x).open || {})[about];
+      talkBox(open ? { id: open.id, student: x.student, key: x.key, talks: { length: open.count } } : null, { id: x.studentId, studentName: x.student, className: x.key.replace("|", " ") }, { about: about, why: reasons(x).join(". ") });
+    }
+
     /* ---------- parent counselling ---------- */
     function talk() {
       var wait = D.list.filter(function (x) { return x.next; }).sort(function (a, b) { return a.next < b.next ? -1 : 1; }), late = wait.filter(function (x) { return x.next <= D.today; }).length, l = only === "all" ? D.list : wait;
@@ -102,10 +131,15 @@
             '<div class="rows" style="margin-top:14px"><div><div class="t">' + (x.next ? '<span class="pill ' + (x.next <= D.today ? "bad" : "soon") + '">Next talk ' + shortDay(x.next) + "</span>" : '<span class="pill ok">Finished</span>') + "</div>" + (x.mine && x.talks.length === 1 ? btn("untalk", x.id, "Written by mistake") : "") + btn("moretalk", x.id, "Add a talk", "btn-blue") + "</div></div></div>";
         }).join("") || '<div class="panel empty"><h2>Nothing here</h2><p>' + (only ? "No talk is written yet." : "No next talk is waiting.") + "</p></div>");
     }
-    function talkBox(x, kid) {
-      formBox({ title: x ? "Add a talk" : "New talk with a parent", small: x ? nice(x.student) + ", " + place(x.key) : nice(kid.studentName) + ", " + cls(kid.className), values: { day: D.today },
-        fields: (x ? [] : [{ k: "matter", l: "About", t: "select", o: list(D.matters) }]).concat([{ k: "came", l: "Who came", t: "select", o: list(D.came) }, { k: "day", l: "Day", t: "date", req: true }, { k: "notes", l: "What was said and agreed", t: "textarea", w: true, req: true }, { k: "next", l: "Next talk", t: "date", h: "Leave it empty when nothing more is needed" }]),
-        save: function (v) { return api(Object.assign({ action: "saveCounselling" }, x ? { id: x.id, count: x.talks.length } : { studentId: kid.id }, v)); }, done: function (d) { if (!x) only = "all"; saved("talk", d, "Saved"); } });
+    // pre: opened from "Students to talk about", with the matter and the reasons filled in.
+    function talkBox(x, kid, pre) {
+      formBox({ title: x ? "Add a talk" : "New talk with a parent", small: x ? nice(x.student) + ", " + place(x.key) : nice(kid.studentName) + ", " + cls(kid.className), values: { day: D.today, matter: pre && pre.about, why: pre && pre.why },
+        fields: (x ? [] : [{ k: "matter", l: "About", t: "select", o: list(D.matters) }]).concat([{ k: "came", l: "Who came", t: "select", o: list(D.came) }, { k: "day", l: "Day", t: "date", req: true }], pre ? [{ k: "why", l: "Why", t: "textarea", w: true, h: "Filled in by the portal. You can change it" }] : [], [{ k: "notes", l: "What was said and agreed", t: "textarea", w: true, req: true }, { k: "next", l: "Next talk", t: "date", h: "Leave it empty when nothing more is needed" }]),
+        save: function (v) {
+          var out = Object.assign({ action: "saveCounselling" }, x ? { id: x.id, count: x.talks.length } : { studentId: kid.id }, v); delete out.why; if (v.why) out.notes = v.why + "\n" + v.notes;
+          if (out.notes.length > 1000) { var e = new Error("must be shorter, " + (out.notes.length - 1000) + " letters too many"); e.data = { field: "notes" }; return Promise.reject(e); }
+          return api(out);
+        }, done: function (d) { if (pre) { toast("Saved"); if (tab === "list") show(); return; } if (!x) only = "all"; saved("talk", d, "Saved"); } });
     }
 
     /* ---------- display boards ---------- */
@@ -125,10 +159,12 @@
     }
 
     $("view").addEventListener("click", function (e) {
-      var o = e.target.closest("[data-only]"), b = e.target.closest("[data-act]");
+      var o = e.target.closest("[data-only]"), w = e.target.closest("[data-why]"), b = e.target.closest("[data-act]");
       if (o) { only = o.dataset.only; return talk(); }
+      if (w) { why = w.dataset.why; return people(); }
       if (!b) return;
       var act = b.dataset.act, x = find(b.dataset.id);
+      if (act === "talkto") talkTo(D.list.filter(function (k) { return k.studentId === b.dataset.id; })[0]);
       if (act === "newsick") choose("Which student is sick?", function (k) { sickBox(null, k); });
       if (act === "sick") sickBox(x);
       if (act === "phone") api({ action: "getSickPhone", id: x.id }).then(function (d) { x.erase = false; openBox("Parent’s number", nice(x.student) + ", " + place(x.key), '<p style="font-size:22px;padding:6px 0">' + tel(d.mobile) + '</p><p class="note">Press the number to call. It is written that you opened it. After the call, write “Told by phone” in Update.</p>'); }).catch(function (er) { toast(er.message); });

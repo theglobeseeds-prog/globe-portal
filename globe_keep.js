@@ -11,7 +11,7 @@ var GlobeKeep = (function () {
   var ROOM = small || mem <= 4 ? 8e6 : 24e6;                          // letters of answers that are kept
 
   // Never kept: photos, and one person's full record, which is opened to be changed. (Of an admission form only a check number is kept.)
-  var NEVER = /Photo|^getStudent$|^getAdmission$|^getStudentMore$|^getAll$|^getReminder$|^getCounselling$|^getSickPhone$|^getSick$/;
+  var NEVER = /Photo|^getStudent$|^getAdmission$|^getStudentMore$|^getAll$|^getReminder$|^getCounselling$|^getTalkList$|^getSickPhone$|^getSick$/;
   // Shown again only when just read: the marks of a class are opened to be typed.
   var ALWAYS_ASK = /^getExamClass$|^getPhones$|^getPunchChecks$|^getResetRequests$/;
   // Not a change of data, or about this phone only. They go out at once: Log out empties the login right after sending setReminder.
