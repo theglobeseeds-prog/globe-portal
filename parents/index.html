@@ -231,8 +231,10 @@ function pinPage(first) {
 
 /* ---------- days ---------- */
 // As holOn_ of the school's server: the Holidays page, Sundays and second Saturdays.
-function off(d) {
-  var h = D.holidays.filter(function (x) { return x.from <= d && d <= x.to; })[0]; if (h) return h.title;
+// Inter has its own holidays: only those of this child.
+function hols(k) { var w = / INTER$/.test(k.className) ? "COLLEGE" : "SCHOOL"; return D.holidays.filter(function (h) { return !h.wing || h.wing === w; }); }
+function off(d, k) {
+  var h = hols(k).filter(function (x) { return x.from <= d && d <= x.to; })[0]; if (h) return h.title;
   var w = at(d).getUTCDay(), n = Number(d.slice(8)); return w === 0 ? "Sunday" : w === 6 && n > 7 && n < 15 ? "Second Saturday" : "";
 }
 function mark(k, d) { var m = (k.days[d.slice(0, 7)] || "")[d.slice(8) - 1]; return m && m !== "." ? m : ""; }
@@ -252,7 +254,7 @@ function callBtn() { return D.officePhone ? '<a class="call" href="tel:' + esc(D
 function bars(x) {
   return '<div class="bars">' + x.rows.map(function (r) { return '<div class="b"><span>' + esc(nice(r.name)) + '</span><div class="t"><i style="width:' + (r.pc || 0) + '%"></i></div><strong>' + (r.pc === null ? "Absent" : Math.round(r.pc) + "%") + "</strong></div>"; }).join("") + '<div class="ax"><span></span><div><span>0</span><span>50</span><span>100%</span></div><span></span></div></div>';
 }
-function nextOff() { return D.holidays.filter(function (h) { return h.to >= D.today; }).sort(function (a, b) { return a.from < b.from ? -1 : 1; })[0]; }
+function nextOff(k) { return hols(k).filter(function (h) { return h.to >= D.today; }).sort(function (a, b) { return a.from < b.from ? -1 : 1; })[0]; }
 function table(k, d) { return (D.tables[k.className + "|" + k.section] || []).filter(function (p) { return p[0] === d; }); }
 
 
@@ -336,7 +338,7 @@ OPEN.diary = function (k) {
   return bar("Class diary", k) + '<main><div class="month"><button data-day="' + (days[i + 1] || "") + '" aria-label="Day before"' + (days[i + 1] ? "" : " disabled") + ">" + I(IC.l, 18) + "</button><b>" + long(d) + '</b><button data-day="' + (days[i - 1] || "") + '" aria-label="Next day"' + (i ? "" : " disabled") + ">" + I(IC.r, 18) + "</button></div>" +
     work.map(function (y) { return '<div class="box"><div class="two"><b class="bold">' + esc(nice(y[0])) + " " + pill("diary", y[5]) + '</b><span class="tag' + (y[1] === "HOMEWORK" ? "" : " y") + '" style="align-self:center">' + first(y[1]) + '</span></div><p class="words" style="margin:6px 0">' + esc(y[2]) + '</p><div class="two mute"><span>' + esc(nice(y[4])) + "</span><span>" + due(y) + "</span></div></div>"; }).join("") +
     (done.length ? '<div class="box"><b class="bold" style="font-size:16px">' + (d === D.today ? "Taught today" : "Taught on this day") + "</b>" + done.map(function (y) { return '<p class="words" style="margin-top:4px"><span class="mute">' + esc(nice(y[0])) + ":</span> " + esc(y[2]) + "</p>"; }).join("") + "</div>" : "") +
-    (x.length ? CLOSING : none(d === D.today ? "Nothing entered today yet" : "Nothing entered", off(d) ? esc(off(d)) : "Teachers write homework here, mostly in the afternoon.")) + "</main>";
+    (x.length ? CLOSING : none(d === D.today ? "Nothing entered today yet" : "Nothing entered", off(d, k) ? esc(off(d, k)) : "Teachers write homework here, mostly in the afternoon.")) + "</main>";
 };
 OPEN.news = function (k) {
   var l = news(k, ["NEWS"]);
@@ -393,7 +395,7 @@ function send(form) {
 }
 
 OPEN.home = function (k) {
-  var m = mark(k, D.today), h = off(D.today), s = sum(k), f = k.fees, e = k.exams[0], t = table(k, at(D.today).getUTCDay()).filter(function (p) { return !p[4]; }), n = nextOff();
+  var m = mark(k, D.today), h = off(D.today, k), s = sum(k), f = k.fees, e = k.exams[0], t = table(k, at(D.today).getUTCDay()).filter(function (p) { return !p[4]; }), n = nextOff(k);
   var now = m === "P" ? ["p", "ok", "Present today"] : m === "L" ? ["p", "ok", "Present, came late"] : m === "A" ? ["a", "x", "Absent today"] : m === "V" ? ["", "wait", "On leave today"] : m === "H" ? ["", "wait", "Half day today"] : h ? ["", "sun", h === "Sunday" || h === "Second Saturday" ? "No school today" : "Holiday today"] : ["", "wait", "Not marked yet"];
   var nu = bell().filter(isNew).length, wk = ((D.diary[ck(k)] || [])[0] || { items: [] }), hw = wk.items.filter(function (x) { return x[1] !== "TAUGHT"; }).map(function (x) { return x[0]; }).filter(function (x, i, a) { return a.indexOf(x) === i; }).length, nw = news(k, ["NEWS"])[0], ev = news(k, ["EVENT"]).filter(function (x) { return x.date >= D.today; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; })[0], won = news(k, ["AWARD", "ACTIVITY"])[0], ask = asks(k).slice().sort(function (a, b) { return a.last < b.last ? 1 : -1; })[0], al = D.albums.filter(function (a) { return a.kids.indexOf(k.id) !== -1; })[0], tag = function (go) { return fresh(go, k); };
   var fees = !f || !D.showFees ? "" : f.none ? row("fees", "Fees", "Not entered yet", "", "") : row("fees", "Fees", f.due ? "Last date is over" : f.balance ? "Paid up to date" : "All paid", f.due ? rs(f.due) + " due" : "No due", f.due ? "r" : "g", tag("fees"));
@@ -408,7 +410,7 @@ OPEN.att = function (k) {
   var s = sum(k), first = D.attFrom || D.today; month = month || D.today.slice(0, 7);
   if (!s.all) return bar("Attendance", k) + "<main>" + none("No days marked yet", "The calendar fills when the school marks attendance.") + "</main>";
   var n = new Date(Date.UTC(month.slice(0, 4), month.slice(5), 0)).getUTCDate(), c = "SMTWTFS".split("").map(function (x) { return "<span>" + x + "</span>"; }).join("") + "<b></b>".repeat(at(month + "-01").getUTCDay()), list = [], W = { P: ["P", "P"], A: ["A", "A"], L: ["L", "Late"], V: ["H", "Lve"], H: ["L", "Half"] };
-  for (var i = 1; i <= n; i++) { var d = month + "-" + ("0" + i).slice(-2), m = mark(k, d), h = off(d), w = m ? W[m] : h && h !== "Sunday" ? ["H", "Hol"] : ["", ""]; c += '<b class="' + w[0] + (d === D.today ? " now" : "") + '">' + i + (w[1] ? "<small>" + w[1] + "</small>" : "") + "</b>"; if (m && m !== "P") list.unshift([d, m]); }
+  for (var i = 1; i <= n; i++) { var d = month + "-" + ("0" + i).slice(-2), m = mark(k, d), h = off(d, k), w = m ? W[m] : h && h !== "Sunday" ? ["H", "Hol"] : ["", ""]; c += '<b class="' + w[0] + (d === D.today ? " now" : "") + '">' + i + (w[1] ? "<small>" + w[1] + "</small>" : "") + "</b>"; if (m && m !== "P") list.unshift([d, m]); }
   return bar("Attendance", k) + '<main><div class="box three"><div><b>' + s.pc + '%</b><span class="mute">since ' + Number(first.slice(8)) + " " + MON[first.slice(5, 7) - 1].slice(0, 3) + '</span></div><div><b class="' + (s.A ? "r" : "") + '">' + s.A + '</b><span class="mute">' + (s.A === 1 ? "day" : "days") + ' absent</span></div><div><b>' + s.L + '</b><span class="mute">' + (s.L === 1 ? "day" : "days") + " late</span></div></div>" +
     '<div class="box"><div class="month"><button data-mon="-1" aria-label="Month before"' + (month <= first.slice(0, 7) ? " disabled" : "") + ">" + I(IC.l, 18) + "</button><b>" + MON[month.slice(5) - 1] + " " + month.slice(0, 4) + '</b><button data-mon="1" aria-label="Next month"' + (month >= D.today.slice(0, 7) ? " disabled" : "") + ">" + I(IC.r, 18) + '</button></div><div class="cal">' + c + '</div><div class="key"><span><i style="background:#9fd0b7"></i>Present</span><span><i style="background:var(--red)"></i>Absent</span><span><i style="background:var(--gold)"></i>Came late</span><span><i style="background:#b5cfe0"></i>Holiday or leave</span></div></div>' +
     (list.length ? '<div class="box rows">' + list.map(function (x) { return "<div><span><b>" + long(x[0]) + '</b></span><strong class="' + (x[1] === "A" ? "r" : "off") + '">' + { A: "Absent", L: "Came late", V: "Leave", H: "Half day" }[x[1]] + "</strong></div>"; }).join("") + "</div>" : "") + "</main>";
@@ -435,7 +437,7 @@ OPEN.marks = function (k) {
 };
 OPEN.hol = function (k) {
   var one = function (h, i, next) { var n = Math.round((at(h.to) - at(h.from)) / 864e5) + 1; return '<div><span class="date" style="flex:none"><b>' + Number(h.from.slice(8)) + "</b>" + MON[h.from.slice(5, 7) - 1].slice(0, 3) + '</span><span style="flex:1"><b>' + esc(h.title) + "</b><small>" + (n > 1 ? dm(h.from) + " to " + dm(h.to) + ", " + n + " days" : DAY[at(h.from).getUTCDay()]) + "</small></span>" + (next && !i ? '<span class="tag y">' + (h.from <= D.today ? "Now" : "Next") + "</span>" : "") + "</div>"; };
-  var a = D.holidays.slice().sort(function (x, y) { return x.from < y.from ? -1 : 1; }), c = a.filter(function (h) { return h.to >= D.today; });
+  var a = hols(k).sort(function (x, y) { return x.from < y.from ? -1 : 1; }), c = a.filter(function (h) { return h.to >= D.today; });
   return bar("Holidays", k) + "<main>" + (c.length ? '<h2 style="margin-top:4px">Coming</h2><div class="box rows">' + c.map(function (h, i) { return one(h, i, true); }).join("") + "</div>" : none("No holidays coming", "")) + '<p class="mute" style="padding:0 4px">Sundays and second Saturdays are also holidays. A sudden holiday is shown here and on Home.</p></main>';
 };
 OPEN.me = function (k) {
