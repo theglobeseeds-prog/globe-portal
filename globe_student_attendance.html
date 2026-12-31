@@ -45,6 +45,7 @@
     .tile b { display: block; font-size: 17px; font-weight: 600; color: #12304a; }
     .tile small { display: block; margin-top: 2px; font-size: 14px; color: #526270; }
     .tile .mix { height: 8px; margin-top: 11px; }
+    .tile .by { color: #22704f; font-weight: 500; }
     .tile.todo { background: #fbf3e1; border-color: #e2c98f; }
     .tile.todo small { color: #7f5207; font-weight: 500; }
     h2.sub-h { font-size: 19px; font-weight: 600; color: #12304a; }
@@ -70,6 +71,14 @@
     .savebar { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; gap: 18px; padding: 11px 16px calc(11px + env(safe-area-inset-bottom)); background: #12304a; border-top: 3px solid #e3b45c; color: #fff; font-size: 15px; }
     .savebar b { font-size: 18px; font-weight: 600; }
     .savebar .btn { min-width: 170px; min-height: 48px; font-size: 16px !important; }
+
+    /* marked once: who did it, and what was corrected */
+    .done-by { display: grid; grid-template-columns: auto 1fr; gap: 3px 13px; align-items: center; padding: 14px 17px; border-radius: 15px; background: #e6f3ec; color: #174f37; font-size: 15px; }
+    .done-by svg { grid-row: span 2; } .done-by b { font-size: 18px; font-weight: 600; } .done-by p { grid-column: 2; }
+    .mine { padding: 14px 17px; border-radius: 15px; background: #fbf1dc; color: #5d3c04; font-size: 15px; }
+    .mine b { font-weight: 600; } .mine ul, .fixes ul { margin-top: 7px; padding-left: 19px; } .mine li, .fixes li { margin-top: 3px; }
+    .fixes { padding: 12px 17px; border-radius: 15px; background: #fff; box-shadow: 0 3px 10px #12304a17; font-size: 14.5px; color: #40515f; }
+    .fixes summary { cursor: pointer; font-weight: 600; color: #12304a; min-height: 28px; }
 
     /* parents */
     .tell { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 11px; }
@@ -251,7 +260,7 @@
     function api(body) {
       return fetch(SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, redirect: "follow", body: JSON.stringify(body) })
         .then(function (r) { return r.json(); })
-        .then(function (d) { if (!d || !d.ok) { var e = new Error((d && d.error) || "No answer from the server"); e.code = d && d.code; throw e; } return d; });
+        .then(function (d) { if (!d || !d.ok) { var e = new Error((d && d.error) || "No answer from the server"); e.code = d && d.code; e.row = d && d.row; throw e; } return d; });
     }
     var toastTimer;
     function toast(t) { var b = $("toast"); b.textContent = t; b.style.display = "block"; clearTimeout(toastTimer); toastTimer = setTimeout(function () { b.style.display = "none"; }, 4200); }
@@ -295,7 +304,7 @@
       if (!quiet) busy(true, "Opening attendance");
       return api({ action: "getStudentAtt", date: date || "" }).then(function (d) {
         if (run !== dayRun) return;
-        D = d; if (d.sessions.indexOf(session) === -1) session = d.sessions[0];
+        D = d; D.readAt = Date.now(); if (d.sessions.indexOf(session) === -1) session = d.sessions[0];
         var order = Object.keys(d.classes), by = {};
         classes = [];
         d.students.forEach(function (s) { var k = keyOf(s); if (!by[k]) { by[k] = { className: s.className, section: s.section, key: k, list: [] }; classes.push(by[k]); } by[k].list.push(s); });
@@ -339,7 +348,7 @@
         mix(t, true) + '<div class="key">' + "PLVA".split("").map(function (k) { return '<span style="--c:' + colour[k] + '"><b>' + t[k] + "</b>" + WORD[k].toLowerCase() + "</span>"; }).join("") + "</div></div></div>" +
         '<div class="tiles">' + classes.map(function (c) {
           var r = rowOf(c), x = r && tally(r.marks);
-          return '<button type="button" class="tile' + (r ? "" : " todo") + '" data-k="' + esc(c.key) + '"><b>' + esc(place(c)) + "</b><small>" + (r ? x.here + " of " + x.all + " came" + (r.off ? ", not counted" : "") : "Not marked, " + c.list.length + " students") + "</small>" + (r ? mix(x) : "") + "</button>";
+          return '<button type="button" class="tile' + (r ? "" : " todo") + '" data-k="' + esc(c.key) + '"><b>' + esc(place(c)) + "</b><small>" + (r ? x.here + " of " + x.all + " came" + (r.off ? ", not counted" : "") : "Not marked, " + c.list.length + " students") + "</small>" + (r ? '<small class="by">Done by ' + esc(r.firstName) + ", " + clock(r.firstAt) + "</small>" + mix(x) : "") + "</button>";
         }).join("") + "</div>" + tellHtml(classes) + "</div>";
     }
     function absentees(list) {
@@ -376,28 +385,57 @@
     });
 
     /* ---------- one class: marking ---------- */
+    var DAY_OLD = 60000;                                      // after this the day is asked again when a class is opened
+    function mayMark() { var r = rowOf(open.c); return r ? !!r.fix : D.canMark; }
     function openClass(key) {
       var c = classes.find(function (x) { return x.key === key; }), r = rowOf(c), marks = {}, changed = false;
       c.list.forEach(function (s) { marks[s.id] = (r && r.marks[s.id]) || "P"; if (r && (r.off || !r.marks[s.id])) changed = true; });
-      open = { c: c, marks: marks, seen: r ? r.at : "", dirty: !r ? false : changed, saved: !!r };
+      open = { c: c, marks: marks, seen: r ? r.at : "", dirty: !!r && !!r.fix && changed, saved: !!r };
       $("overview").hidden = true; $("classView").hidden = false; drawClass(); buttons(); window.scrollTo(0, 0);
+      if (!r && D.canMark && Date.now() - D.readAt > DAY_OLD) checkDone();
+    }
+    // The page was open for a while: another teacher may have done this class. Asked quietly before everybody is marked.
+    function checkDone() {
+      var o = open, on = D;
+      api({ action: "getStudentAtt", date: D.date, asked: Date.now() }).then(function (d) {      // asked: never an answer that is kept on the phone
+        var ses = session, r = d.rows.find(function (x) { return x.session === ses && keyOf(x) === o.c.key; });
+        if (open === o && D === on && !o.saving && !o.saved && r) taken(o, r);
+      }).catch(function () {});                               // the server looks again at Save
+    }
+    // Somebody else's save counts. What this teacher marked is not saved, but it is shown, so nothing is lost.
+    function taken(o, row) {
+      var mine = o.dirty || o.tried ? o.c.list.filter(function (s) { return row.marks[s.id] !== o.marks[s.id]; }).map(function (s) { return { name: s.name, mine: o.marks[s.id], saved: row.marks[s.id] || "N" }; }) : null;
+      D.rows = D.rows.filter(function (r) { return !(r.session === row.session && keyOf(r) === o.c.key); }).concat(row); M = T = null;
+      o.dirty = false; openClass(o.c.key); open.mine = mine; drawClass(); buttons();
     }
     function drawClass() {
       var c = open.c, r = rowOf(c);
-      $("classView").innerHTML = '<div style="display:flex;flex-direction:column;gap:14px"><div class="cls-head"><button type="button" class="btn btn-white" id="backBtn">← Classes</button><div><h2>' + esc(place(c)) + "</h2><p>" + esc(dayLong(D.date)) + (sesName(session) ? ", " + sesName(session).toLowerCase() : "") + (r ? ". Saved at " + clock(r.at) + " by " + esc(r.byName) : "") + "</p></div></div>" +
-        (D.canMark ? '<div class="note">' + (open.saved ? "To correct, tap the student and save again." : "Everyone starts as present. Tap the students who have not come.") + "</div>" : !r ? '<div class="note">This class was not marked on this day.' + (D.mine ? " Ask Admin to mark an earlier day." : "") + "</div>" : "") +
+      $("classView").innerHTML = '<div style="display:flex;flex-direction:column;gap:14px"><div class="cls-head"><button type="button" class="btn btn-white" id="backBtn">← Classes</button><div><h2>' + esc(place(c)) + "</h2><p>" + esc(dayLong(D.date)) + (sesName(session) ? ", " + sesName(session).toLowerCase() : "") + "</p></div></div>" + (r ? doneHtml(r) : "") + mineHtml(r) + (r ? fixesHtml(r) : "") +
+        (r ? "" : D.canMark ? '<div class="note">Everyone starts as present. Tap the students who have not come.</div>' : '<div class="note">This class was not marked on this day.' + (D.mine ? " Ask Admin to mark an earlier day." : "") + "</div>") +
         '<div id="tellBox" style="display:flex;flex-direction:column;gap:12px">' + tellHtml([c]) + '</div><ol class="marks">' + (r || D.canMark ? c.list.map(function (s, i) { return '<li data-id="' + s.id + '">' + markRow(s, i) + "</li>"; }).join("") : "") + "</ol></div>" +
-        (D.canMark ? '<div class="savebar"><span id="sums"></span><button type="button" class="btn btn-gold" id="saveBtn">Save attendance</button></div>' : "");
+        (mayMark() ? '<div class="savebar"><span id="sums"></span><button type="button" class="btn btn-gold" id="saveBtn">Save attendance</button></div>' : "");
       $("backBtn").onclick = function () { if (mayLeave()) { closeClass(); drawDay(); } };
-      if (D.canMark) { $("saveBtn").onclick = function () { save(false); }; sums(); }
+      if (mayMark()) { $("saveBtn").onclick = function () { save(false); }; sums(); }
+    }
+    function doneHtml(r) {
+      return '<div class="done-by"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#2f8a63" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.500 12.500l3 3 6-6.500"/></svg><b>Already done</b><p>' + esc(r.firstName) + " saved it at " + clock(r.firstAt) + ". " +
+        (r.fix ? "To correct, tap the student and save again." : D.date === D.today && D.mine ? "Only " + esc(r.firstName) + ", the class teacher, Admin or Principal can correct it." : "Only Admin can correct an earlier day.") + "</p></div>";
+    }
+    function mineHtml(r) {
+      var l = open.mine; if (!l) return "";
+      return '<div class="mine" role="alert"><b>' + esc(r.byName) + " saved this class before you. Your marks were not saved.</b>" + (l.length ? "<br>These are different:<ul>" + l.map(function (x) { return "<li>" + esc(x.name) + ": you marked " + WORD[x.mine] + ", saved as " + WORD[x.saved] + "</li>"; }).join("") + "</ul>" + (r.fix ? "If yours is right, tap the student below and save." : "If yours is right, tell " + esc(r.firstName) + " or the class teacher.") : " The saved list is the same as yours.") + "</div>";
+    }
+    function fixesHtml(r) {
+      var name = {}; if (!r.fixes || !r.fixes.length) return ""; open.c.list.forEach(function (s) { name[s.id] = s.name; });
+      return '<details class="fixes"><summary>Corrections (' + r.fixes.length + ")</summary><ul>" + r.fixes.map(function (x) { return "<li>" + clock(x.at) + ", " + esc(x.by) + ": " + esc(name[x.id] || x.id) + ", " + WORD[x.from] + " to " + WORD[x.to] + "</li>"; }).join("") + "</ul></details>";
     }
     function markRow(s, i) {
-      var r = rowOf(open.c), m = D.canMark ? open.marks[s.id] : (r && r.marks[s.id]) || "N";
-      return '<div class="mk m-' + m + '"><button type="button" class="who"' + (D.canMark ? "" : " disabled") + ' aria-label="' + esc(s.name) + ", " + WORD[m] + '"><span class="no">' + (i + 1) + "</span><span><b>" + esc(s.name) + "</b><small>Adm. no. " + esc(s.adm || "-") + (s.stay ? ", " + GlobeStay.name(s.stay) : "") + '</small></span><span class="st">' + WORD[m] + "</span></button>" +
-        (D.canMark && m !== "P" ? '<div class="why" role="group" aria-label="Absent, late or leave">' + "ALV".split("").map(function (k) { return '<button type="button" class="m-' + k + '" data-m="' + k + '" aria-pressed="' + (k === m) + '">' + WORD[k] + "</button>"; }).join("") + "</div>" : "") + "</div>";
+      var r = rowOf(open.c), can = mayMark(), m = can ? open.marks[s.id] : (r && r.marks[s.id]) || "N";
+      return '<div class="mk m-' + m + '"><button type="button" class="who"' + (can ? "" : " disabled") + ' aria-label="' + esc(s.name) + ", " + WORD[m] + '"><span class="no">' + (i + 1) + "</span><span><b>" + esc(s.name) + "</b><small>Adm. no. " + esc(s.adm || "-") + (s.stay ? ", " + GlobeStay.name(s.stay) : "") + '</small></span><span class="st">' + WORD[m] + "</span></button>" +
+        (can && m !== "P" ? '<div class="why" role="group" aria-label="Absent, late or leave">' + "ALV".split("").map(function (k) { return '<button type="button" class="m-' + k + '" data-m="' + k + '" aria-pressed="' + (k === m) + '">' + WORD[k] + "</button>"; }).join("") + "</div>" : "") + "</div>";
     }
     $("classView").addEventListener("click", function (e) {
-      var li = e.target.closest(".marks li"), b = e.target.closest("button"); if (!li || !b || !open || !D.canMark || open.saving) return;
+      var li = e.target.closest(".marks li"), b = e.target.closest("button"); if (!li || !b || !open || !mayMark() || open.saving) return;
       var id = li.dataset.id, to = b.dataset.m || (open.marks[id] === "P" ? "A" : "P"), i = open.c.list.findIndex(function (s) { return s.id === id; });
       open.marks[id] = to; open.dirty = true; li.innerHTML = markRow(open.c.list[i], i); sums();
       (b.dataset.m ? li.querySelector('[data-m="' + to + '"]') : li.querySelector(".who")).focus({ preventScroll: true });
@@ -411,11 +449,21 @@
         if (open !== o) return;
         drawClass(); buttons(); window.scrollTo(0, 0); toast(place(o.c) + " is saved");
       }).catch(function (e) {
-        o.saving = false; if (open !== o) return; sums();
+        o.saving = false; o.tried = true;
+        if ((e.code === "DONE" || e.code === "CHANGED") && e.row && D === on) {
+          // The answer of this teacher's own save was lost on the way: the same marks are there, so it is simply saved.
+          var own = e.row.by === myId() && o.c.list.every(function (s) { return e.row.marks[s.id] === o.marks[s.id]; });
+          if (open === o) { taken(o, e.row); if (own) { open.mine = null; drawClass(); } }
+          else { on.rows = on.rows.filter(function (r) { return !(r.session === e.row.session && keyOf(r) === o.c.key); }).concat(e.row); M = T = null; if (!open) drawDay(); }
+          if (own || open !== o && !(open && open.mine)) toast(own ? place(o.c) + " is saved" : place(o.c) + ": your marks were not saved. " + e.row.byName + " saved it before you."); return;
+        }
+        if (open !== o) return;
+        sums();
         if (e.code === "HOLIDAY") { if (confirm("This day is a holiday in the calendar. Did this class have school?")) save(true); return; }
         toast(e.code ? e.message : e.message + ". Your marks are still here. Press Save again.");
       });
     }
+    function myId() { try { return String(JSON.parse(sessionStorage.getItem("globeSession")).id).toUpperCase(); } catch (e) { return ""; } }
     function mayLeave() { return !(open && open.dirty) || confirm("The attendance of this class is not saved. Leave without saving?"); }
     window.addEventListener("beforeunload", function (e) { if (open && open.dirty) e.preventDefault(); });
     function closeClass() { open = null; $("classView").hidden = true; $("classView").innerHTML = ""; $("overview").hidden = false; }
@@ -551,7 +599,7 @@
         window.print();
       });
     }
-    function dayRows() { return classes.map(function (c, i) { var r = rowOf(c), t = r && tally(r.marks); return [i + 1, place(c), c.list.length].concat(r ? [t.here, t.L, t.A, t.V, pct(t.here, t.all), r.byName + ", " + clock(r.at)] : ["", "", "", "", "", "Not marked"]); }); }
+    function dayRows() { return classes.map(function (c, i) { var r = rowOf(c), t = r && tally(r.marks); return [i + 1, place(c), c.list.length].concat(r ? [t.here, t.L, t.A, t.V, pct(t.here, t.all), r.firstName + ", " + clock(r.firstAt) + (r.at !== r.firstAt ? " (corrected " + clock(r.at) + ")" : "")] : ["", "", "", "", "", "Not marked"]); }); }
     var DAY_H = ["S.No", "Class", "Strength", "Came", "Late", "Absent", "Leave", "%", "Marked by"], ABS_H = ["S.No", "Student name", "Class", "Day / hostel", "Adm. no.", "Mother", "Mobile", "Parent told"];
     function absRows() { return absentees(classes).map(function (s, i) { var a = D.alerts[s.id]; return [i + 1, s.name, place(s), GlobeStay.name(s.stay), s.adm, s.mother, s.mobile, a ? { WHATSAPP: "WhatsApp", SMS: "SMS", CALL: "Call" }[a.way] + " " + clock(a.at) : ""]; }); }
     function regRow(p, i) { var h = p.t.P + p.t.L, n = days(p.t); return [i + 1, p.s.name, { RESIDENTIAL: "Hostel", "DAY SCHOLAR": "Day" }[p.s.stay] || ""].concat(p.cells, [num(h), num(p.t.A), num(p.t.V), pct(h, n)]); }
@@ -597,7 +645,7 @@
     }
     document.querySelector(".tabs-bar").addEventListener("click", function (e) { var b = e.target.closest("[data-tab]"); if (b) showTab(b.dataset.tab); });
 
-    loadDay("").then(function () { if (D && D.mine && classes.length === 1 && D.canMark && !D.holiday) openClass(classes[0].key); });
+    loadDay("").then(function () { if (D && D.mine && classes.length === 1 && (D.canMark || D.rows.length) && !D.holiday) openClass(classes[0].key); });
   </script>
 </body>
 </html>

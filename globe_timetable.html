@@ -180,6 +180,8 @@
     .tt-list details > div { display: grid; grid-template-columns: 62px 40px 1fr auto; gap: 10px; align-items: center; min-height: 56px; margin-top: 8px; padding: 8px 14px 8px 18px; border-radius: 14px; background: #fff; box-shadow: 0 2px 7px #12304a26; position: relative; overflow: hidden; }
     .tt-list details > div::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 6px; background: var(--c); } .tt-list details > .gap { min-height: 40px; background: #f3dcaa; } .tt-list details > .gap.soft { background: #e3edf4; }
     .tt-list h3.g1 { color: #2c6552; }
+    .tt-get { display: none; flex-wrap: wrap; align-items: center; gap: 8px; } body.classes .tt-get { display: flex; } .tt-get b { font-size: 14.5px; font-weight: 500; color: #526270; } .tt-get .btn { min-height: 44px; } .tt-get .btn:disabled { opacity: .55; cursor: default; }
+    @media screen and (max-width: 700px) { .tt-get, #metaInfo { width: 100%; } .tt-get b { width: 100%; } .tt-get .btn { flex: 1 1 30% !important; padding: 7px 6px !important; white-space: normal; text-align: center; } }
     @media screen and (max-width: 700px) { .tt-name { display: none; } #ttMore { display: none; } body.day .tt-days { max-width: none; } }
     @media print {
       #ttMore { display: block; } #ttMore section { break-inside: avoid; margin-top: 12px; } .tt-name { font-size: 12pt; margin: 6px 0; }
@@ -249,6 +251,7 @@
       </select>
       <select id="fClass" class="sel pick" onchange="pickOne_('fFaculty')"></select>
       <select id="fFaculty" class="sel pick" style="display:none;" onchange="pickOne_('fClass')"></select>
+      <span class="tt-get" role="group" aria-label="Download"><b>Download</b><button type="button" class="btn btn-white" onclick="downloadClasses_(this, 'PDF', true)">PDF, this class</button><button type="button" class="btn btn-gold" onclick="downloadClasses_(this, 'PDF')">PDF, all classes</button><button type="button" class="btn btn-gold" onclick="downloadClasses_(this, 'EXCEL')">Excel, all classes</button></span>
       <span id="metaInfo" style="margin-left:auto;font-size:13.5px;font-weight:500;color:var(--blue-deep);"></span>
     </div>
 
@@ -407,13 +410,22 @@
       list.forEach(function (e) { var k = e.Day + "|" + e.TimeSlot; (at[k] = at[k] || []).push(e); });
       return block_({ cols: sortSlots_(slots.slice()).map(function (s) { return { label: s }; }), rows: rows, title: title, wing: oneWing_(list), free: "Free", get: function (day, c) {
         var hit = at[day + "|" + c.label]; if (!hit) return null;
-        var q = cell_(hit[0]); q.sub = hit[0].Subject; q.name = hit.map(function (x) { return x.ClassSection; }).join(", "); q.clash = hit.length > 1;
+        var q = cell_(hit[0]); q.sub = hit[0].Subject; q.name = hit.map(function (x) { return className_(x.ClassSection); }).join(", "); q.clash = hit.length > 1;
         return q;
       } });
     }
 
     var WING_NAMES = { PRIMARY: "Primary (Nursery to 5)", HIGH_SCHOOL: "High school (6\u201310)", HS_CO: "High school CO (6\u20139)", JUNIOR_COLLEGE: "Junior college", STUDY_HOURS: "Study hours" };
-    function classNo_(c) { var m = String(c).match(/\d+/); return m ? Number(m[0]) : 0; }
+    // The school's order: Nursery, LKG, UKG, I to X with the sections, then Inter. "06 PEARLS", "6-PEARLS" and "6 CO" are all class VI.
+    var ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"], SMALL = ["NURSERY", "LKG", "UKG"];
+    function classParts_(c) {
+      var t = String(c == null ? "" : c).trim().toUpperCase(), m = t.match(/^0?(10|[1-9])[\s-]+([A-Z][A-Z ]*)$/), i = SMALL.indexOf(t);
+      if (i >= 0) return { at: i, name: t };
+      if (m) return { at: 10 + Number(m[1]), name: ROMAN[Number(m[1])] + " " + m[2] };
+      return { at: /^JR\b/.test(t) ? 30 : /^SR\b/.test(t) ? 31 : 40, name: t.replace(/_/g, " ") };
+    }
+    function className_(c) { return classParts_(c).name; }     // only what is shown; the stored name stays
+    function byClass_(a, b) { var x = classParts_(a), y = classParts_(b); return x.at - y.at || x.name.localeCompare(y.name); }
 
     // One day, all classes: classes with the same period times share a table.
     function dayBlocks_(day, wing, cls) {
@@ -425,7 +437,7 @@
         if (e.Day === day && !g.at[e.TimeSlot]) g.at[e.TimeSlot] = e;
       });
       Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) {
-        return (order.indexOf(a.wing) + 1 || 99) - (order.indexOf(b.wing) + 1 || 99) || classNo_(a.cls) - classNo_(b.cls) || a.cls.localeCompare(b.cls);
+        return (order.indexOf(a.wing) + 1 || 99) - (order.indexOf(b.wing) + 1 || 99) || byClass_(a.cls, b.cls);
       }).forEach(function (g) {
         var inside = function (a, b) { return a.every(function (s) { return b.indexOf(s) >= 0; }); };
         var t = out.filter(function (x) { return x.wing === g.wing && (inside(g.slots, x.slots) || inside(x.slots, g.slots)); })[0];
@@ -434,7 +446,7 @@
       });
       return out.map(function (t) {
         var name = WING_NAMES[t.wing] || t.wing;
-        return block_({ cols: sortSlots_(t.slots).map(function (s) { return { label: s }; }), rows: t.list.map(function (g) { return { label: g.cls, key: g }; }), title: day + ", " + (cls === "ALL" ? name : cls), heading: name, head: "Class", wing: t.wing, free: "-",
+        return block_({ cols: sortSlots_(t.slots).map(function (s) { return { label: s }; }), rows: t.list.map(function (g) { return { label: className_(g.cls), key: g }; }), title: day + ", " + (cls === "ALL" ? name : className_(cls)), heading: name, head: "Class", wing: t.wing, free: "-",
           get: function (g, c) { var e = g.at[c.label]; return !e || !e.Subject || e.Subject === "-" ? null : cell_(e); } });
       });
     }
@@ -567,9 +579,8 @@
             }
           }
         });
-        var classes = Object.keys(classSet).sort();
-        if (currentView === "DAY") classes.sort(function (a, b) { return classNo_(a) - classNo_(b) || a.localeCompare(b); });
-        fCls.innerHTML = (currentView === "DAY" ? '<option value="ALL">All classes</option>' : "") + classes.map(function (c) { return '<option value="' + esc_(c) + '">' + esc_(c) + '</option>'; }).join("");
+        var classes = Object.keys(classSet).sort(byClass_);
+        fCls.innerHTML = (currentView === "DAY" ? '<option value="ALL">All classes</option>' : "") + classes.map(function (c) { return '<option value="' + esc_(c) + '">' + esc_(className_(c)) + '</option>'; }).join("");
         if (classes.indexOf(prevCls) >= 0) fCls.value = prevCls;
         else if (classes.length) fCls.value = currentView === "DAY" ? "ALL" : classes[0];
       }
@@ -658,6 +669,7 @@
       var wing = document.getElementById("fWing").value;
 
       document.body.classList.toggle("picking", currentView === "CLASS" || currentView === "STUDY");
+      document.body.classList.toggle("classes", currentView === "CLASS" && wing !== "STUDY_HOURS" && !!entries.length);
       if (mine && (currentView === "MINE" || currentView === "DAY")) { renderMine_(); return; }
       ["ttDays", "ttKey"].forEach(function (id) { document.getElementById(id).style.display = ""; });
       if (currentView === "DAY") {
@@ -666,7 +678,7 @@
           var his = entries.filter(function (e) { return e.Faculty === who; });
           draw_([teacherBlock_(his, periodSlots_(his), [{ label: day, key: day }], day + ", " + who)]);
         } else draw_(dayBlocks_(day, wing, one));
-        var name = who !== "ALL" ? who : one !== "ALL" ? one : wing !== "ALL" ? WING_NAMES[wing] : "All classes";
+        var name = who !== "ALL" ? who : one !== "ALL" ? className_(one) : wing !== "ALL" ? WING_NAMES[wing] : "All classes";
         document.getElementById("metaInfo").innerText = day + ": " + name;
         syncPrintMeta_(day, day.toUpperCase() + " \u2014 " + name.toUpperCase());
         return;
@@ -691,19 +703,24 @@
       }
 
       var cls = document.getElementById("fClass").value || "";
+      draw_([classBlock_(cls)]);
+      var n = entries.filter(function (e) { return e.ClassSection === cls; }).length;
+      document.getElementById("metaInfo").innerText = "Class: " + className_(cls) + " • " + n + " Slots";
+      syncPrintMeta_(n + " Slots", className_(cls) + " — TIME TABLE");
+    }
+
+    // The week of one class, for the page, the picture, the PDF and Excel.
+    function classBlock_(cls) {
       var subList = entries.filter(function (e) { return e.ClassSection === cls; });
       var slotOrder = [];
       subList.forEach(function (e) { if (slotOrder.indexOf(e.TimeSlot) === -1) slotOrder.push(e.TimeSlot); });
       if (!slotOrder.length) slotOrder = ["09:15-10:00", "10:00-10:45", "10:55-11:40", "11:40-12:25", "01:00-01:45", "01:45-02:30", "02:30-03:15", "03:15-04:00"];
 
       sortSlots_(slotOrder);
-      draw_([block_({ cols: slotOrder.map(function (s) { return { label: s }; }), rows: rowsOfWeek_(), title: "Class " + cls, wing: oneWing_(subList), free: "-", get: function (day, c) {
+      return block_({ cols: slotOrder.map(function (s) { return { label: s }; }), rows: rowsOfWeek_(), title: "Class " + className_(cls), wing: oneWing_(subList), free: "-", get: function (day, c) {
         var hit = subList.find(function (e) { return e.Day === day && e.TimeSlot === c.label; });
         return hit ? cell_(hit) : null;
-      } })]);
-      var cLabel = "Class: " + cls + " • " + subList.length + " Slots";
-      document.getElementById("metaInfo").innerText = cLabel;
-      syncPrintMeta_(subList.length + " Slots", cls + " — TIME TABLE");
+      } });
     }
 
     // The period times of the classes in this list, so that free periods are seen too.
@@ -793,6 +810,54 @@
       });
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(day ? rows.filter(function (e) { return e.Day === day; }) : rows), "TimeTable_Master");
       XLSX.writeFile(wb, "Globe_TimeTable_" + (day ? day + "_" : "") + "2026-27.xlsx");
+    }
+
+    /* ---------- one class or all classes in one file ----------
+       "All" is what the class list shows: every class, or the classes of the chosen wing. */
+    function save_(blob, name) {
+      var a = document.createElement("a"), url = URL.createObjectURL(blob); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+    }
+    // A PDF with one picture on each A4 page, lying. pages: [{ jpg: Uint8Array, w, h }]
+    function pdf_(pages) {
+      var W = 841.89, H = 595.28, M = 14, parts = [], at = [], size = 0, text = new TextEncoder();
+      var put = function (x) { var b = typeof x === "string" ? text.encode(x) : x; parts.push(b); size += b.length; };
+      var obj = function (n, dict, data) { at[n] = size; put(n + " 0 obj\n" + dict); if (data) { put("\nstream\n"); put(data); put("\nendstream"); } put("\nendobj\n"); };
+      put("%PDF-1.4\n"); obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
+      obj(2, "<< /Type /Pages /Count " + pages.length + " /Kids [" + pages.map(function (p, i) { return (3 + i * 3) + " 0 R"; }).join(" ") + "] >>");
+      pages.forEach(function (p, i) {
+        var n = 3 + i * 3, k = Math.min((W - 2 * M) / p.w, (H - 2 * M) / p.h), w = p.w * k, h = p.h * k;
+        var draw = text.encode("q " + [w, 0, 0, h, (W - w) / 2, (H - h) / 2].map(function (v) { return v.toFixed(2); }).join(" ") + " cm /P Do Q");
+        obj(n, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + W + " " + H + "] /Resources << /XObject << /P " + (n + 2) + " 0 R >> >> /Contents " + (n + 1) + " 0 R >>");
+        obj(n + 1, "<< /Length " + draw.length + " >>", draw);
+        obj(n + 2, "<< /Type /XObject /Subtype /Image /Width " + p.w + " /Height " + p.h + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + p.jpg.length + " >>", p.jpg);
+      });
+      var start = size, n = 3 + pages.length * 3;
+      put("xref\n0 " + n + "\n0000000000 65535 f \n" + at.slice(1).map(function (v) { return ("0000000000" + v).slice(-10) + " 00000 n \n"; }).join("") + "trailer\n<< /Size " + n + " /Root 1 0 R >>\nstartxref\n" + start + "\n%%EOF");
+      return new Blob(parts, { type: "application/pdf" });
+    }
+    function page_(cls) {
+      return GlobeGloss.timetable(Object.assign(classBlock_(cls), { tall: true })).then(function (p) {
+        var k = Math.min(1, 2400 / p.cv.width), cv = document.createElement("canvas"); cv.width = Math.round(p.cv.width * k); cv.height = Math.round(p.cv.height * k);
+        cv.getContext("2d").drawImage(p.cv, 0, 0, cv.width, cv.height); p.cv.width = p.cv.height = 0;
+        return new Promise(function (ok, no) { cv.toBlob(function (b) { b ? b.arrayBuffer().then(function (a) { ok({ jpg: new Uint8Array(a), w: cv.width, h: cv.height }); }, no) : no(new Error("picture")); }, "image/jpeg", 0.86); });
+      });
+    }
+    function downloadClasses_(btn, kind, one) {
+      var pick = document.getElementById("fClass"), wing = document.getElementById("fWing").value;
+      var list = one ? [pick.value] : Array.from(pick.options).map(function (o) { return o.value; }).filter(Boolean); if (!list.length || !list[0]) return showToast("There is no time table to download.");
+      var file = "Globe_TimeTable_" + (one ? className_(list[0]).replace(/[^A-Z0-9]+/g, "_") : wing === "ALL" ? "All_Classes" : wing) + "_2026-27", all = document.querySelectorAll(".tt-get .btn"), was = btn.innerText;
+      all.forEach(function (b) { b.disabled = true; });
+      var work = kind === "EXCEL" ? new Promise(function (ok) {
+        var wb = XLSX.utils.book_new();
+        list.forEach(function (c) {
+          var m = classBlock_(c), rows = [["Day"].concat(m.cols.map(function (x) { return x.no ? "Period " + x.no + ", " + x.label : x.label; }))].concat(m.days.map(function (d) { return [d.day].concat(d.cells.map(function (q) { return q ? q.name + (q.sub ? " (" + q.sub + ")" : "") : ""; })); }));
+          XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), className_(c).replace(/[\\\/?*\[\]:]/g, " ").slice(0, 31));
+        });
+        XLSX.writeFile(wb, file + ".xlsx"); ok();
+      }) : list.reduce(function (p, c, i) { return p.then(function (done) { btn.innerText = (i + 1) + " of " + list.length; return page_(c).then(function (x) { done.push(x); return done; }); }); }, Promise.resolve([])).then(function (pages) { save_(pdf_(pages), file + ".pdf"); });
+      work.then(function () { showToast((one ? "The time table of " + className_(list[0]) + " is" : list.length + " time tables are") + " in your downloads."); }, function () { showToast("The file could not be made. Please try again."); })
+        .then(function () { btn.innerText = was; all.forEach(function (b) { b.disabled = false; }); });
     }
 
     window.onload = function () { loadTimeTable(false); };

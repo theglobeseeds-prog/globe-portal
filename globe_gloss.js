@@ -294,7 +294,7 @@
   // m: time table model made by globe_timetable.html
   function timetable(m) {
     return ready().then(function (logo) {
-      var dw = 122, rh = 82, hh = m.groups ? 92 : 58, narrow = 58, wide = Math.max(182, Math.min(190, 1500 / m.cols.filter(function (c) { return !c.merged; }).length)), W = 48 + dw + 16;
+      var dw = 122, rh = m.tall ? 142 : 82, hh = m.groups ? 92 : 58, narrow = 58, wide = Math.max(182, Math.min(190, 1500 / m.cols.filter(function (c) { return !c.merged; }).length)), W = 48 + dw + 16;
       m.cols.forEach(function (c) { c.w = c.merged ? narrow : wide; W += c.w; }); W = Math.round(W);
       var p = new Paper(Math.max(1080, W), 164 + hh + 12 + m.days.length * rh + 86), left = (p.w - W) / 2; p.head(logo, m.title, "Time table, session 2026-27", m.wing);
       var x0 = 24 + left, y0 = 164, bw = W - 48; p.card(x0, y0, bw, hh + 12 + m.days.length * rh + 8, 18); p.gloss(x0, y0, bw, hh, 14, C.navy, true);
@@ -317,6 +317,12 @@
           if (!q) { rr(p.c, tx, ty, w, h, 12); p.c.fillStyle = "#e6edf2"; p.c.fill(); p.text(m.free || "-", tx + w / 2, ty + h / 2 + 5, 14, { fill: "#8595a3", align: "center" }); x += c.w; return; }
           p.card(tx, ty, w, h, 12); p.c.save(); rr(p.c, tx, ty, w, h, 12); p.c.clip(); p.c.fillStyle = q.color; p.c.fillRect(tx, ty, 6, h); p.c.restore();
           p.gloss(tx + 14, ty + 10, 34, 24, 7, q.color, true); p.text(q.code, tx + 31, ty + 27, 14, { w: 600, fill: "#fff", align: "center" });
+          if (m.tall) { // the A4 page of the PDF: the subject beside the code, the full name of the teacher below in up to three lines
+            p.text(q.name, tx + 56, ty + 29, 19, { w: 600, fill: C.navy, max: w - 62 });
+            var line = [""]; p.c.font = "500 17px Outfit, 'Segoe UI', sans-serif";
+            String(q.sub || "").split(/\s+/).forEach(function (t) { var a = line[line.length - 1], b = a ? a + " " + t : t; if (a && line.length < 3 && p.c.measureText(b).width > w - 24) line.push(t); else line[line.length - 1] = b; });
+            line.forEach(function (t, z) { p.text(t, tx + 14, ty + 62 + z * 23, 17, { fill: C.ink, max: w - 24 }); }); x += c.w; return;
+          }
           if (q.sub) p.text(q.sub, tx + w - 9, ty + 27, 14, { fill: C.grey, align: "right", max: w - 62 });
           p.text(q.name, tx + 14, ty + 59, 17, { w: 600, fill: q.clash ? "#b3372f" : C.navy, max: w - 22 }); x += c.w;
         });

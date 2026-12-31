@@ -68,7 +68,7 @@ var TTEdit = (function () {
     ["teCheck", "teBack", "teDrop"].forEach(function (i) { $(i).hidden = sub; }); $("teNote").hidden = !note; $("teNote").textContent = note;
     if (sub) { $("teDo").hidden = true; $("teSay").textContent = "The subjects of each class. The time table offers only these."; return lists(); }
     if (none) { var k = keys[at.slice(4)]; $("teSay").textContent = k.label + " has no time table yet."; $("teDo").hidden = true; $("teCheck").disabled = !count(); $("teNew").querySelector("h2").textContent = "Time table for " + k.label; return; }
-    var r = room(), by = taken(draft), slots = [], n = count(), list = Object.keys(draft).map(function (id) { return cells[id].room.name; }).filter(function (x, i, l) { return l.indexOf(x) === i; });
+    var r = room(), by = taken(draft), slots = [], n = count(), list = Object.keys(draft).map(function (id) { return className_(cells[id].room.name); }).filter(function (x, i, l) { return l.indexOf(x) === i; });
     r.cells.forEach(function (c) { if (!slots.some(function (s) { return s.slot === c.slot; })) slots.push({ slot: c.slot, at: slotToMinutes_(c.slot) }); });
     slots.sort(function (a, b) { return a.at - b.at; });
     var no = 0; slots.forEach(function (s) {
@@ -79,7 +79,7 @@ var TTEdit = (function () {
       var c = r.cells.filter(function (x) { return x.day === day && x.slot === s.slot; })[0]; if (!c) return "";
       var v = now(c.id), q = cell_({ Subject: v.subject }), hit = others(by, c.id), empty = !v.subject || v.subject === NONE;
       return '<button type="button" class="te-c' + (draft[c.id] ? " new" : "") + (hit.length ? " hit" : "") + (c.id === sel || c.id === two ? " on" : "") + '" data-id="' + esc(c.id) + '" style="--c:' + (empty ? "#c3d0da" : q.color) + '"' + (c.fixed ? " disabled" : "") +
-        ' aria-label="' + esc(day + ", " + time(s.slot) + ", " + name(v.subject) + (v.teacher ? ", " + v.teacher : "") + (hit.length ? ", also in " + hit[0].cls : "") + (draft[c.id] ? ", changed" : "")) + '"><i>' + (empty ? "" : esc(q.code)) + "</i><b>" + (empty ? "\u2013" : esc(q.name)) + "</b><span>" + esc(hit.length ? "Also in " + hit[0].cls : empty ? "" : v.teacher || "No teacher") + "</span></button>";
+        ' aria-label="' + esc(day + ", " + time(s.slot) + ", " + name(v.subject) + (v.teacher ? ", " + v.teacher : "") + (hit.length ? ", also in " + className_(hit[0].cls) : "") + (draft[c.id] ? ", changed" : "")) + '"><i>' + (empty ? "" : esc(q.code)) + "</i><b>" + (empty ? "\u2013" : esc(q.name)) + "</b><span>" + esc(hit.length ? "Also in " + className_(hit[0].cls) : empty ? "" : v.teacher || "No teacher") + "</span></button>";
     };
     var html = small.matches
       ? "<thead><tr><th></th>" + DAY.map(function (d) { return "<th>" + d.slice(0, 3) + "</th>"; }).join("") + "</tr></thead><tbody>" + slots.map(function (s) {
@@ -119,7 +119,7 @@ var TTEdit = (function () {
   function hint() {
     var d = apply(JSON.parse(JSON.stringify(draft))), by = taken(d), was = taken(draft), out = [], touched = [];
     days.forEach(function (day) { [sel, two].forEach(function (id) { var c = id && (two && cells[two].day !== cells[sel].day ? cells[id] : same(id, day)); if (c && touched.indexOf(c.id) === -1) touched.push(c.id); }); });
-    touched.forEach(function (id) { var before = others(was, id, draft).map(function (x) { return x.cls + x.slot; }), t = now(id, d).teacher, stay = t === now(id).teacher; others(by, id, d).forEach(function (x) { if (!stay || before.indexOf(x.cls + x.slot) === -1) out.push(t + " also has " + x.cls + " on " + cells[id].day + ", " + time(x.slot) + "."); }); });
+    touched.forEach(function (id) { var before = others(was, id, draft).map(function (x) { return x.cls + x.slot; }), t = now(id, d).teacher, stay = t === now(id).teacher; others(by, id, d).forEach(function (x) { if (!stay || before.indexOf(x.cls + x.slot) === -1) out.push(t + " also has " + className_(x.cls) + " on " + cells[id].day + ", " + time(x.slot) + "."); }); });
     var pick = !two && $("teSubject").value, alone = pick && pick !== NONE && !who(room().key, pick) ? '<p class="te-tip">No teacher is mapped for ' + esc(name(pick)) + " in this class. Add the teacher in Subject mapping.</p>" : "";
     $("teHint").innerHTML = (out.length ? '<p class="te-warn">' + out.slice(0, 4).map(esc).join("<br>") + (out.length > 4 ? "<br>and " + (out.length - 4) + " more" : "") + "</p>" : "") + alone;
     if (!two) $("teDo").querySelector("[data-do=put]").disabled = JSON.stringify(d) === JSON.stringify(draft);
@@ -140,7 +140,7 @@ var TTEdit = (function () {
   function open(html) { var b = $("teBox"); b.innerHTML = html; if (!b.open) b.showModal(); b.scrollTop = 0; }
   function close() { if ($("teBox").open) $("teBox").close(); }
   function wait(btn, text) { btn.disabled = true; btn.dataset.was = btn.textContent; btn.textContent = text; return function () { btn.disabled = false; btn.textContent = btn.dataset.was; }; }
-  function place(k) { var c = D.classes.filter(function (x) { return x.key === k; })[0]; return c ? c.name : k.replace("|", " "); }
+  function place(k) { var c = D.classes.filter(function (x) { return x.key === k; })[0]; return c ? className_(c.name) : k.replace("|", " "); }
   function date(v) { return v.slice(8, 10) + "/" + v.slice(5, 7) + "/" + v.slice(0, 4); }
 
   function news(list) {
@@ -155,11 +155,11 @@ var TTEdit = (function () {
   function review(d) {
     var bad = d.clashes.length, k = groups(d.list).length, what = pending.kind, head = "Nothing is saved yet.";
     if (what === "periods") head = plural(d.list.length, "period") + " in " + k + (k === 1 ? " class. " : " classes. ") + head;
-    if (what === "new") head = d.name + ": " + plural(d.periods, "period") + " a day, " + plural(d.dayCount, "day") + " a week. " + head;
+    if (what === "new") head = className_(d.name) + ": " + plural(d.periods, "period") + " a day, " + plural(d.dayCount, "day") + " a week. " + head;
     open("<header><h2>" + (what === "new" ? "Save this new time table?" : "Save these changes?") + "</h2><p>" + esc(head) + '</p></header><div class="te-in">' +
-      (bad ? '<div class="bad"><h3>' + (bad === 1 ? "1 clash" : bad + " clashes") + "</h3>" + d.clashes.map(function (c) { return "<p><b>" + esc(c.who) + "</b>, " + esc(c.day) + ": " + c.list.map(function (x) { return esc(x.cls) + " at " + esc(time(x.slot)); }).join(" and ") + "</p>"; }).join("") + '<label><input type="checkbox" id="teOk">Save anyway. I will correct these later.</label></div>' : "") +
+      (bad ? '<div class="bad"><h3>' + (bad === 1 ? "1 clash" : bad + " clashes") + "</h3>" + d.clashes.map(function (c) { return "<p><b>" + esc(c.who) + "</b>, " + esc(c.day) + ": " + c.list.map(function (x) { return esc(className_(x.cls)) + " at " + esc(time(x.slot)); }).join(" and ") + "</p>"; }).join("") + '<label><input type="checkbox" id="teOk">Save anyway. I will correct these later.</label></div>' : "") +
       news(d.news) + (d.exams.length ? '<p class="te-say">Exams still have ' + d.exams.map(function (x) { return esc(x.names.map(name).join(", ")) + " in " + esc(x.label); }).join("; ") + ". Exams and saved marks are not changed here.</p>" : "") +
-      (what === "periods" ? groups(d.list).map(function (g) { var t = sums(g[1]); return "<section><h3>" + esc(g[0]) + "</h3>" + lines(g[1]) + (t ? '<p class="te-tip" style="margin-top:6px">Periods a week: ' + esc(t) + "</p>" : "") + "</section>"; }).join("") : "") +
+      (what === "periods" ? groups(d.list).map(function (g) { var t = sums(g[1]); return "<section><h3>" + esc(className_(g[0])) + "</h3>" + lines(g[1]) + (t ? '<p class="te-tip" style="margin-top:6px">Periods a week: ' + esc(t) + "</p>" : "") + "</section>"; }).join("") : "") +
       (what === "new" ? '<p class="te-tip">' + (d.list.some(function (x) { return x.to !== NONE && x.to !== "BREAK" && x.to !== "LUNCH" && x.to !== "ASSEMBLY"; }) ? "The subjects are copied. The teachers come from Subject mapping." : "The periods are empty. After saving, touch each period and choose its subject.") + "</p>" : "") +
       (d.days.length ? '<p class="te-say">One-day changes are already saved in Coordination for ' + d.days.map(function (x) { return esc(place(x.key)) + " on " + date(x.date); }).join(", ") + ". On those days they still count. Please look at them again.</p>" : "") +
       (d.lab ? '<p class="te-tip">The computer lab table follows: ' + plural(d.lab, "line") + ".</p>" : "") + d.labNotes.map(function (t) { return '<p class="te-say">' + esc(t) + "</p>"; }).join("") +
@@ -215,7 +215,7 @@ var TTEdit = (function () {
   function editNew() {
     var k = keys[N.key], no = 0;
     open("<header><h2>New time table, " + esc(k.label) + '</h2><p>First the times of the day. The subjects can be copied, or chosen after saving.</p></header><div class="te-in"><div class="te-line"><label>Take the times of<select class="sel" id="teLike">' +
-      D.classes.map(function (c) { var v = c.wing + "|" + c.name; return '<option value="' + esc(v) + '"' + (v === N.like ? " selected" : "") + ">" + esc(c.name) + "</option>"; }).join("") + '</select></label></div><label class="te-tick"><input type="checkbox" id="teFill"' + (N.fill ? " checked" : "") + '>Copy the subjects of this class too</label><fieldset class="te-days"><legend>Days</legend><div>' +
+      D.classes.slice().sort(function (a, b) { return byClass_(a.name, b.name); }).map(function (c) { var v = c.wing + "|" + c.name; return '<option value="' + esc(v) + '"' + (v === N.like ? " selected" : "") + ">" + esc(className_(c.name)) + "</option>"; }).join("") + '</select></label></div><label class="te-tick"><input type="checkbox" id="teFill"' + (N.fill ? " checked" : "") + '>Copy the subjects of this class too</label><fieldset class="te-days"><legend>Days</legend><div>' +
       DAY.map(function (d) { return '<button type="button" data-nday="' + d + '" aria-pressed="' + (N.days.indexOf(d) !== -1) + '">' + d.slice(0, 3) + "</button>"; }).join("") + '</div></fieldset><div class="te-times">' +
       N.slots.map(function (s, i) { return "<div><b>" + (s.kind === "CLASS" ? ++no : "") + '</b><select class="sel" data-t="kind" data-i="' + i + '" aria-label="Kind">' + [["CLASS", "Period"], ["BREAK", "Break"], ["LUNCH", "Lunch"], ["ASSEMBLY", "Assembly"]].map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === s.kind ? " selected" : "") + ">" + x[1] + "</option>"; }).join("") + '</select><input class="inp" type="time" data-t="from" data-i="' + i + '" value="' + s.from + '" aria-label="Starts"><input class="inp" type="time" data-t="to" data-i="' + i + '" value="' + s.to + '" aria-label="Ends"><button type="button" class="btn btn-white" data-do="delslot" data-i="' + i + '" aria-label="Remove this line">Remove</button></div>'; }).join("") +
       '</div><div><button type="button" class="btn btn-white" data-do="addslot">Add a line</button></div></div><footer><button type="button" class="btn btn-white" data-do="shut">Close</button><button type="button" class="btn btn-gold" data-do="checknew">Check and save</button></footer>');
@@ -225,7 +225,7 @@ var TTEdit = (function () {
 
   function history() {
     open('<header><h2>Earlier saves</h2><p>The last save can be taken back. After that, the one before it.</p></header><div class="te-in">' + (D.saves.length ? D.saves.map(function (s) {
-      return "<details" + (s.last ? " open" : "") + "><summary>" + date(s.at) + ", " + esc(s.at.slice(11, 16)) + "<small>" + esc(s.by) + ", " + plural(s.rows.length, "line") + (s.undone ? ", taken back" : "") + "</small></summary>" + groups(s.rows).map(function (g) { var made = g[1].filter(function (x) { return x.fresh; }).length; return '<h3 style="padding:0 15px">' + esc(g[0]) + "</h3>" + (made ? '<p class="te-tip" style="padding:0 15px 12px">New: ' + plural(made, "line") + "</p>" : "") + lines(g[1].filter(function (x) { return !x.fresh; })); }).join("") + (s.last ? '<button type="button" class="btn btn-white" data-do="undo" data-s="' + esc(s.id) + '">Take this save back</button>' : "") + "</details>";
+      return "<details" + (s.last ? " open" : "") + "><summary>" + date(s.at) + ", " + esc(s.at.slice(11, 16)) + "<small>" + esc(s.by) + ", " + plural(s.rows.length, "line") + (s.undone ? ", taken back" : "") + "</small></summary>" + groups(s.rows).map(function (g) { var made = g[1].filter(function (x) { return x.fresh; }).length; return '<h3 style="padding:0 15px">' + esc(className_(g[0])) + "</h3>" + (made ? '<p class="te-tip" style="padding:0 15px 12px">New: ' + plural(made, "line") + "</p>" : "") + lines(g[1].filter(function (x) { return !x.fresh; })); }).join("") + (s.last ? '<button type="button" class="btn btn-white" data-do="undo" data-s="' + esc(s.id) + '">Take this save back</button>' : "") + "</details>";
     }).join("") : '<p class="te-tip">Nothing was saved here yet.</p>') + '</div><footer><button type="button" class="btn btn-white" data-do="shut">Close</button></footer>');
   }
 
@@ -236,13 +236,13 @@ var TTEdit = (function () {
     D.classes.forEach(function (c) { c.cells.forEach(function (x) { x.room = c; cells[x.id] = x; }); });
     // A class that somebody else changed meanwhile: its unsaved changes no longer fit.
     var lost = {}, cls = function (id) { return id.split("|").slice(0, 2).join("|"); };
-    Object.keys(draft).forEach(function (id) { var x = draft[id], c = cells[id], s = x.src && cells[x.src]; if (!c || c.fixed || c.seen !== x.seen || (x.src && (!s || s.seen !== x.srcSeen)) || (!x.src && x.subject !== NONE && own(c.room.key).indexOf(x.subject) === -1)) lost[cls(id)] = c ? c.room.name : id.split("|")[1]; });
+    Object.keys(draft).forEach(function (id) { var x = draft[id], c = cells[id], s = x.src && cells[x.src]; if (!c || c.fixed || c.seen !== x.seen || (x.src && (!s || s.seen !== x.srcSeen)) || (!x.src && x.subject !== NONE && own(c.room.key).indexOf(x.subject) === -1)) lost[cls(id)] = className_(c ? c.room.name : id.split("|")[1]); });
     Object.keys(draft).forEach(function (id) { if (lost[cls(id)]) delete draft[id]; });
     var names = Object.keys(lost).map(function (k) { return lost[k]; });
     if (names.length) { steps = []; note = "The time table of " + names.join(", ") + " was changed meanwhile. Your unsaved changes in " + (names.length === 1 ? "this class" : "these classes") + " were taken out. Please make them again."; }
     keep();
-    var w = "", pick = $("teClass"); if (!room() && !(at.indexOf("NEW|") === 0 && keys[at.slice(4)] && !keys[at.slice(4)].has)) at = D.classes.length ? D.classes[0].wing + "|" + D.classes[0].name : "";
-    pick.innerHTML = D.classes.slice().sort(function (a, b) { var o = Object.keys(WING_NAMES); return o.indexOf(a.wing) - o.indexOf(b.wing) || classNo_(a.name) - classNo_(b.name) || a.name.localeCompare(b.name); }).map(function (c) { var g = c.wing !== w ? (w ? "</optgroup>" : "") + '<optgroup label="' + esc(WING_NAMES[c.wing] || c.wing) + '">' : ""; w = c.wing; return g + '<option value="' + esc(c.wing + "|" + c.name) + '"' + (c.wing + "|" + c.name === at ? " selected" : "") + ">" + esc(c.name) + "</option>"; }).join("") + '</optgroup><optgroup label="No time table yet">' + D.keys.filter(function (k) { return !k.has; }).map(function (k) { return '<option value="NEW|' + esc(k.key) + '"' + ("NEW|" + k.key === at ? " selected" : "") + ">" + esc(k.label) + "</option>"; }).join("") + "</optgroup>";
+    var pick = $("teClass"); if (!room() && !(at.indexOf("NEW|") === 0 && keys[at.slice(4)] && !keys[at.slice(4)].has)) at = D.classes.length ? D.classes[0].wing + "|" + D.classes[0].name : "";
+    pick.innerHTML = '<optgroup label="Classes">' + D.classes.slice().sort(function (a, b) { return byClass_(a.name, b.name); }).map(function (c) { return '<option value="' + esc(c.wing + "|" + c.name) + '"' + (c.wing + "|" + c.name === at ? " selected" : "") + ">" + esc(className_(c.name)) + "</option>"; }).join("") + '</optgroup><optgroup label="No time table yet">' + D.keys.filter(function (k) { return !k.has; }).map(function (k) { return '<option value="NEW|' + esc(k.key) + '"' + ("NEW|" + k.key === at ? " selected" : "") + ">" + esc(k.label) + "</option>"; }).join("") + "</optgroup>";
     if (D.classes.length) draw();
   }
   function load(text) {
