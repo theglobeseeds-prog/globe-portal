@@ -18,6 +18,33 @@ var GlobeForgot = (function () {
     return fetch(SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, redirect: "follow", body: JSON.stringify(body) }).then(function (r) { return r.json(); });
   }
 
+  // Also for the sign-in and "Set or change password and PIN" in index.html.
+  // "1", "17", "001", "GLB-EMP-17", "EMP 1", "GLB EMP 001" and "GLB–EMP–001": the full ID, GLB-EMP-001 or GLB-EMP-017. Anything else stays as it was typed.
+  function fullId(v) {
+    var s = String(v || "").trim().toUpperCase(), m = /^(?:GLB)?(?:EMP)?0*(\d{1,4})$/.exec(s.replace(/[\s._\/\u2010-\u2015\u2212-]+/g, ""));
+    return m ? "GLB-EMP-" + ("00" + m[1]).slice(-Math.max(3, m[1].length)) : s;
+  }
+  // An ID field with "GLB-EMP-" already standing before it, so that only the number is typed. The field itself never holds that part:
+  // a full ID (pasted, saved here, or filled by the browser) or another kind of ID makes it go away, so it is never there twice.
+  function idBox(el) {
+    var row = el.previousElementSibling, box = document.createElement("div"), pre = document.createElement("span"), other = document.createElement("button"), any = false;
+    var own = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+    box.className = "id-box"; pre.className = "id-pre"; pre.innerText = "GLB-EMP-"; pre.id = el.id + "Pre"; el.setAttribute("aria-describedby", pre.id);
+    other.type = "button"; other.className = "mini-switch"; other.id = el.id + "Other";
+    el.parentNode.insertBefore(box, el); box.appendChild(el); box.appendChild(pre); row.appendChild(other);
+    function look() {
+      var v = own.get.call(el), on = !any && !/[^\s\d._\/\u2010-\u2015\u2212-]/.test(v);
+      box.classList.toggle("short", on); el.inputMode = on ? "numeric" : "text"; el.placeholder = on ? "001" : "Your ID";
+      other.innerText = any ? "Use GLB-EMP-" : "Other ID"; other.style.display = on || any ? "inline" : "none";
+    }
+    pre.onclick = function () { el.focus(); };
+    other.onclick = function () { any = !any; el.value = ""; el.focus(); };      // the phone then shows letters, or numbers again
+    el.addEventListener("input", look); el.addEventListener("change", look);
+    Object.defineProperty(el, "value", { configurable: true, get: function () { return own.get.call(el); }, set: function (v) { own.set.call(el, v); look(); } });
+    look();
+  }
+  var BUSY = "Many people are using the portal now. Wait a minute and press the button again.";
+
   function draw(title, html) {
     clearTimeout(timer); seen = "";
     $("forgotCard").innerHTML = '<div class="modal-head"><h2 id="forgotTitle">' + title + '</h2><button type="button" class="modal-close" aria-label="Close" onclick="GlobeForgot.close()">✖</button></div>' + html;
@@ -34,7 +61,7 @@ var GlobeForgot = (function () {
       if (d && !d.ok && refused && refused(d)) return;
       if (!d || !d.ok) throw new Error((d && d.error) || "Server error. Please try again.");
       done(d);
-    }).catch(function (e) { fail(e instanceof TypeError ? "No internet. Please try again." : e.message); })
+    }).catch(function (e) { fail(e instanceof TypeError ? "No internet. Please try again." : e instanceof SyntaxError ? BUSY : e.message); })
       .finally(function () { busy = false; btn.disabled = false; btn.innerText = old; });
   }
 
@@ -42,11 +69,14 @@ var GlobeForgot = (function () {
     var id = $("fgId") ? $("fgId").value : ($("aUser").value || $("sEmpId").value || "");
     draw("Forgot password?", '<div class="mode-tabs"><button type="button" class="mode-btn' + (office ? "" : " active") + '" aria-pressed="' + !office + '" onclick="GlobeForgot.who(false)">Staff</button><button type="button" class="mode-btn' + (office ? " active" : "") + '" aria-pressed="' + office + '" onclick="GlobeForgot.who(true)">Admin, Principal, Accounts</button></div>' +
       "<p>" + (office ? "A code goes to the email saved for this ID in the school’s records." : "This phone will show a number. Tell it to Admin or Principal. When they approve, choose your new password here.</p><p><b>Use your own phone, not a shared computer.</b> The request stays here for 24 hours.") + "</p>" +
-      '<div class="field"><label for="fgId">User ID / Employee ID</label><input type="text" id="fgId" class="inp uc" autocomplete="username" placeholder="GLB-EMP-001" value="' + safe(id) + '"></div>' + ERR +
+      '<div class="field"><div class="field-row"><label for="fgId">User ID / Employee ID</label></div><input type="text" id="fgId" class="inp uc" autocomplete="username" value="' + safe(id) + '"></div>' + ERR +
       '<button type="submit" class="btn-login" id="fgGo">' + (office ? "Send code to my email" : "Send request") + "</button>");
+    idBox($("fgId"));
     $("forgotCard").onsubmit = function (e) {
       e.preventDefault();
-      var uid = $("fgId").value.trim().toUpperCase(); if (!uid) return fail("Enter your User ID.");
+      var uid = fullId($("fgId").value); if (!uid) return fail("Enter your User ID.");
+      if (/^\+?\d{10,13}$/.test(uid.replace(/[\s-]/g, ""))) return fail("This is a mobile number. Enter your Employee ID, for example GLB-EMP-001. The office can tell you your ID.");
+      $("fgId").value = uid;
       var toMail = office, old = mine();
       doing("Sending...", { action: "forgotStart", userId: uid, devicePass: devicePass(uid), oldTicket: old && !toMail ? old.t : "" }, function (d) {
         if (toMail) keep({ id: uid, t: d.ticket, until: Date.now() + 900000 });
@@ -61,9 +91,9 @@ var GlobeForgot = (function () {
   function waiting(m) {
     draw("Your number", "<p>Password request for the ID <b>" + safe(m.id) + "</b></p>" + '<b class="fg-num">' + safe(m.n) + "</b>" +
       '<p class="fg-state" id="fgState" role="status">Waiting for Admin or Principal</p>' +
-      "<ol class=\"steps\"><li>Phone or meet Admin or Principal and tell them this number.</li><li>When they approve, this page asks for your new password.</li></ol>" +
+      "<ol class=\"steps\"><li>Phone or meet Admin or Principal and tell them this number.</li><li>If they see no request from you, the ID above may be wrong. Ask them for your right ID and send again.</li><li>When they approve, this page asks for your new password.</li></ol>" +
       "<p>You can close this page. Open the app again on this same phone, and the number is here for 24 hours. On a shared computer, cancel the request and use your own phone.</p>" +
-      '<button type="submit" class="btn-login" id="fgGo">Check now</button><div class="pin-link-wrap"><button type="button" class="pin-link" onclick="GlobeForgot.fresh()">They say the number is wrong</button></div><div class="pin-link-wrap"><button type="button" class="pin-link" onclick="GlobeForgot.cancel()">Cancel this request</button></div>');
+      '<button type="submit" class="btn-login" id="fgGo">Check now</button><div class="pin-link-wrap"><button type="button" class="pin-link" onclick="GlobeForgot.fresh()">They see no request, or say the number is wrong</button></div><div class="pin-link-wrap"><button type="button" class="pin-link" onclick="GlobeForgot.cancel()">Cancel this request</button></div>');
     seen = "WAITING"; since = Date.now(); shown = m.t;
     $("forgotCard").onsubmit = function (e) { e.preventDefault(); check(true); };
     check();
@@ -145,6 +175,10 @@ var GlobeForgot = (function () {
   // Opens at the request that this phone already has.
   function resume() {
     var m = mine(); if (!m) { keepMine(null); return false; }
+    if (fullId(m.id) !== m.id) {        // asked before this correction with a short ID: that request never reached Admin
+      keepMine(null); office = false; ask(); $("fgId").value = fullId(m.id); fail("Your ID was not complete, so Admin did not get your request. This is the full ID. Press Send request again.");
+      return true;
+    }
     waiting(m); return true;
   }
   document.addEventListener("visibilitychange", function () { if (!document.hidden) check(); });
@@ -162,6 +196,8 @@ var GlobeForgot = (function () {
     // They remembered the password: the request is not needed any more.
     signedIn: function (id) { var m = mine(); if (m && m.id === id) { keepMine(null); send({ action: "forgotCancel", ticket: m.t }).catch(function () {}); } if ($("forgotModal").style.display === "flex") close(); },
     resume: resume,
+    fullId: fullId,
+    idBox: idBox,
     close: close
   };
 })();

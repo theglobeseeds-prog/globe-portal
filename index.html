@@ -53,6 +53,16 @@
     .field label { font-size: 15px; font-weight: 600; }
     .mini-switch, .pin-link { border: 0; background: none; color: var(--blue); font-size: 15px; font-weight: 600; text-decoration: underline; }
     .inp { width: 100%; height: 50px; margin-top: 6px; padding: 0 16px; border: 1px solid var(--line); border-radius: 12px; background: #fff; font-size: 16px; }
+    .id-box { display: flex; align-items: center; height: 50px; margin-top: 6px; border: 1px solid var(--line); border-radius: 12px; background: #fff; overflow: hidden; }
+    .id-box .inp { order: 1; flex: 1; min-width: 0; height: 100%; margin: 0; border: 0; border-radius: 0; outline: 0; }
+    .id-box:focus-within { outline: 3px solid #c97a12; outline-offset: 2px; }
+    .id-pre { display: none; padding-left: 16px; font-size: 16px; font-weight: 600; white-space: nowrap; }
+    .id-box.short .id-pre { display: block; }
+    .id-box.short .inp { padding-left: 2px; }
+    /* the browser filled in a saved, full ID and has not told the page yet */
+    .id-box .inp:-webkit-autofill { padding-left: 16px; }
+    .id-box .inp:-webkit-autofill + .id-pre { display: none; }
+    .field-row { gap: 12px; } .field-row label { margin-right: auto; }
     .inp::placeholder { color: #6a7884; text-transform: none; }
     .uc { text-transform: uppercase; }
     #sPin { font-size: 22px; letter-spacing: .5em; }
@@ -377,7 +387,7 @@
   <div class="modal-overlay" id="pinModal">
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="pinTitle">
       <div class="modal-head"><h2 id="pinTitle">Change password and PIN</h2><button type="button" class="modal-close" aria-label="Close" onclick="closePinModal()">✖</button></div>
-      <div class="field"><label for="pEmpId">User ID / Employee ID</label><input type="text" id="pEmpId" class="inp uc" placeholder="GLB-EMP-001"></div>
+      <div class="field"><div class="field-row"><label for="pEmpId">User ID / Employee ID</label></div><input type="text" id="pEmpId" class="inp uc" placeholder="GLB-EMP-001"></div>
       <div class="field"><label for="pOldPass">Current password</label><input type="password" id="pOldPass" class="inp"></div>
       <div class="field"><label for="pNewPass">New password (optional)</label><input type="password" id="pNewPass" class="inp" placeholder="8 or more letters and numbers"></div>
       <div class="field"><label for="pNewPin">New 4-digit PIN (optional; not for Admin, Principal and Accounts)</label><input type="password" inputmode="numeric" id="pNewPin" class="inp" maxlength="4" oninput="this.value=this.value.replace(/\D/g,'')"></div>
@@ -510,6 +520,9 @@
       return { role: r, accessMode: "SELF_ONLY", canEdit: false, scope: "SELF", badge: r + " (SELF ONLY)" };
     }
 
+    // A phone may still have the old globe_forgot.js, or not have got it: signing in must work also then.
+    function fullId(v) { return window.GlobeForgot && GlobeForgot.fullId ? GlobeForgot.fullId(v) : String(v || "").trim().toUpperCase(); }
+    if (window.GlobeForgot && GlobeForgot.idBox) ["aUser", "sEmpId", "pEmpId"].forEach(function (id) { GlobeForgot.idBox(document.getElementById(id)); });
     function applySavedUserId() {
       var savedId = "";
       try { savedId = String(localStorage.getItem("globeLastUserId") || "").trim().toUpperCase(); } catch (e) {}
@@ -549,7 +562,7 @@
 
     // Shared by password login and fingerprint login.
     function finishLogin(res, enteredId) {
-      GlobeForgot.signedIn(String(res.user.userId || enteredId).toUpperCase());
+      if (window.GlobeForgot) GlobeForgot.signedIn(String(res.user.userId || enteredId).toUpperCase());
       GlobeGreeting.keep(res);
       keepDevice(String(res.user.userId || enteredId).toUpperCase(), res.devicePass);
       var w = res.wrongTries, note = document.getElementById("wrongNote"), many = !!w && w.count >= 20;
@@ -585,14 +598,16 @@
       var btn = document.getElementById("loginBtn");
       var enteredId = "", payload = null;
       if (loginMode === "ADMIN") {
-        enteredId = (document.getElementById("aUser").value || "").trim().toUpperCase();
+        enteredId = fullId(document.getElementById("aUser").value);
         var p = (document.getElementById("aPass").value || "").trim();
         if (!enteredId || !p) return showErr("Enter User ID and password.");
+        document.getElementById("aUser").value = enteredId;      // the full ID, also for the browser that saves the password
         payload = { action: "login", userId: enteredId, password: p, devicePass: devicePass(enteredId) };
       } else {
-        enteredId = (document.getElementById("sEmpId").value || "").trim().toUpperCase();
+        enteredId = fullId(document.getElementById("sEmpId").value);
         var pin = (document.getElementById("sPin").value || "").replace(/\D/g, "");
         if (!enteredId || pin.length !== 4) return showErr("Enter Employee ID & 4-digit PIN.");
+        document.getElementById("sEmpId").value = enteredId;
         payload = { action: "login", userId: enteredId, password: pin, devicePass: devicePass(enteredId) };
       }
       btn.disabled = true; btn.innerText = "Signing in...";
@@ -632,7 +647,7 @@
     function saveCredentials() {
       var err = document.getElementById("pinErr"), ok = document.getElementById("pinOk");
       err.style.display = "none"; ok.style.display = "none";
-      var uid = (document.getElementById("pEmpId").value || "").trim().toUpperCase();
+      var uid = fullId(document.getElementById("pEmpId").value);
       var oldPass = (document.getElementById("pOldPass").value || "").trim();
       var newPass = (document.getElementById("pNewPass").value || "").trim();
       var p1 = (document.getElementById("pNewPin").value || "").replace(/\D/g, "");
@@ -913,7 +928,7 @@
     function addResets(user) {
       api({ action: "getResetRequests" }).then(function (d) {
         if (currentUser !== user || document.getElementById("waitTitle").innerText !== "Waiting for you") return;
-        resetCount = d.waiting.length;
+        resetCount = d.waiting.length + (d.closed || []).length;
         var b = document.querySelector("#waitList [data-pw] b"); if (b) b.innerText = resetCount;
       }).catch(function () {});
     }
@@ -945,7 +960,7 @@
       growLogo();
       applySavedUserId();
       GlobeFingerprint.loggedOut();
-      GlobeForgot.resume();
+      if (window.GlobeForgot) GlobeForgot.resume();
     }
 
     window.onload = function () {
