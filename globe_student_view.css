@@ -49,7 +49,12 @@
   .t-row{grid-template-columns:1fr}.t-row small{grid-column:1}
   .chart-top{flex-wrap:wrap}.chart-top button{margin-left:0!important}
 }
+@media (max-width:600px){.t-foot{flex-wrap:wrap}.t-foot span{flex:1 1 100%}}
 @media print{
+  .pr-tbl.pr-ct th{padding:5px 12px;font-size:12px}
+  .pr-tbl.pr-ct td{padding:4px 12px;font-size:12px;font-weight:400}
+  .pr-tbl.pr-ct td:nth-child(4){font-weight:600}
+  .pr-tbl.pr-ct .none td:nth-child(4){font-weight:400;color:#b3372f}
   .one{font-size:10px}
   .one .pr-name{margin:9px 0;padding:8px 14px}
   .one .pr-box{margin-bottom:8px}.one .pr-box h2{padding:4px 12px;font-size:11.5px}

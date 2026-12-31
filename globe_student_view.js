@@ -163,7 +163,7 @@
   /* ---------- class teachers (Admin) ---------- */
   function openTeachers(from) {
     var dlg = $("teachers"), data;
-    dlg.innerHTML = '<div class="t-top"><div><h2 id="tTitle">Class teachers</h2><p>Teachers who are mapped to the class come first in each list.</p></div><button type="button" class="x" id="tClose" aria-label="Close">✖</button></div><div class="t-list" id="tList">Opening…</div><div class="t-foot"><span id="tInfo" role="status"></span><button type="button" class="btn btn-gold" id="tSave" disabled>Save</button></div>';
+    dlg.innerHTML = '<div class="t-top"><div><h2 id="tTitle">Class teachers</h2><p>Teachers who are mapped to the class come first in each list.</p></div><button type="button" class="x" id="tClose" aria-label="Close">✖</button></div><div class="t-list" id="tList">Opening…</div><div class="t-foot"><span id="tInfo" role="status"></span><button type="button" class="btn btn-white" id="tPrint" disabled>Print / PDF</button><button type="button" class="btn btn-white" id="tExcel" disabled>Excel</button><button type="button" class="btn btn-gold" id="tSave" disabled>Save</button></div>';
     if (!dlg.open) dlg.showModal();
     var changed = function () { return Array.from(dlg.querySelectorAll("select")).filter(function (x) { return x.value !== x.dataset.was; }); };
     var leave = function () { return !changed().length || confirm("The changes are not saved. Leave without saving?"); };
@@ -179,14 +179,40 @@
       }).join("");
       var info = function () { var n = changed().length, none = d.classes.filter(function (c, i) { return !$("t" + i).value && !(c.now && c.now.from === "MAPPING"); }).length; $("tInfo").textContent = none ? none + " classes without a class teacher" : "Every class has a class teacher"; $("tSave").disabled = !n; };
       $("tList").onchange = info; info();
+      $("tPrint").disabled = $("tExcel").disabled = !d.classes.length;
       if (from) { var k = d.classes.findIndex(function (c) { return c.className === from.className && c.section === from.section; }); if (k >= 0) { $("t" + k).scrollIntoView({ block: "center" }); $("t" + k).focus(); } }
     }).catch(function (e) { if (dlg.open) $("tList").textContent = e.message; });
+    // Only what is saved goes on paper or into the file.
+    var out = function (fn) { return function () { if (changed().length) toast("Save the changes first"); else fn(data.classes); }; };
+    $("tPrint").onclick = out(printTeachers); $("tExcel").onclick = out(excelTeachers);
     $("tSave").onclick = function () {
       var b = this, list = changed().map(function (x) { var c = data.classes[+x.dataset.i]; return { className: c.className, section: c.section, empId: x.value }; });
       b.disabled = true; dlg.inert = true;
       api({ action: "saveClassTeachers", list: list }).then(function (r) { dlg.close(); toast(r.saved === 1 ? "Class teacher saved" : r.saved + " class teachers saved"); if ($("profile").open && !editing) openProfile(openId); })
         .catch(function (e) { b.disabled = false; toast(e.message); }).finally(function () { dlg.inert = false; });
     };
+  }
+
+  // [class, section, teacher, employee ID, is there a teacher]
+  function teacherList(classes) {
+    return classes.map(function (c) {
+      var n = c.now && c.now.name ? c.now : null;
+      return [clsName(c.className), c.section ? secName(c.className, c.section) : "", n ? n.name + (n.left ? " (not in the staff list now)" : "") : "Not set", n ? n.id : "", !!n];
+    });
+  }
+  function printTeachers(classes) {
+    var rows = teacherList(classes), none = rows.filter(function (r) { return !r[4]; }).length;
+    paper('<section class="sheet">' + head("Class teachers", yearName(), "") + '<div class="pr-count"><span>Classes and sections: <b>' + rows.length + "</b></span>" + (none ? "<span>Without a class teacher: <b>" + none + "</b></span>" : "") + '<span class="pr-by">' + printed() + "</span></div>" +
+      '<table class="pr-tbl pr-ct"><thead><tr><th>S.No</th><th>Class</th><th>Section</th><th>Class teacher</th><th>Employee ID</th></tr></thead><tbody>' + rows.map(function (r, i) {
+        return "<tr" + (r[4] ? "" : ' class="none"') + "><td>" + (i + 1) + "</td><td>" + esc(r[0]) + "</td><td>" + esc(r[1]) + "</td><td>" + esc(r[2]) + "</td><td>" + esc(r[3]) + "</td></tr>";
+      }).join("") + "</tbody></table></section>", "Class teachers " + yearName());
+  }
+  function excelTeachers(classes) {
+    if (!window.XLSX) return toast("Excel needs the internet. Try again.");
+    var ws = XLSX.utils.aoa_to_sheet([[GlobeGloss.school("BOTH")], ["Class teachers " + yearName()], [], ["S.No", "Class", "Section", "Class teacher", "Employee ID"]].concat(teacherList(classes).map(function (r, i) { return [i + 1].concat(r.slice(0, 4)); }))), wb = XLSX.utils.book_new();
+    ws["!cols"] = [6, 16, 12, 38, 16].map(function (w) { return { wch: w }; });
+    XLSX.utils.book_append_sheet(wb, ws, "Class teachers"); XLSX.writeFile(wb, "Globe_Class_Teachers_" + yearName() + ".xlsx");
+    toast("Class teachers saved in the Excel file");
   }
 
   window.GlobeView = { paint: paint, print: printOne, openTeachers: openTeachers };
