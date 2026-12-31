@@ -196,6 +196,8 @@
   <script src="globe_navy.js"></script>
   <link rel="stylesheet" href="globe_gloss.css">
   <script src="globe_gloss.js"></script>
+  <link rel="stylesheet" href="globe_timetable_edit.css">
+  <script src="globe_timetable_edit.js"></script>
 
 </head>
 <body>
@@ -208,6 +210,7 @@
     </div>
     <div class="top-actions">
       <button class="btn btn-white home-btn" onclick="goPortalHome()">← Home</button>
+      <button type="button" class="btn btn-gold" id="ttEditBtn">Edit</button>
       <button class="btn btn-gold" onclick="exportTimeTableExcel()">Excel</button>
       <button class="btn btn-cyan" id="pngBtn" onclick="downloadTimeTablePNG()">PNG</button>
       <button class="btn btn-glass" onclick="printTimeTable()">Print</button>
@@ -409,7 +412,7 @@
       } });
     }
 
-    var WING_NAMES = { PRIMARY: "Primary (1\u20135)", HIGH_SCHOOL: "High school (6\u201310)", HS_CO: "High school CO (6\u20139)", JUNIOR_COLLEGE: "Junior college", STUDY_HOURS: "Study hours" };
+    var WING_NAMES = { PRIMARY: "Primary (Nursery to 5)", HIGH_SCHOOL: "High school (6\u201310)", HS_CO: "High school CO (6\u20139)", JUNIOR_COLLEGE: "Junior college", STUDY_HOURS: "Study hours" };
     function classNo_(c) { var m = String(c).match(/\d+/); return m ? Number(m[0]) : 0; }
 
     // One day, all classes: classes with the same period times share a table.
