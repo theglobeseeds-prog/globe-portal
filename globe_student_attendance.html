@@ -341,9 +341,9 @@
     function drawDay() {
       buttons();
       if (!classes.length) return message("dayBody", D.mine ? "Your classes are not set yet" : "No students yet", D.mine ? "Ask the office to add your classes in Subject mapping. Your students will show here." : "First bring the students list into the portal from the Students page.");
-      var t = dayTotals(), h = D.holiday, colour = { P: "#6fc49d", L: "#f0b455", V: "#7fb0d2", A: "#ee7b70" };
+      var t = dayTotals(), h = D.holiday, one = h ? null : ["SCHOOL", "COLLEGE"].filter(function (w) { return D.wingOff && D.wingOff[w] && classes.some(function (c) { return / INTER$/.test(c.className) === (w === "COLLEGE"); }); })[0], colour = { P: "#6fc49d", L: "#f0b455", V: "#7fb0d2", A: "#ee7b70" };
       $("dayBody").innerHTML = '<div style="display:flex;flex-direction:column;gap:16px">' +
-        (h ? '<div class="note">' + esc(dayLong(D.date)) + " is a holiday (" + esc(h.name) + ")." + (D.canMark ? " You can still mark a class if it had school." : "") + (D.rows.some(function (r) { return r.off; }) ? " Classes marked before the holiday was given are not counted." : "") + "</div>" : "") +
+        (one ? '<div class="note">' + esc(dayLong(D.date)) + " is a holiday for the " + one.toLowerCase() + " only (" + esc(D.wingOff[one].name) + ").</div>" : "") + (h ? '<div class="note">' + esc(dayLong(D.date)) + " is a holiday (" + esc(h.name) + ")." + (D.canMark ? " You can still mark a class if it had school." : "") + (D.rows.some(function (r) { return r.off; }) ? " Classes marked before the holiday was given are not counted." : "") + "</div>" : "") +
         '<div class="hero-at"><div class="big"><b>' + (t.all ? pct(t.here, t.all) : "–") + "</b><span>" + (t.all ? t.here + " of " + t.all + " students came" : "No class is marked yet") + "<br>" + t.done + " of " + classes.length + (classes.length === 1 ? " class" : " classes") + " marked</span></div><div>" +
         mix(t, true) + '<div class="key">' + "PLVA".split("").map(function (k) { return '<span style="--c:' + colour[k] + '"><b>' + t[k] + "</b>" + WORD[k].toLowerCase() + "</span>"; }).join("") + "</div></div></div>" +
         '<div class="tiles">' + classes.map(function (c) {
@@ -645,7 +645,7 @@
     }
     document.querySelector(".tabs-bar").addEventListener("click", function (e) { var b = e.target.closest("[data-tab]"); if (b) showTab(b.dataset.tab); });
 
-    loadDay("").then(function () { if (D && D.mine && classes.length === 1 && (D.canMark || D.rows.length) && !D.holiday) openClass(classes[0].key); });
+    loadDay("").then(function () { if (D && D.mine && classes.length === 1 && (D.canMark || D.rows.length) && !(D.wingOff ? D.wingOff[/ INTER$/.test(classes[0].className) ? "COLLEGE" : "SCHOOL"] : D.holiday)) openClass(classes[0].key); });
   </script>
 </body>
 </html>

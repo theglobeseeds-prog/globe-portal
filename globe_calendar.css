@@ -1,0 +1,37 @@
+/* The Academic calendar tab of globe_holidays.html */
+.c-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 16px; }
+.c-tools .sel { width: auto; min-width: 128px; } .c-tools .gap { flex: 1; }
+.c-note { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 14px 18px; border-radius: 16px; color: #5d3c04; background: #fbf1dc; }
+.c-note.blue { color: #12304a; background: #e3edf4; } .c-note div { flex: 1 1 300px; } .c-note b { display: block; font-size: 16.5px; font-weight: 600; } .c-note .btn { flex: none; }
+.c-two { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 18px; align-items: start; }
+.c-two > div { display: grid; gap: 18px; min-width: 0; }
+.c-box { padding: 16px 18px 10px; } .c-box h2 { font-size: 18px; font-weight: 600; color: #12304a; } .c-box .c-ch { float: right; } .c-box h2 + p { margin: 2px 0 8px; color: #526270; font-size: 14.5px; }
+.c-m { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.c-m th { padding: 8px 4px; font-size: 13.5px; font-weight: 600; text-align: right; color: #526270; border-bottom: 1px solid #d6e0e7; vertical-align: bottom; line-height: 1.2; }
+.c-m td { padding: 8px 4px; text-align: right; border-bottom: 1px solid #e8eef2; } .c-m th:first-child, .c-m td:first-child { text-align: left; }
+.c-m td:last-child { font-weight: 600; color: #12304a; } .c-m tfoot td { font-weight: 600; color: #12304a; border-bottom: 0; border-top: 2px solid #d9a441; }
+.c-l h3 { margin: 14px 0 2px; font-size: 15px; font-weight: 600; color: #1f5f8b; }
+.c-r { display: grid; grid-template-columns: 116px minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; width: 100%; padding: 10px 4px; border: 0; border-bottom: 1px solid #e8eef2; text-align: left; font: inherit; color: inherit; background: none; }
+button.c-r { cursor: pointer; } button.c-r:hover { background: #f3f7fa; }
+.c-r .c-when { font-weight: 600; color: #12304a; font-variant-numeric: tabular-nums; } .c-r .c-when small, .c-r .c-what small { display: block; font-weight: 400; font-size: 13.5px; color: #526270; }
+.c-r > span { text-align: left; justify-self: stretch; } .c-r .c-what { font-weight: 500; overflow-wrap: anywhere; } .c-r .tags { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; } .c-r.auto { color: #526270; } .c-r.auto .c-when { font-weight: 500; color: #526270; }
+.c-r.draft { box-shadow: 3px 0 0 #d9a441 inset; padding-left: 12px; }
+.c-d { display: grid; grid-template-columns: minmax(0, 1fr) 158px 158px; gap: 6px 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid #e8eef2; } .c-d b { font-weight: 600; } .c-d small { display: block; color: #526270; }
+.c-d .inp { width: 100%; } .c-d.bad .inp { border-color: #b3372f !important; } .c-dates { grid-column: 1 / -1; }
+.c-pub label { display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; border-bottom: 1px solid #e8eef2; } .c-pub input { width: 20px; height: 20px; margin-top: 2px; flex: none; } .c-pub small { display: block; color: #526270; }
+.c-pub h3 { margin: 14px 0 4px; font-size: 16px; font-weight: 600; color: #12304a; } .c-pub ul { margin: 0; padding-left: 20px; }
+@media (max-width: 1000px) { .c-two { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) {
+  .c-tools .seg { order: 3; flex: 1 1 100%; } .c-tools .seg button { flex: 1; } .c-tools .btn { flex: 1; min-height: 44px; } .c-tools .gap { display: none; } .c-tools .sel { flex: 1 1 100%; }
+  .c-note .btn { flex: 1 1 100%; min-height: 46px; } .c-box { padding: 14px 12px 8px; } .c-r { grid-template-columns: 92px minmax(0, 1fr); } .c-r .tags { grid-column: 2; justify-content: flex-start; }
+  .c-m th { font-size: 12.5px; } .c-d { grid-template-columns: 1fr 1fr; } .c-d > div { grid-column: 1 / -1; }
+}
+/* the school's own paper: year plan and list of holidays */
+@media print {
+  .cp { color: #000; font-family: Outfit, sans-serif; } .cp-h { display: flex; align-items: center; justify-content: center; gap: 14px; } .cp-h img { height: 62px; }
+  .cp-h h1 { font-size: 29px; font-weight: 700; letter-spacing: 1.5px; line-height: 1.1; } .cp-h p { font-size: 13px; text-align: center; }
+  .cp h2 { margin: 10px 0 9px; text-align: center; font-size: 16.5px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; } .cp .dr { text-align: center; font-size: 11.5px; font-weight: 600; margin-bottom: 7px; }
+  .cp table { width: 100%; border-collapse: collapse; margin-bottom: 20px; } .cp th, .cp td { border: 1px solid #222; padding: 7px 6px; font-size: 12px; text-align: center; } .cp th { font-weight: 700; } .cp tr { break-inside: avoid; }
+  .cp .l { text-align: left; } .cp .mt th, .cp .mt td { padding: 8px 2px; font-size: 11.5px; } .cp .mt tr > :first-child { text-align: left; padding-left: 6px; width: 82px; font-weight: 700; } .cp .mt .b td { font-weight: 700; }
+  .cp .hl { margin-bottom: 5px; } .cp .hl td, .cp .hl th { padding: 1.5px 7px; font-size: 10.6px; line-height: 1.25; } .cp .hl .mo td { font-weight: 700; background: #eee; } .cp .ft { font-size: 10.5px; }
+}

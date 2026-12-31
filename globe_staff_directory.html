@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <script src="globe_secure.js"></script>
+  <script defer src="globe_staff_names.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>The Globe School & Junior College - Staff Directory & ID Card Portal</title>
@@ -440,6 +441,7 @@
       <div class="top-actions">
         <button class="btn btn-white home-btn" onclick="goPortalHome()">← Home</button>
         <button class="btn btn-gold" id="bulkIdBtn" onclick="openBulkIdModal()">Bulk ID Print (<span id="bulkBtnCount">0</span>)</button>
+        <button class="btn btn-glass" id="oldNamesBtn" style="display:none" onclick="GlobeOldNames.open()">Names in Reports</button>
         <button class="btn btn-glass" id="settingsBtn" onclick="openSettingsModal()">ID Card Settings</button>
         <button class="btn btn-glass" onclick="exportFullExcel()">Staff Excel</button>
         <button class="btn btn-glass" onclick="exportBankExcel()">Bank Payroll Excel</button>

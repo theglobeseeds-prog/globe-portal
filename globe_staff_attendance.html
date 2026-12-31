@@ -557,8 +557,8 @@
     }
 
     function expandHolidaysToMap(holidays) {
-      sheetHolidayMap = {};
-      sheetHolidayTitleMap = {};
+      sheetHolidayMap = { SCHOOL: {}, COLLEGE: {} };
+      sheetHolidayTitleMap = { SCHOOL: {}, COLLEGE: {} };
       (holidays || []).forEach(function (h) {
         var start = String(h.HolidayDate || "").slice(0, 10);
         var end = String(h.EndDate || h.HolidayDate || "").slice(0, 10);
@@ -575,15 +575,10 @@
           var ds = cur.getFullYear() + "-" +
             ("0" + (cur.getMonth() + 1)).slice(-2) + "-" +
             ("0" + cur.getDate()).slice(-2);
-          sheetHolidayMap[ds] = code;
-          sheetHolidayTitleMap[ds] = title;
+          ["SCHOOL", "COLLEGE"].forEach(function (w) { if (!h.Wing || h.Wing === w) { sheetHolidayMap[w][ds] = code; sheetHolidayTitleMap[w][ds] = title; } });
           cur.setDate(cur.getDate() + 1);
         }
       });
-      if (!sheetHolidayMap["2026-12-25"]) {
-        sheetHolidayMap["2026-12-25"] = "PH";
-        sheetHolidayTitleMap["2026-12-25"] = "Christmas";
-      }
     }
 
     function loadHolidaysFromSheet() {
@@ -595,8 +590,15 @@
         });
     }
 
-    function autoHolidayCode(dateStr) {
-      if (sheetHolidayMap[dateStr]) return sheetHolidayMap[dateStr];
+    // School staff follow the school's holidays, college staff the college's. All others (both, hostel, transport) are off only when both are off.
+    var wingOfStaff = null;
+    function wingOf(empId) {
+      if (!wingOfStaff || wingOfStaff.list !== staffList) { wingOfStaff = { list: staffList, of: {} }; staffList.forEach(function (s) { var w = up(s.Wing), a = /SCHOOL/.test(w), b = /COLLEGE/.test(w); wingOfStaff.of[up(s.EmpID)] = a === b ? "" : a ? "SCHOOL" : "COLLEGE"; }); }
+      return wingOfStaff.of[up(empId)] || "";
+    }
+    function fromList(map, dateStr, empId) { var w = empId ? wingOf(empId) : ""; return map[w || "SCHOOL"][dateStr] && map[w || "COLLEGE"][dateStr] || ""; }
+    function autoHolidayCode(dateStr, empId) {
+      var listed = fromList(sheetHolidayMap, dateStr, empId); if (listed) return listed;
       var p = dateStr.split("-"); if (p.length !== 3) return "";
       var y = Number(p[0]), m = Number(p[1]) - 1, d = Number(p[2]);
       var dow = new Date(y, m, d).getDay();
@@ -605,8 +607,8 @@
       return "";
     }
 
-    function getHolidayTooltip(ds, code) {
-      if (sheetHolidayTitleMap[ds]) return ds + " • " + code + " (" + sheetHolidayTitleMap[ds] + ")";
+    function getHolidayTooltip(ds, code, empId) {
+      var title = fromList(sheetHolidayTitleMap, ds, empId); if (title) return ds + " • " + code + " (" + title + ")";
       if (code === "H") return ds + " • Sunday Holiday";
       if (code === "SS") return ds + " • 2nd Saturday";
       if (code === "IN") return ds + " • Punched in, punch out pending";
@@ -777,8 +779,8 @@
       if (!punchRuleFrom) return;
       var today = dayText(new Date()), d = new Date(punchRuleFrom + "T00:00:00");
       for (var ds = punchRuleFrom; ds < today; d.setDate(d.getDate() + 1), ds = dayText(d)) {
-        if (autoHolidayCode(ds)) continue;
         staffList.forEach(function (s) {
+          if (autoHolidayCode(ds, s.EmpID)) return;
           var map = calMap[up(s.EmpID)], doj = String(s.DOJ || "").slice(0, 10);
           if (/^\d{4}-/.test(doj) && doj > ds) return;
           if (!map[ds] || map[ds] === "-") map[ds] = "A";
@@ -793,7 +795,7 @@
       var p = ym.split("-"), days = new Date(Number(p[0]), Number(p[1]), 0).getDate();
       staffList.forEach(function (s) {
         var id = up(s.EmpID); if (!calMap[id]) calMap[id] = {};
-        for (var d = 1; d <= days; d++) { var ds = ym + "-" + ("0" + d).slice(-2), h = autoHolidayCode(ds); if (h && !calMap[id][ds]) calMap[id][ds] = h; }
+        for (var d = 1; d <= days; d++) { var ds = ym + "-" + ("0" + d).slice(-2), h = autoHolidayCode(ds, id); if (h && !calMap[id][ds]) calMap[id][ds] = h; }
       });
       renderAllViews();
     }
@@ -804,11 +806,10 @@
       var p = ym.split("-"), days = new Date(Number(p[0]), Number(p[1]), 0).getDate(), count = 0;
       for (var d = 1; d <= days; d++) {
         var ds = ym + "-" + ("0" + d).slice(-2);
-        var code = sheetHolidayMap[ds];
-        if (!code) continue;
+        if (!sheetHolidayMap.SCHOOL[ds] && !sheetHolidayMap.COLLEGE[ds]) continue;
         count++;
         staffList.forEach(function (s) {
-          var id = up(s.EmpID); if (!calMap[id]) calMap[id] = {};
+          var id = up(s.EmpID), code = fromList(sheetHolidayMap, ds, id); if (!code) return; if (!calMap[id]) calMap[id] = {};
           if (["-", "A", "H", "PH", "SS"].indexOf(calMap[id][ds] || "-") === -1) return;   // came to work, or on leave
           undoStack.push({ empId: id, ds: ds, prev: calMap[id][ds] });
           calMap[id][ds] = code;
@@ -827,7 +828,7 @@
       document.getElementById("calMonth").value = prevYm;
       getVisibleStaff(null).forEach(function (s) {
         var id = up(s.EmpID); if (!calMap[id]) calMap[id] = {};
-        for (var d = 1; d <= days; d++) { var ds = prevYm + "-" + ("0" + d).slice(-2); undoStack.push({ empId: id, ds: ds, prev: calMap[id][ds] }); calMap[id][ds] = autoHolidayCode(ds) || "P"; }
+        for (var d = 1; d <= days; d++) { var ds = prevYm + "-" + ("0" + d).slice(-2); undoStack.push({ empId: id, ds: ds, prev: calMap[id][ds] }); calMap[id][ds] = autoHolidayCode(ds, id) || "P"; }
       });
       renderAllViews(); showToast("Filled " + prevYm + " (Sheet Holidays, Sun=H, 2nd Sat=SS, others=P)");
     }
@@ -858,9 +859,9 @@
 
     function onDateChange() { applyDateAttendanceToDaily(); renderDailyTable(); }
     function applyDateAttendanceToDaily() {
-      var dt = document.getElementById("attDate").value, def = autoHolidayCode(dt) || "-";
-      staffList.forEach(function (s) { dailyStatus[s.EmpID] = { status: def, remarks: "" }; });
-      allAttendance.forEach(function (r) { if (String(r.Date || "").trim().slice(0, 10) === dt && up(r.EmpID)) { var c = normCode(r.Status || def); dailyStatus[up(r.EmpID)] = { status: c === "-" ? def : c, remarks: r.Remarks || "" }; } });
+      var dt = document.getElementById("attDate").value, defOf = function (id) { return autoHolidayCode(dt, id) || "-"; };
+      staffList.forEach(function (s) { dailyStatus[s.EmpID] = { status: defOf(s.EmpID), remarks: "" }; });
+      allAttendance.forEach(function (r) { if (String(r.Date || "").trim().slice(0, 10) === dt && up(r.EmpID)) { var def = defOf(r.EmpID), c = normCode(r.Status || def); dailyStatus[up(r.EmpID)] = { status: c === "-" ? def : c, remarks: r.Remarks || "" }; } });
     }
     function onEmployeeSelectChange() { if (isSelfOnly) return; selectedEmpId = document.getElementById("selEmpSummary").value; renderAllViews(); }
     function getVisibleStaff(wingId) { var onlySel = document.getElementById("onlySelectedChk").checked, fw = wingId ? up(document.getElementById(wingId).value) : "ALL"; return staffList.filter(function (s) { return !(onlySel && selectedEmpId && up(s.EmpID) !== up(selectedEmpId)) && !(fw && fw !== "ALL" && up(s.Wing) !== fw); }); }
@@ -914,9 +915,9 @@
       var dtVal = document.getElementById("attDate").value;
       var now = new Date();
       var todayStr = now.getFullYear() + "-" + ("0" + (now.getMonth() + 1)).slice(-2) + "-" + ("0" + now.getDate()).slice(-2);
-      var autoHol = autoHolidayCode(dtVal);
 
       tb.innerHTML = rows.map(function (s) {
+        var autoHol = autoHolidayCode(dtVal, s.EmpID);
         var cur = dailyStatus[s.EmpID] || { status: "-", remarks: "" };
 
         var calCode = (calMap[up(s.EmpID)] && calMap[up(s.EmpID)][dtVal]) || "";
@@ -955,7 +956,7 @@
       return rows.map(function (s) {
         var id = up(s.EmpID), map = calMap[id] || {}, strip = "", away = [];
         for (var d = 1; d <= days; d++) {
-          var ds = ym + "-" + ("0" + d).slice(-2), c = map[ds] || autoHolidayCode(ds) || "-";
+          var ds = ym + "-" + ("0" + d).slice(-2), c = map[ds] || autoHolidayCode(ds, id) || "-";
           strip += '<i class="s-' + (c === "-" ? "N" : c) + '"></i>'; if (c === "A") away.push(d);
         }
         return '<button type="button" class="mr-p" onclick="openMonthOf(\'' + esc(id) + '\')"><span class="mr-n"><b>' + esc(s.FullName) + '</b><small>' + esc(s.EmpID) + '</small></span>' +
@@ -1008,9 +1009,9 @@
       for (var e = 0; e < firstDow; e++) html += '<div class="mini-day empty"></div>';
       for (var day = 1; day <= days; day++) {
         var ds = ym + "-" + ("0" + day).slice(-2);
-        var code = map[ds] || autoHolidayCode(ds) || "-";
+        var code = map[ds] || autoHolidayCode(ds, empId) || "-";
         var cls = VALID_CODES.indexOf(code) >= 0 || code === "IN" ? "c-" + code : "c-N";
-        var tip = esc(getHolidayTooltip(ds, code));
+        var tip = esc(getHolidayTooltip(ds, code, empId));
         html += '<button type="button" class="mini-day ' + cls + '" title="' + tip + '" onclick="' + (isReadOnly ? 'showToast(\'' + tip.replace(/'/g, "") + '\')' : 'openPicker(event,\'' + esc(empId) + '\',\'' + ds + '\')') + '">' +
           '<span class="d-num">' + day + '</span><span class="d-code">' + (code === "-" ? "" : code) + '</span></button>';
       }
@@ -1036,9 +1037,9 @@
         var cells = '<td class="nm at-who"><b>' + esc(s.FullName) + '</b><span>' + esc(s.EmpID) + '</span></td>';
         for (var day = 1; day <= days; day++) {
           var ds = ym + "-" + ("0" + day).slice(-2);
-          var code = map[ds] || autoHolidayCode(ds) || "-";
+          var code = map[ds] || autoHolidayCode(ds, id) || "-";
           var cls = VALID_CODES.indexOf(code) >= 0 || code === "IN" ? "c-" + code : "c-N";
-          cells += '<td title="' + esc(getHolidayTooltip(ds, code)) + '" class="cal-cell ' + cls + '" data-emp="' + esc(id) + '" data-ds="' + ds + '" onmousedown="onCalCellMouseDown(event)" onmouseenter="onCalCellMouseEnter(event)" onclick="if(!dragMoved)openPicker(event,\'' + esc(id) + '\',\'' + ds + '\')">' + code + '</td>';
+          cells += '<td title="' + esc(getHolidayTooltip(ds, code, id)) + '" class="cal-cell ' + cls + '" data-emp="' + esc(id) + '" data-ds="' + ds + '" onmousedown="onCalCellMouseDown(event)" onmouseenter="onCalCellMouseEnter(event)" onclick="if(!dragMoved)openPicker(event,\'' + esc(id) + '\',\'' + ds + '\')">' + code + '</td>';
         }
         return '<tr>' + cells + TOTALS.map(function (c) { return '<td class="tot">' + sum[c] + '</td>'; }).join("") + '</tr>';
       }).join("");
@@ -1048,7 +1049,7 @@
 
     function openPicker(ev, empId, ds) {
       if (isSelfOnly || isReadOnly) return;
-      ev.stopPropagation(); var prev = (calMap[empId] && calMap[empId][ds]) || autoHolidayCode(ds) || "-";
+      ev.stopPropagation(); var prev = (calMap[empId] && calMap[empId][ds]) || autoHolidayCode(ds, empId) || "-";
       pickerCtx = { empId: empId, ds: ds, prev: prev }; var who = staffList.find(function (s) { return up(s.EmpID) === empId; });
       document.getElementById("pickerLabel").innerText = (who ? who.FullName : empId) + ", " + new Date(ds + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" });
       var pop = document.getElementById("cellPicker"); pop.style.display = "block";
@@ -1059,7 +1060,7 @@
     function pickCode(code) { if (!pickerCtx) return; var id = pickerCtx.empId, ds = pickerCtx.ds; if (!calMap[id]) calMap[id] = {}; undoStack.push({ empId: id, ds: ds, prev: calMap[id][ds] }); calMap[id][ds] = code; closePicker(); renderAllViews(); }
     function undoPickerCell() { var last = undoStack.pop() || pickerCtx; if (!last) return closePicker(); if (!calMap[last.empId]) calMap[last.empId] = {}; if (last.prev) calMap[last.empId][last.ds] = last.prev; else delete calMap[last.empId][last.ds]; closePicker(); renderAllViews(); }
     function clearPickerCell() { if (!pickerCtx) return; var id = pickerCtx.empId, ds = pickerCtx.ds; if (calMap[id]) { undoStack.push({ empId: id, ds: ds, prev: calMap[id][ds] }); delete calMap[id][ds]; } closePicker(); renderAllViews(); showToast("— Cleared " + ds); }
-    function resetPickerToAuto() { if (!pickerCtx) return; var id = pickerCtx.empId, ds = pickerCtx.ds; if (!calMap[id]) calMap[id] = {}; var h = autoHolidayCode(ds); if (h) calMap[id][ds] = h; else delete calMap[id][ds]; closePicker(); renderAllViews(); }
+    function resetPickerToAuto() { if (!pickerCtx) return; var id = pickerCtx.empId, ds = pickerCtx.ds; if (!calMap[id]) calMap[id] = {}; var h = autoHolidayCode(ds, id); if (h) calMap[id][ds] = h; else delete calMap[id][ds]; closePicker(); renderAllViews(); }
 
     function saveDailyAttendance() {
       if (isSelfOnly || isReadOnly) return;
@@ -1095,7 +1096,7 @@
         var ds = ym + "-" + ("0" + d).slice(-2);
         staffList.forEach(function (s) {
           var id = up(s.EmpID);
-          var st = (calMap[id] && calMap[id][ds]) || autoHolidayCode(ds) || "-";
+          var st = (calMap[id] && calMap[id][ds]) || autoHolidayCode(ds, id) || "-";
           records.push({
             date: ds,
             empId: s.EmpID,
@@ -1180,8 +1181,8 @@
 
       var list = [];
       for (var d = 1; d <= days; d++) {
-        var ds = ym + "-" + ("0" + d).slice(-2), code = map[ds] || autoHolidayCode(ds) || "-";
-        list.push({ code: code, title: code === "PH" ? sheetHolidayTitleMap[ds] || "" : "" });
+        var ds = ym + "-" + ("0" + d).slice(-2), code = map[ds] || autoHolidayCode(ds, emp.EmpID) || "-";
+        list.push({ code: code, title: code === "PH" ? fromList(sheetHolidayTitleMap, ds, emp.EmpID) : "" });
       }
       GlobeGloss.monthCard({ emp: emp, ym: ym, days: list, first: new Date(Number(p[0]), Number(p[1]) - 1, 1).getDay(), sum: sum, pct: pct }).then(function (pic) {
         pic.save(emp.EmpID + "_Attendance_Overview_" + ym + ".png");
@@ -1213,8 +1214,8 @@
         var mp = mKey.split("-"), mdays = new Date(Number(mp[0]), Number(mp[1]), 0).getDate();
         for (var k = 1; k <= mdays; k++) {
           var ds = mKey + "-" + ("0" + k).slice(-2);
-          if (sheetHolidayMap[ds] === "PH" && sheetHolidayTitleMap[ds]) {
-            fyPh.push(ds + " (" + sheetHolidayTitleMap[ds] + ")");
+          if (fromList(sheetHolidayMap, ds, emp.EmpID) === "PH") {
+            fyPh.push(ds + " (" + fromList(sheetHolidayTitleMap, ds, emp.EmpID) + ")");
           }
         }
       });
@@ -1226,7 +1227,7 @@
 
     function exportCalendarExcel() {
       var ym = document.getElementById("calMonth").value || "MONTH", p = ym.split("-"), days = new Date(Number(p[0]), Number(p[1]), 0).getDate();
-      var rows = getVisibleStaff(null).map(function (s) { var obj = { "Emp ID": s.EmpID, "Employee Name": s.FullName, "Wing": s.Wing }, map = calMap[up(s.EmpID)] || {}; for (var d = 1; d <= days; d++) { var ds = ym + "-" + ("0" + d).slice(-2); obj[("0" + d).slice(-2)] = map[ds] || autoHolidayCode(ds) || "-"; } return obj; });
+      var rows = getVisibleStaff(null).map(function (s) { var obj = { "Emp ID": s.EmpID, "Employee Name": s.FullName, "Wing": s.Wing }, map = calMap[up(s.EmpID)] || {}; for (var d = 1; d <= days; d++) { var ds = ym + "-" + ("0" + d).slice(-2); obj[("0" + d).slice(-2)] = map[ds] || autoHolidayCode(ds, s.EmpID) || "-"; } return obj; });
       var ws = XLSX.utils.json_to_sheet(rows), wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Month_Register"); XLSX.writeFile(wb, "Globe_Month_Register_" + ym + ".xlsx");
     }
 
