@@ -143,6 +143,8 @@
   <link rel="stylesheet" href="globe_gloss.css">
   <script src="globe_gloss.js"></script>
   <script src="globe_staff_left.js"></script>
+  <style>.cl-ok{display:block;color:var(--muted);font-size:12.5px}.cl-box[hidden]{display:none}.cl-box p{margin:0;font-size:14.5px;color:var(--muted)}#clNot6{color:#7f5207;font-weight:500}#clNot6:empty{display:none}.cl-wrap{max-height:420px;overflow:auto}.cl-wrap table{width:100%;border-collapse:collapse}.cl-wrap th{position:sticky;top:0;z-index:1}.cl-wrap td small,.cl-un{display:block;color:var(--muted);font-size:12.5px}.cl-un{color:var(--danger);white-space:nowrap}.cl-odd .cl-q{background:#fdf0dc!important;border-color:#d9a441!important}
+  @media(max-width:700px){.cl-wrap{max-height:none;overflow:visible}.cl-wrap table,.cl-wrap tbody{display:block;width:100%;min-width:0!important}.cl-wrap thead{display:none}.cl-wrap tr{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--border)}.cl-wrap td{border:0!important;padding:0!important;text-align:left!important;background:none!important}.cl-wrap td:first-child{grid-column:1/-1}.cl-wrap td[data-l]::before{content:attr(data-l);display:block;font-size:12.5px;color:var(--muted)}.cl-wrap td:nth-child(3){grid-column:2/-1}.cl-wrap .inp{width:100%!important}}</style>
   <style>
     /* wide screens: content in the centre, title and buttons in line with it */
     @media screen and (min-width:1561px){
@@ -172,7 +174,7 @@
     <div class="kpi-grid">
       <div class="kpi-card" style="border-top-color:#1f5f8b;"><div class="kpi-title">Staff Count</div><div class="kpi-val" id="kStaff">0</div></div>
       <div class="kpi-card" style="border-top-color:#142636;"><div class="kpi-title">Gross Salary</div><div class="kpi-val" id="kGross">₹0</div></div>
-      <div class="kpi-card" style="border-top-color:#b3372f;"><div class="kpi-title">LOP Deduction</div><div class="kpi-val" id="kLop" style="color:#b3372f;">₹0</div></div>
+      <div class="kpi-card" style="border-top-color:#b3372f;"><div class="kpi-title">LOP and Lates Cut</div><div class="kpi-val" id="kLop" style="color:#b3372f;">₹0</div></div>
       <div class="kpi-card" style="border-top-color:#7f5207;"><div class="kpi-title">Advance Ded.</div><div class="kpi-val" id="kAdv" style="color:#7f5207;">₹0</div></div>
       <div class="kpi-card" style="border-top-color:#22704f;"><div class="kpi-title">Net Payable</div><div class="kpi-val" id="kNet" style="color:#22704f;">₹0</div></div>
     </div>
@@ -190,10 +192,19 @@
       </select>
       <input type="text" id="paySearch" class="inp" placeholder="Search Emp ID / Name..." oninput="renderPayrollTable()">
       <button class="btn btn-blue" id="recalcBtn" onclick="recalculateAllFromAttendance()">Recalculate LOP</button>
+      <button class="btn btn-white" id="clBtn" onclick="toggleCl()" hidden>Casual leave</button>
       <button class="btn btn-green" style="margin-left:auto;" id="savePayBtn" onclick="saveMonthlyPayroll()">Save Payroll</button>
     </div>
 
     <div class="gl-box" id="askLast" hidden></div>
+
+    <div class="approval-strip cl-box" id="clBox" hidden>
+      <div class="approval-head"><span>Casual leave for the year</span>
+        <div><button class="btn btn-white" id="clSix" onclick="fillSix()">Write 6 for all shown</button> <button class="btn btn-blue" id="clSave" onclick="saveCl()">Save casual leave</button></div></div>
+      <p id="clHelp"></p>
+      <p id="clNot6" role="status"></p>
+      <div class="cl-wrap"><table><thead><tr><th>Employee</th><th class="num">CL for the year</th><th class="num">Used before December 2026</th><th class="num" id="clMonth">This month</th><th class="num">Unpaid CL</th><th class="num">Left</th></tr></thead><tbody id="clTbody"></tbody></table></div>
+    </div>
 
     <!-- ADMIN APPROVALS QUEUE -->
     <div class="approval-strip" id="adminApprovalPanel" style="display:none;">
@@ -220,7 +231,7 @@
         <table>
           <thead>
             <tr>
-              <th>Month</th><th class="num">Gross</th><th class="num">LOP Ded.</th>
+              <th>Month</th><th class="num">Gross</th><th class="num">LOP and Lates</th>
               <th class="num">Bonus</th><th class="num">Advance</th><th class="num">Net Pay</th>
               <th>Status</th><th>Action</th>
             </tr>
@@ -236,7 +247,7 @@
           <tr>
             <th>Emp ID</th><th>Employee Name</th><th>Wing & Role</th>
             <th class="num">Salary</th><th class="num">Days</th><th class="num">P</th><th class="num">Hol</th><th class="num">HD</th>
-            <th class="num">CL</th><th class="num">LOP Days</th><th class="num">LOP Ded.</th>
+            <th class="num">CL</th><th class="num">LOP Days</th><th class="num">LOP Ded.</th><th class="num" title="4 lates in a month = 1 day cut">Lates</th>
             <th class="num">Bonus</th><th class="num">Advance</th><th class="num">Net Pay</th>
             <th>Slip / Status</th>
           </tr>
@@ -472,17 +483,80 @@
       document.getElementById("payMonth").value = y + "-" + m;
     }
 
+    // Casual leave. School, 2027-01-01: everybody had used the year's CL before December 2026, although June to November were entered as all present.
+    // So the whole quota counts as used before December, unless Admin gives another number. Months before December 2026 are as they were.
+    var CL_START = 6;      // the month in which a new quota starts: 6 = June, when the school opens (school, 2027-01-01). To change it, change only this number.
+    function clYear(ym) { var p = ym.split("-"); return Number(p[0]) - (Number(p[1]) < CL_START ? 1 : 0); }
+    function clMonths(ym) { var l = []; for (var i = 0; i < 12; i++) { var m = CL_START + i; l.push(clYear(ym) + (m > 12 ? 1 : 0) + "-" + ("0" + (m > 12 ? m - 12 : m)).slice(-2)); } return l; }
+    function monthName(m) { return new Date(2026, m - 1, 1).toLocaleDateString("en-IN", { month: "long" }); }
+    var CL_FROM = "2026-12", CL_YEAR = 6, clBefore = {}, clSaved = {}, clEdit = {};
+    function given(v) { return v !== "" && v !== null && v !== undefined; }
+    function quotaOf(s) { return given(s.AllowedCL) ? num(s.AllowedCL) : CL_YEAR; }
+    function toggleCl() { var b = document.getElementById("clBox"); b.hidden = !b.hidden; renderCl(); }
+    function clRows() { return getFilteredRows().map(function (x) { return x.r; }); }
+    function renderCl() {
+      if (document.getElementById("clBox").hidden || !isAdminEditor) return;
+      var ym = normMonth(document.getElementById("payMonth").value), odd = 0, name = ym ? new Date(ym + "-01T00:00:00").toLocaleDateString("en-IN", { month: "long" }) : "this month";
+      document.getElementById("clMonth").innerText = "CL in " + name;
+      document.getElementById("clHelp").textContent = CL_YEAR + " days a year, from " + monthName(CL_START) + ". All are taken as used before December 2026, so every CL from then is loss of pay. Only if someone had used fewer, write the number in \"Used before December\". A new " + CL_YEAR + " starts in " + monthName(CL_START) + " 2027.";
+      var tb = document.getElementById("clTbody"); tb.textContent = "";
+      clRows().forEach(function (r) {
+        var id = up(r.EmpID), s = clSaved[id] || {}, e = clEdit[id] || {}, tr = document.createElement("tr"); if (!given(s.q) || num(s.q) !== CL_YEAR) { odd++; tr.className = "cl-odd"; }
+        var td = function (t, sub, label) { var d = document.createElement("td"); if (label) { d.className = "num"; d.dataset.l = label; } d.append(t); if (sub) { var m = document.createElement("small"); m.textContent = sub; d.append(m); } tr.append(d); };
+        var box = function (k, saved, cls, label, hint) {
+          var i = document.createElement("input"); i.type = "number"; i.min = 0; i.max = 60; i.step = 0.5; i.className = "inp num-inp " + cls; i.setAttribute("aria-label", label + ", " + r.FullName); i.placeholder = hint; i.value = k in e ? e[k] : given(saved) ? saved : "";
+          i.oninput = function () { var x = clEdit[id] = clEdit[id] || {}; x[k] = i.validity.badInput ? "?" : i.value; if (x[k] === String(given(saved) ? saved : "")) delete x[k]; }; return i;
+        };
+        td(r.FullName, r.EmpID);
+        td(box("q", s.q, "cl-q", "CL for the year", ""), given(s.q) ? "" : "not saved, 6 is used", "CL for the year");
+        td(box("b", s.b, "", "CL used before December 2026", "all"), "", "Used before December 2026");
+        td(r.CLTaken, "", "CL in " + name); td(r.CLUnpaid, "", "Unpaid CL"); td(r.CLRemainingFY, "", "Left"); tb.append(tr);
+      });
+      document.getElementById("clNot6").textContent = odd ? odd + (odd === 1 ? " employee does" : " employees do") + ' not have 6 saved (yellow). Press "Write 6 for all shown", then Save.' : "";
+    }
+    function fillSix() { clRows().forEach(function (r) { var id = up(r.EmpID), s = clSaved[id] || {}, x = clEdit[id] = clEdit[id] || {}; if (given(s.q) && num(s.q) === CL_YEAR) delete x.q; else x.q = String(CL_YEAR); }); renderCl(); showToast("6 is written in the boxes. Press Save casual leave."); }
+    function saveCl() {
+      var bad = "", rows = [];
+      Object.keys(clEdit).forEach(function (id) {
+        var x = clEdit[id], o = { empId: id }, n = 0;
+        [["q", "allowedCL"], ["b", "clBefore"]].forEach(function (f) { if (!(f[0] in x)) return; var v = x[f[0]]; if (v === "" ? f[0] === "q" : !(Number(v) >= 0 && Number(v) <= 60 && Number(v) * 2 % 1 === 0)) bad = bad || id; o[f[1]] = v === "" ? "" : Number(v); n++; });
+        if (n) rows.push(o);
+      });
+      if (bad) return showToast(bad + ": give days from 0 to 60, half days allowed");
+      if (!rows.length) return showToast("Nothing was changed");
+      var btn = document.getElementById("clSave"); btn.disabled = true; btn.innerText = "Saving...";
+      fetch(SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, redirect: "follow", body: JSON.stringify({ action: "saveCasualLeave", rows: rows }) })
+        .then(function (r) { return r.json(); })
+        .then(function (res) { if (!res || !res.ok) throw new Error(res && res.error || "Not saved"); clEdit = {}; clearSessionCache(); showToast("Casual leave saved for " + res.count + (res.count === 1 ? " employee" : " employees")); loadPayrollSync(true); })
+        .catch(function (e) { showToast(e.message); })
+        .finally(function () { btn.disabled = false; btn.innerText = "Save casual leave"; });
+    }
+
     function getPriorFyClUsed(empId, ym) {
       var id = up(empId);
-      var fy = getFyKeyForMonth(ym);
+      var fy = clYear(ym), known = ym >= CL_FROM && fy === clYear(CL_FROM);
       var empMap = (fyClUsedByEmp[id] && fyClUsedByEmp[id][fy]) || {};
-      var sum = 0;
+      var sum = known ? num(clBefore[id]) : 0;
       Object.keys(empMap).forEach(function (mKey) {
-        if (mKey < ym) sum += num(empMap[mKey]);
+        if (mKey < ym && (!known || mKey >= CL_FROM)) sum += num(empMap[mKey]);
       });
       return sum;
     }
 
+    // School, 2027-01-01: 4 lates in a month = one day's pay, fewer than 4 are excused. 8 = two days. Each month starts from 0.
+    var LATES_A_DAY = 4, lateEdit = {};      // lateEdit: typed and not yet saved, by month and employee
+    function lateKey(r) { return r.MonthKey + "|" + up(r.EmpID); }
+    function onLates(idx, val) {
+      if (!isAdminEditor) return;
+      var r = payrollRows[idx], n = Number(val);
+      if (val !== "" && !(n >= 0 && n <= 99 && n % 1 === 0)) showToast("Lates: give a whole number"); else { r.Lates = num(val); lateEdit[lateKey(r)] = r.Lates; }
+      computeRow(r);
+      setTimeout(function () {      // the next box has the cursor by now; it keeps it
+        var at = document.activeElement, key = at && at.dataset.late; renderPayrollTable();
+        var box = key && document.querySelector('[data-late="' + key + '"]'); if (box) { box.focus(); box.select(); }
+      }, 0);
+    }
+    function lateNext(ev) { if (ev.key !== "Enter") return; var all = [].slice.call(document.querySelectorAll("[data-late]")), next = all[all.indexOf(ev.target) + 1]; if (next) next.focus(); else ev.target.blur(); }
     function computeRow(r) {
       var salary = num(r.MonthlySalary);
       var days = Math.max(1, num(r.MonthDays || 30));
@@ -490,17 +564,19 @@
       var half = num(r.HalfDay);
       var holidayDays = num(r.HolidayDays || 0);
       var clTaken = num(r.CLTaken);
-      var annualQuota = num(r.AllowedCL != null ? r.AllowedCL : 6);
+      var annualQuota = quotaOf(r);
 
       var priorCl = getPriorFyClUsed(r.EmpID, r.MonthKey);
       var remainingQuota = Math.max(0, annualQuota - priorCl);
       var paidCl = Math.min(clTaken, remainingQuota);
-      var excessCl = Math.max(0, clTaken - remainingQuota);
 
       var paidDays = present + (half * 0.5) + holidayDays + paidCl;
-      var lopDays = r._manualLop ? num(r.LOPDays) : Math.max(0, +(days - paidDays + excessCl).toFixed(2));
+      var lopDays = r._manualLop ? num(r.LOPDays) : Math.max(0, +(days - paidDays).toFixed(2));      // a CL above the quota is not in paidDays: cut once
+      r.CLUnpaid = +(clTaken - paidCl).toFixed(2);
       var lopDed = Math.round(lopDays * (salary / days));
-      var netPay = Math.max(0, Math.round(salary - lopDed + num(r.Bonus) - num(r.AdvanceDed)));
+      r.Lates = num(r.Lates); r.LateDays = Math.floor(r.Lates / LATES_A_DAY);
+      r.LateDeduction = Math.round(r.LateDays * (salary / days));
+      var netPay = Math.max(0, Math.round(salary - lopDed - r.LateDeduction + num(r.Bonus) - num(r.AdvanceDed)));
 
       r.HolidayDays = holidayDays;
       r.CLRemainingFY = Math.max(0, +(remainingQuota - paidCl).toFixed(2));
@@ -549,13 +625,15 @@
         else if (st === "H" || st === "PH" || st === "SS") bucket.HOL++;
       });
 
-      fyClUsedByEmp = {};
-      FY_MONTHS.forEach(function (mKey) {
+      fyClUsedByEmp = {}; clBefore = {}; clSaved = {};
+      staff.forEach(function (s) { var id = up(s.EmpID); clSaved[id] = { q: s.AllowedCL, b: s.CLBeforeDec2026 }; clBefore[id] = given(s.CLBeforeDec2026) ? num(s.CLBeforeDec2026) : quotaOf(s); });
+      // The year of the month shown counts too, when another year is chosen in the approvals box.
+      clMonths(FY_MONTHS[0]).concat(FY_MONTHS, clMonths(ym)).filter(function (m, i, l) { return l.indexOf(m) === i; }).forEach(function (mKey) {
         var savedM = {};
         savedPay.forEach(function (x) { if (normMonth(x.MonthKey) === mKey) savedM[up(x.EmpID)] = x; });
         staff.forEach(function (s) {
           var id = up(s.EmpID);
-          var fy = getFyKeyForMonth(mKey);
+          var fy = clYear(mKey);
           var clVal = savedM[id] && savedM[id].CLTaken != null
             ? num(savedM[id].CLTaken)
             : num((freshAttByMonthEmp[mKey] && freshAttByMonthEmp[mKey][id] && freshAttByMonthEmp[mKey][id].CL) || 0);
@@ -588,13 +666,14 @@
             HalfDay: ac.HD,
             HolidayDays: ac.HOL,
             CLTaken: ac.CL,
-            AllowedCL: num(s.AllowedCL != null ? s.AllowedCL : 6),
+            AllowedCL: quotaOf(s),
             Bonus: num((sp && sp.Bonus) || 0),
             AdvanceDed: num((sp && sp.AdvanceDed) || 0),
             AccountNo: s.AccountNo || (sp && sp.AccountNo) || "-",
             IFSCCode: s.IFSCCode || (sp && sp.IFSCCode) || "-",
             _manualLop: false
           };
+          rowObj.Lates = lateKey(rowObj) in lateEdit ? lateEdit[lateKey(rowObj)] : num(sp && sp.Lates);
           if (GlobeLeft.left(s)) { rowObj.Note = GlobeLeft.note(s, true); leftOf[id] = s; }
           return computeRow(rowObj);
         });
@@ -688,7 +767,7 @@
         return '<tr>' +
           '<td><b>' + formatMonthTitle(mKey) + '</b> <span style="color:var(--muted);font-size:13px;">(' + mKey + ')</span></td>' +
           '<td class="num">' + fmtINR(r.MonthlySalary) + '</td>' +
-          '<td class="num" style="color:var(--danger);">-' + fmtINR(r.LOPDeduction) + '</td>' +
+          '<td class="num" style="color:var(--danger);">-' + fmtINR(num(r.LOPDeduction) + num(r.LateDeduction)) + '</td>' +
           '<td class="num" style="color:var(--emerald-dark);">+' + fmtINR(r.Bonus) + '</td>' +
           '<td class="num" style="color:var(--danger);">-' + fmtINR(r.AdvanceDed) + '</td>' +
           '<td class="num net-col">' + fmtINR(r.NetPay) + '</td>' +
@@ -806,11 +885,12 @@
     }
 
     function renderPayrollTable() {
+      document.getElementById("clBtn").hidden = !isAdminEditor; renderCl();
       var list = getFilteredRows();
       var gross = 0, lop = 0, adv = 0, net = 0;
       list.forEach(function (item) {
         gross += num(item.r.MonthlySalary);
-        lop += num(item.r.LOPDeduction);
+        lop += num(item.r.LOPDeduction) + num(item.r.LateDeduction);
         adv += num(item.r.AdvanceDed);
         net += num(item.r.NetPay);
       });
@@ -821,7 +901,7 @@
       document.getElementById("kNet").innerText = fmtINR(net);
 
       var tb = document.getElementById("payrollTbody");
-      if (!list.length) { tb.innerHTML = '<tr><td colspan="15" style="text-align:center;padding:24px;">No payroll records found.</td></tr>'; return; }
+      if (!list.length) { tb.innerHTML = '<tr><td colspan="16" style="text-align:center;padding:24px;">No payroll records found.</td></tr>'; return; }
 
       var dis = isAdminEditor ? "" : " disabled";
       var ym = normMonth(document.getElementById("payMonth").value) || "2026-12";
@@ -840,9 +920,10 @@
           '<td class="num">' + r.Present + '</td>' +
           '<td class="num">' + (r.HolidayDays || 0) + '</td>' +
           '<td class="num">' + r.HalfDay + '</td>' +
-          '<td class="num">' + r.CLTaken + '</td>' +
+          '<td class="num">' + r.CLTaken + (r.CLUnpaid > 0 ? '<span class="cl-un">' + r.CLUnpaid + ' unpaid</span>' : '') + '</td>' +
           '<td class="num"><input class="inp num-inp" style="width:66px;" type="number" step="0.5" value="' + r.LOPDays + '"' + dis + ' onchange="onFieldChange(' + i + ',\'LOPDays\',this.value)"></td>' +
           '<td class="num" style="color:var(--danger);">' + fmtINR(r.LOPDeduction) + '</td>' +
+          '<td class="num"><input class="inp num-inp" style="width:66px;" type="number" min="0" max="99" step="1" data-late="' + i + '" aria-label="Lates of ' + String(r.FullName).replace(/["<&]/g, "") + '" value="' + (r.Lates || "") + '" placeholder="0"' + dis + ' onchange="onLates(' + i + ',this.value)" onkeydown="lateNext(event)">' + (r.LateDays ? '<span class="cl-un">' + r.LateDays + (r.LateDays === 1 ? " day, " : " days, ") + fmtINR(r.LateDeduction) + '</span>' : r.Lates ? '<span class="cl-ok">excused</span>' : '') + '</td>' +
           '<td class="num"><input class="inp num-inp" type="number" value="' + r.Bonus + '"' + dis + ' onchange="onFieldChange(' + i + ',\'Bonus\',this.value)"></td>' +
           '<td class="num"><input class="inp num-inp" type="number" value="' + r.AdvanceDed + '"' + dis + ' onchange="onFieldChange(' + i + ',\'AdvanceDed\',this.value)"></td>' +
           '<td class="num net-col">' + fmtINR(r.NetPay) + '</td>' +
@@ -882,7 +963,7 @@
       document.body.classList.toggle("block-print", !acc.canDownload);
 
       var totalEarnings = num(r.MonthlySalary) + num(r.Bonus);
-      var totalDeductions = num(r.LOPDeduction) + num(r.AdvanceDed);
+      var totalDeductions = num(r.LOPDeduction) + num(r.LateDeduction) + num(r.AdvanceDed);
 
       document.getElementById("slipBody").innerHTML =
         '<div class="slip-emp-bar">' +
@@ -896,13 +977,13 @@
           '<div>' +
             '<div><b>Bank Account:</b> ' + r.AccountNo + '</div>' +
             '<div><b>IFSC Code:</b> ' + r.IFSCCode + '</div>' +
-            '<div><b>CL Quota (FY):</b> ' + r.AllowedCL + ' day(s) | Remaining: ' + (r.CLRemainingFY != null ? r.CLRemainingFY : r.AllowedCL) + '</div>' +
+            '<div><b>CL for the year (from June):</b> ' + r.AllowedCL + ' day(s) | Remaining: ' + (r.CLRemainingFY != null ? r.CLRemainingFY : r.AllowedCL) + '</div>' +
           '</div>' +
           '<div style="text-align:right;">' +
             '<div><b>Payroll Period:</b> ' + monthLabel + ' (' + r.MonthKey + ')</div>' +
             '<div><b>Month Days:</b> ' + r.MonthDays + '</div>' +
             (leftOf[up(r.EmpID)] && GlobeLeft.last(leftOf[up(r.EmpID)]) ? '<div><b>Last working day:</b> ' + r.Note.slice(5) + '</div>' : '') +
-            '<div><b>Attendance:</b> P ' + r.Present + ' | Hol ' + (r.HolidayDays || 0) + ' | HD ' + r.HalfDay + ' | CL ' + r.CLTaken + '</div>' +
+            '<div><b>Attendance:</b> P ' + r.Present + ' | Hol ' + (r.HolidayDays || 0) + ' | HD ' + r.HalfDay + ' | CL ' + r.CLTaken + (r.CLUnpaid > 0 ? ' (' + r.CLUnpaid + ' unpaid)' : '') + '</div>' +
           '</div>' +
         '</div>' +
         '<div class="slip-ledger">' +
@@ -915,6 +996,7 @@
           '<div class="slip-col">' +
             '<div class="slip-col-head"><span>Deductions</span><span>Amount</span></div>' +
             '<div class="slip-line"><span>LOP Deduction (' + r.LOPDays + ' days)</span><span style="color:var(--danger);">-' + fmtINR(r.LOPDeduction) + '</span></div>' +
+            (r.Lates ? '<div class="slip-line"><span>Lates: ' + r.Lates + (r.LateDays ? ' (' + r.LateDays + (r.LateDays === 1 ? ' day)' : ' days)') : ' (excused)') + '</span><span style="color:var(--danger);">-' + fmtINR(r.LateDeduction) + '</span></div>' : '') +
             '<div class="slip-line"><span>Advance Deduction</span><span style="color:var(--danger);">-' + fmtINR(r.AdvanceDed) + '</span></div>' +
             '<div class="slip-line" style="background:#f8fafc;"><b>Total Deductions</b><b style="color:var(--danger);">-' + fmtINR(totalDeductions) + '</b></div>' +
           '</div>' +
@@ -965,6 +1047,7 @@
       var ym = normMonth(document.getElementById("payMonth").value);
       var btn = document.getElementById("savePayBtn");
       btn.disabled = true; btn.innerText = "Saving...";
+      var sent = payrollRows.map(function (r) { return [lateKey(r), r.Lates]; });
       fetch(SCRIPT_URL, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -974,6 +1057,7 @@
       .then(function (r) { return r.json(); })
       .then(function (res) {
         if (res && res.ok) {
+          sent.forEach(function (x) { if (lateEdit[x[0]] === x[1]) delete lateEdit[x[0]]; });
           clearSessionCache();
           showToast("Saved " + ym + " payroll!");
         } else {

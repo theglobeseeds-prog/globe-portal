@@ -631,7 +631,7 @@
         </div>
         <div class="f-grid">
           <div class="f-field"><label>Monthly Salary (₹)</label><input type="number" id="eSalary" class="inp" placeholder="e.g., 18000"></div>
-          <div class="f-field"><label>Allowed CL / Month</label><input type="number" id="eCL" class="inp" value="1"></div>
+          <div class="f-field"><label>Casual leave (CL) for the year</label><input type="number" id="eCL" class="inp" value="6" min="0" step="0.5"></div>
           <div class="f-field">
             <label>Employment Status</label>
             <select id="eStatus" class="sel uc" onchange="showLastDay()">
@@ -1291,7 +1291,7 @@
             '<colgroup><col style="width:33.33%"><col style="width:33.33%"><col style="width:33.34%"></colgroup>' +
             '<tr>' + pCell("Employment Type", s.EmploymentType) + pCell("Highest Qualification", s.Qualification) + pCell("Professional Qual.", s.ProfQualification) + '</tr>' +
             '<tr>' + pCell("Previous Institution", s.PrevInstitution, 2) + pCell("Total Experience", expText) + '</tr>' +
-            '<tr>' + pCell("Main Subject / Dept", s.SubjectDept) + pCell("Handling Classes", s.HandlingClasses) + pCell("Allowed CL / Month", s.AllowedCL !== "" && s.AllowedCL != null ? s.AllowedCL : "1") + '</tr>' +
+            '<tr>' + pCell("Main Subject / Dept", s.SubjectDept) + pCell("Handling Classes", s.HandlingClasses) + pCell("Casual leave for the year", s.AllowedCL !== "" && s.AllowedCL != null ? s.AllowedCL : "6") + '</tr>' +
             '<tr>' + pCell("Assigned Bus / Route", (s.AssignedBus || "-") + (s.BusRoute ? " (" + s.BusRoute + ")" : "")) + pCell("DL Number / Expiry", (s.DLNumber || "-") + (s.DLExpiry ? " / " + fmtDate(s.DLExpiry) : "")) + pCell("Badge Number", s.BadgeNo) + '</tr>' +
             '<tr>' + pCell("Hostel Block", s.HostelBlock) + pCell("Assigned Floor", s.HostelFloor) + pCell("Duty Shift", s.DutyShift) + '</tr>' +
           '</table>' +
@@ -1346,7 +1346,7 @@
       document.getElementById("editNameTitle").innerText = up(currentModalEmp.FullName);
       document.getElementById("editIdSub").innerText = up(currentModalEmp.EmpID) + " • " + up(currentModalEmp.Category);
       document.getElementById("eSalary").value = currentModalEmp.MonthlySalary || "";
-      document.getElementById("eCL").value = currentModalEmp.AllowedCL !== "" ? currentModalEmp.AllowedCL : 1;
+      document.getElementById("eCL").value = currentModalEmp.AllowedCL !== "" && currentModalEmp.AllowedCL != null ? currentModalEmp.AllowedCL : 6;
       document.getElementById("eStatus").value = up(currentModalEmp.Status || "ACTIVE");
       document.getElementById("eLast").value = GlobeLeft.last(currentModalEmp); showLastDay();
       document.getElementById("eWing").value = up(currentModalEmp.Wing || "GLOBE SCHOOL");
@@ -1451,7 +1451,7 @@
         return {
           "S.No": idx + 1, "Emp ID": s.EmpID, "Employee Name": s.FullName, "Wing": s.Wing,
           "Designation": s.Designation, "Monthly Salary": s.MonthlySalary || 0,
-          "Allowed CL": s.AllowedCL || 1, "Account Holder Name": s.BankHolderName,
+          "CL for the year": s.AllowedCL !== "" && s.AllowedCL != null ? s.AllowedCL : 6, "Account Holder Name": s.BankHolderName,
           "Bank Name": s.BankName, "Branch": s.BankBranch, "Account Number": String(s.AccountNo || ""),
           "IFSC Code": s.IFSCCode, "Status": s.Status || "ACTIVE"
         };
