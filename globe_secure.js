@@ -65,12 +65,21 @@
     return /^get[A-Z]/.test(act) ? K.read(window, body, send) : K.write(window, body, send);
   }
 
-  function send(body) {
+  // When many requests go at once, Google sometimes sends one back to us as an opened link (GET). doGet then says "Please login from the
+  // portal", although the login is fine. So that answer never ends a login. Reading is asked again; a save is not sent twice, it may be done.
+  function lost(body, n) {
+    var act = String(body.action || ""), read = /^get[A-Z]/.test(act) || act === "passkeyChallenge";
+    if (read && n < 3) return new Promise(function (ok) { setTimeout(ok, 500 * (n + 1) + Math.random() * 500); }).then(function () { return send(body, n + 1); });
+    return new Response(JSON.stringify({ ok: false, code: "NO_ANSWER", error: read || /login$/i.test(act) ? "The server did not answer. Please try again." : "The answer did not come. It may be saved already. Please look first, and do it again only if it is missing." }), { headers: { "Content-Type": "application/json" } });
+  }
+
+  function send(body, n) {
     body.token = getToken();
     return realFetch(call.url, {
       method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, redirect: "follow", body: JSON.stringify(body)
     }).then(function (res) {
       return res.clone().json().then(function (d) {
+        if (d && d.code === "LOGIN_REQUIRED" && d.error === "Please login from the portal.") return lost(body, n || 0);
         if (d && d.token) { try { sessionStorage.setItem("globeToken", d.token); } catch (e) {} }
         if (d && d.tempPassword) showTempPassword(d.empId, d.tempPassword);
         if (d && d.code === "LOGIN_REQUIRED" && body.action !== "login") toLogin();
