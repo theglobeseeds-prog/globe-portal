@@ -479,6 +479,7 @@
       { id: "duty_desk", short: "Coordination", name: "Coordination", desc: "Teachers for absent teachers, one-day period changes, question papers, answer scripts and marks progress.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL"], duty: ["COORDINATOR", "CAMPUS", "CO"], file: "globe_duties.html", live: true },
       { id: "campus_care", short: "Care", name: "Campus Care", desc: "Sick students, parent counselling and display boards.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL"], duty: ["CAMPUS", "CO"], file: "globe_care.html", live: true },
       { id: "diary", short: "Class diary", name: "Class Diary", desc: "Homework, assignments and what was taught today.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "TEACHER"], file: "globe_class_diary.html", live: true },
+      { id: "t_diary", short: "My diary", name: "Teacher’s Diary", desc: "Lesson, activities and homework of every period, approved by the Principal.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "TEACHER"], duty: ["COORDINATOR", "CAMPUS", "CO"], file: "globe_teacher_diary.html", live: true },
       { id: "my_class", short: "My class", name: "My Class", desc: "Absent today, leave requests and messages from parents.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "TEACHER"], file: "globe_my_class.html", live: true },
       { id: "news", short: "News", name: "Announcements & Events", desc: "What parents read: announcements, events and achievements.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL"], file: "globe_announcements.html", live: true },
       { id: "gallery", short: "Gallery", name: "Photo Gallery", desc: "Photos of school events, only for parents who signed in.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "TEACHER"], file: "globe_gallery.html", live: true },
@@ -493,7 +494,7 @@
       ["staff", "Staff", ["staff_reg", "staff_dir", "staff_attendance", "staff_payroll", "emp_leave", "self_att", "pw_req"]],
       ["money", "Fees and accounts", ["stu_fee", "exp_book"]],
       ["stu", "Students", ["stu_list", "stu_adm", "stu_att", "my_class"]],
-      ["class", "Classes and exams", ["duty_desk", "subject_map", "timetable", "diary", "stu_exam"]],
+      ["class", "Classes and exams", ["duty_desk", "subject_map", "timetable", "t_diary", "diary", "stu_exam"]],
       ["par", "Parents and events", ["parents", "news", "gallery", "fest"]],
       ["camp", "School and campus", ["campus_care", "holidays", "hostel_mod", "bus_mod", "furniture", "signs"]]
     ];
@@ -740,6 +741,7 @@
       duty_desk: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
       campus_care: '<path d="M12 20s-7-4.4-7-9.5A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.5C19 15.6 12 20 12 20zM12 10.5v5M9.5 13h5"/>',
       diary: '<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM9 8h6M9 12h6"/>',
+      t_diary: '<path d="M6 3h12v18H6zM6 7H4M6 12H4M6 17H4M9.500 8h5M9.500 12h5M9.500 16l1.500 1.500 3-3"/>',
       my_class: '<path d="M4 5h16v11H10l-4 4v-4H4zM8.500 9h7M8.500 12h4"/>',
       news: '<path d="M4 10v4h3l8 4V6l-8 4zM18 9.500a4 4 0 010 5"/>',
       gallery: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 16l5-5 4 4 2-2 5 4"/><circle cx="15.500" cy="9" r="1.300"/>',
