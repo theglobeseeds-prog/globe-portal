@@ -406,8 +406,7 @@
 
     var staffList = [], allAttendance = [], dailyStatus = {}, calMap = {}, undoStack = [];
     var punchRuleFrom = "";   // from the server: first day of the punch in + punch out rule, "" = off
-    var sheetHolidayMap = {};
-    var sheetHolidayTitleMap = {};
+    var sheetHolidayMap = { SCHOOL: {}, COLLEGE: {} }, sheetHolidayTitleMap = { SCHOOL: {}, COLLEGE: {} };      // an employee's own month is drawn before the holidays come
     var selectedEmpId = "", pickerCtx = null;
     var isDraggingCal = false, dragMoved = false, dragStart = null, dragEnd = null;
 
