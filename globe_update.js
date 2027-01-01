@@ -4,12 +4,12 @@
    2. Only then the running files are looked at. It counts when all come from the same publish and that is more than 10 minutes old
       (GitHub's copies live 10 minutes), or when two looks with a minute between them find the same.
    A look that fails, finds files of two publishes, or gets a copy older than what is running, changes nothing. Then: a page that stayed behind is let go; Home is loaded
-   again when nobody is in the middle of something, once for the same version and at most three times in an hour; else a line with a button.
+   again when nobody is in the middle of something, once for the same version and at most three times in an hour; else a line with a button, on Home too.
    sessionStorage "appNew": which version was loaded and when. No name in it. */
 (function () {
   if (!("caches" in window) || !window.crypto || !crypto.subtle || !window.GlobeKeep) return;
-  var EVERY = 900000, GAP = 300000, FIRST = 60000, AGAIN = 65000, OLD = 600000, SAME = 120000, GIVE_UP = 1800000, ONCE = 3600000, IDLE = 20000;
-  var home = null, kept = new WeakMap(), last = {}, known = "", at = 0, looking = false, wait = 0, mixed = 0, next = "", again = 0, ticking = 0, newest = 0;      // newest: when the running files were published
+  var EVERY = 900000, GAP = 60000, LOST = 5000, FIRST = 60000, AGAIN = 65000, OLD = 600000, SAME = 120000, GIVE_UP = 1800000, ONCE = 3600000, IDLE = 20000;
+  var home = null, kept = new WeakMap(), last = {}, known = "", at = 0, looking = false, wait = 0, mixed = 0, next = "", again = 0, ticking = 0, lost = 0, strip = null, newest = 0;      // newest: when the running files were published
   var sent = 0, asked = 0, used = Date.now(), front = 0, typed = [];
 
   /* ---------- the files that are running ---------- */
@@ -36,7 +36,10 @@
       if (!r.ok) throw new Error("no answer");
       var tag = r.headers.get("etag") || r.headers.get("last-modified") || String(at);
       if (tag !== known || wait) return compare(tag);
-    }).catch(function () { last = {}; if (wait) later(); }).then(function () { looking = false; });
+    }).then(function () { lost = 0; }, function () {                                          // a phone that wakes up has no internet for some seconds: soon again, then slower
+      last = {}; if (wait) return later();
+      lost = Math.min(lost ? lost * 3 : LOST, EVERY); again = setTimeout(look, lost);
+    }).then(function () { looking = false; });
   }
   function later() { wait = Math.min(wait ? wait * 2 : AGAIN, EVERY); clearTimeout(again); again = setTimeout(look, wait); }
   function compare(tag) {
@@ -80,23 +83,36 @@
     if (document.hidden || inside() || sent || asked || window.pendingUser || GlobeKeep.unsaved()) return true;
     if (used > front && Date.now() - used < IDLE) return true;                                  // someone is using it; just come back and nothing touched yet is fine
     var a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.value) return true;
-    typed = typed.filter(function (n) { return seen(n) && n.value; });
-    return typed.length > 0 || document.getElementById("userMenu").open || [].some.call(document.querySelectorAll("dialog[open],.modal-overlay,.gw-over,button:disabled"), seen);
+    return words() || document.getElementById("userMenu").open || [].some.call(document.querySelectorAll("dialog[open],.modal-overlay,.gw-over,button:disabled"), seen);
   }
   function note() { try { var o = JSON.parse(sessionStorage.getItem("appNew")); if (o && Date.now() - o.at < ONCE) return o; } catch (e) {} return { n: 0 }; }
-  function tried() { var o = note(); return o.v === next || o.n >= 3; }      // the same version once, and never more than three times in an hour
+  function done() { return note().v === next; }                               // the same version once in an hour, also with the button
+  function tried() { return done() || note().n >= 3; }                       // by itself never more than three times in an hour
   function load() { try { sessionStorage.setItem("appNew", JSON.stringify({ v: next, at: Date.now(), n: note().n + 1 })); if (!sessionStorage.getItem("appNew")) return; } catch (e) { return; } location.reload(); }      // without the note it could go on for ever
   function tick() {
     clearTimeout(ticking);
     var page = inside() && GlobeKeep.isOld();
     if (next && !tried() && !busy()) return load();
-    if (inside() && (next && !tried() || page)) GlobeKeep.line("There is a new version of this page.", "Update", press); else GlobeKeep.line("");
-    if (next && !tried() || GlobeKeep.isOld(true)) ticking = setTimeout(tick, 3000);
+    if (inside() && (next && !done() || page)) say("There is a new version of this page."); else say(!inside() && next && !done() ? "There is a new version." : "");
+    if (next && !done() || GlobeKeep.isOld(true)) ticking = setTimeout(tick, 3000);
   }
+  // The line: over an open page, or at the top of Home, where it stays while Home is scrolled. Empty text takes it away.
+  function say(text) {
+    var home = !inside(); GlobeKeep.line(home ? "" : text, "Update", press); if (!home) text = "";
+    if (!strip) {
+      if (!text) return;
+      strip = document.createElement("div"); strip.className = "gk-bar"; strip.setAttribute("role", "status"); strip.style.cssText = "position:sticky;top:0;z-index:50";
+      var b = document.createElement("button"); b.type = "button"; b.textContent = "Update"; b.onclick = press; strip.append(document.createElement("span"), b);
+      document.getElementById("dashScreen").prepend(strip);
+    }
+    if (strip.firstChild.textContent !== text) strip.firstChild.textContent = text;
+    strip.hidden = !text;
+  }
+  function words() { typed = typed.filter(function (n) { return seen(n) && n.value; }); return typed.length > 0; }      // typed in Home and still there
   function press() {
-    if (sent || GlobeKeep.sending()) return GlobeKeep.line("Saving now. Press again in a moment.", "Update", press);
-    if (GlobeKeep.unsaved() && !confirm("What you typed is not saved. It will be cleared. Update now?")) return;
-    if (next && !tried()) load(); else { GlobeKeep.renew(); tick(); }
+    if (sent || GlobeKeep.sending()) return say(inside() ? "Saving now. Press again in a moment." : "Please wait. Press again in a moment.");
+    if ((GlobeKeep.unsaved() || words()) && !confirm("What you typed is not saved. It will be cleared. Update now?")) return;
+    if (next && !done()) load(); else { GlobeKeep.renew(); tick(); }
   }
 
   /* ---------- what is going on in Home ---------- */
@@ -116,7 +132,7 @@
     var f = e.target; if (f.tagName !== "IFRAME") return;
     kept.delete(f); setTimeout(function () { try { if (f.isConnected && f.contentDocument) remember(f.contentDocument).then(function (o) { kept.set(f, o); }); } catch (x) {} }, 1000);
   }, true);
-  document.addEventListener("visibilitychange", function () { if (document.hidden) return; front = Date.now(); if (Date.now() - at > (wait || GAP)) look(); tick(); });
+  document.addEventListener("visibilitychange", function () { if (document.hidden) return; front = Date.now(); if (Date.now() - at > (lost ? LOST : wait ? AGAIN : GAP)) look(); tick(); });
   window.addEventListener("load", function () {
     setTimeout(function () { remember(document).then(function (o) { home = o; }); }, 1000);
     setTimeout(look, FIRST); setInterval(function () { if (Date.now() - at >= EVERY - 1000) look(); }, 60000);
