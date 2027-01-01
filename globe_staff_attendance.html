@@ -216,6 +216,18 @@
       max-width: 280px;
     }
 
+    /* search for the list itself, just above it */
+    .at-find { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 0 18px 14px; }
+    .at-find label { position: relative; flex: 0 1 300px; min-width: 0; }
+    .at-find input { width: 100%; min-height: 42px; padding-right: 44px !important; }
+    .at-find label button { position: absolute; right: 2px; top: 1px; width: 40px; height: 40px; border: 0; background: none; color: var(--muted); font-size: 15px; cursor: pointer; }
+    .at-find [hidden] { display: none !important; }
+    .at-find span { font-size: 14.5px; color: var(--muted); }
+    .at-find .sel { min-height: 42px; }
+    .at-who-fill { padding: 6px 10px; font-size: 14px; color: var(--muted); }
+    .at-who-fill:empty { display: none; }
+    @media (max-width: 700px) { .at-find { padding: 0 14px 14px; } .at-find { gap: 8px; } .at-find label { flex: 1 1 100%; } .at-find input { min-height: 46px; } .at-find label button { height: 44px; } .at-find .sel { flex: 1 1 calc(50% - 4px); min-width: 0; } .at-find span { flex: 1; } }
+
     @media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } .emp-sum-grid { grid-template-columns: 1fr; } }
     @media (max-width: 600px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
   </style>
@@ -290,15 +302,17 @@
       <div class="at-card">
         <div class="at-bar">
           <label class="at-f">Date<input type="date" id="attDate" class="inp" onchange="onDateChange()"></label>
-          <label class="at-f">Wing<select id="dWing" class="sel" onchange="renderDailyTable()">
-            <option value="ALL">All wings</option><option value="GLOBE SCHOOL">Globe School</option>
-            <option value="GLOBE JUNIOR COLLEGE">Globe Junior College</option><option value="BOTH (SCHOOL & COLLEGE)">Both (school and college)</option>
-            <option value="HOSTEL">Hostel</option><option value="TRANSPORT">Transport</option>
-          </select></label>
           <span class="grow"></span>
           <button class="btn btn-white" id="resetAllBtn" onclick="clearAllDaily()">Clear all marks</button>
           <button class="btn btn-white" id="markAllPBtn" onclick="markAllDaily('P')">Mark all present</button>
           <button class="btn btn-gold wide" id="saveAttBtn" onclick="saveDailyAttendance()">Save attendance</button>
+        </div>
+        <div class="at-find" id="dFindBox">
+          <label><input type="text" id="dFind" class="inp" placeholder="Search name or ID" aria-label="Search this list by name or ID" autocomplete="off" spellcheck="false" oninput="onFind('d')" onkeydown="if(event.key==='Escape')clearFind('d')"><button type="button" id="dFindX" aria-label="Clear search" onclick="clearFind('d')" hidden>✖</button></label>
+          <select id="dWing" class="sel" aria-label="Wing" onchange="onFind('d')"></select>
+          <select id="dCat" class="sel" aria-label="Category" onchange="onFind('d')"></select>
+          <span id="dFindN" role="status"></span>
+          <button type="button" class="btn btn-white" id="dReset" onclick="resetFind('d')" hidden>Reset</button>
         </div>
         <div class="table-wrap">
           <table class="at-list">
@@ -319,21 +333,29 @@
             <option value="S">Sick leave</option><option value="EL">Earned leave</option><option value="PL">Paternity leave</option><option value="HD">Half day</option>
           </select></label>
           <details class="at-tools" id="fillTools">
-            <summary class="btn btn-white">Fill days</summary>
+            <summary class="btn btn-white" id="fillLabel">Fill days</summary>
             <div>
-              <button class="btn btn-white" id="autoSunBtn" onclick="applyAutoHolidaysForMonth()">Sundays and 2nd Saturdays</button>
+              <p class="at-who-fill" id="fillWho"></p>
+              <button class="btn btn-white" id="autoSunBtn" onclick="applyAutoHolidaysForMonth(true)">Sundays and 2nd Saturdays</button>
               <button class="btn btn-white" id="sheetHolBtn" onclick="applySheetHolidaysToMonth()">Holidays from the list</button>
               <button class="btn btn-white" id="bulkPrevBtn" onclick="bulkFillPastMonth()">Whole previous month</button>
             </div>
           </details>
           <button class="btn btn-white" id="selfViewToggleBtn" style="display:none;" onclick="toggleSelfCalendarView()">Table view</button>
           <span class="grow"></span>
-          <button class="btn btn-white" onclick="exportCalendarExcel()">Month Excel</button>
+          <button class="btn btn-white" id="monthExcelBtn" onclick="exportCalendarExcel()">Month Excel</button>
           <button class="btn btn-gold wide" id="saveCalBtn" onclick="saveMonthRegisterToSheet()">Save month</button>
         </div>
         <div class="at-key" aria-label="Short forms">
           <span><b class="c-P">P</b>Present</span><span><b class="c-A">A</b>Absent</span><span><b class="c-H">H</b>Holiday (Sunday)</span><span><b class="c-PH">PH</b>Festival holiday</span><span><b class="c-SS">SS</b>Second Saturday</span><span><b class="c-CL">CL</b>Casual leave</span><span><b class="c-S">S</b>Sick leave</span><span><b class="c-EL">EL</b>Earned leave</span><span><b class="c-PL">PL</b>Paternity leave</span><span><b class="c-HD">HD</b>Half day</span><span><b class="c-IN">IN</b>Punch out pending</span>
           <span id="calHint"></span>
+        </div>
+        <div class="at-find" id="mFindBox">
+          <label><input type="text" id="mFind" class="inp" placeholder="Search name or ID" aria-label="Search this list by name or ID" autocomplete="off" spellcheck="false" oninput="onFind('m')" onkeydown="if(event.key==='Escape')clearFind('m')"><button type="button" id="mFindX" aria-label="Clear search" onclick="clearFind('m')" hidden>✖</button></label>
+          <select id="mWing" class="sel" aria-label="Wing" onchange="onFind('m')"></select>
+          <select id="mCat" class="sel" aria-label="Category" onchange="onFind('m')"></select>
+          <span id="mFindN" role="status"></span>
+          <button type="button" class="btn btn-white" id="mReset" onclick="resetFind('m')" hidden>Reset</button>
         </div>
         <div class="table-wrap" id="calWrap">
           <table id="calTable"><thead id="calThead"></thead><tbody id="calTbody"></tbody></table>
@@ -353,6 +375,13 @@
         <div class="at-bar">
           <label class="at-f">Date<input type="date" id="logDate" class="inp" onchange="loadSelfieLogs()"></label>
           <button class="btn btn-white" onclick="loadSelfieLogs()">Load again</button>
+        </div>
+        <div class="at-find" id="sFindBox">
+          <label><input type="text" id="sFind" class="inp" placeholder="Search name or ID" aria-label="Search this list by name or ID" autocomplete="off" spellcheck="false" oninput="onFind('s')" onkeydown="if(event.key==='Escape')clearFind('s')"><button type="button" id="sFindX" aria-label="Clear search" onclick="clearFind('s')" hidden>✖</button></label>
+          <select id="sWing" class="sel" aria-label="Wing" onchange="onFind('s')"></select>
+          <select id="sCat" class="sel" aria-label="Category" onchange="onFind('s')"></select>
+          <span id="sFindN" role="status"></span>
+          <button type="button" class="btn btn-white" id="sReset" onclick="resetFind('s')" hidden>Reset</button>
         </div>
         <div class="table-wrap">
           <table class="at-list">
@@ -544,6 +573,7 @@
           var el = document.getElementById(id);
           if (el) el.classList.add("read-only-hide");
         });
+        ["dFindBox", "mFindBox", "sFindBox"].forEach(function (id) { document.getElementById(id).style.display = "none"; });
         switchTab("CALENDAR");
       } else if (isViewAllReadOnly) {
         banner.style.display = "block";
@@ -650,6 +680,7 @@
         staffList = staffList.filter(function (s) { return up(s.EmpID) === myId; });
       }
 
+      fillFilters();
       var sel = document.getElementById("selEmpSummary");
       sel.innerHTML = '<option value="">-- Select Employee --</option>' + staffList.map(function (s) {
         return '<option value="' + esc(s.EmpID) + '">' + esc(s.EmpID) + ' - ' + esc(s.FullName) + '</option>';
@@ -790,11 +821,11 @@
     }
     function dayText(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
 
-    function applyAutoHolidaysForMonth() {
+    function applyAutoHolidaysForMonth(byButton) {
       if (isSelfOnly || isReadOnly) return;
       var ym = document.getElementById("calMonth").value; if (!ym) return;
       var p = ym.split("-"), days = new Date(Number(p[0]), Number(p[1]), 0).getDate();
-      staffList.forEach(function (s) {
+      (byButton ? fillStaff() : staffList).forEach(function (s) {
         var id = up(s.EmpID); if (!calMap[id]) calMap[id] = {};
         for (var d = 1; d <= days; d++) { var ds = ym + "-" + ("0" + d).slice(-2), h = autoHolidayCode(ds, id); if (h && !calMap[id][ds]) calMap[id][ds] = h; }
       });
@@ -809,7 +840,7 @@
         var ds = ym + "-" + ("0" + d).slice(-2);
         if (!sheetHolidayMap.SCHOOL[ds] && !sheetHolidayMap.COLLEGE[ds]) continue;
         count++;
-        staffList.forEach(function (s) {
+        fillStaff().forEach(function (s) {
           var id = up(s.EmpID), code = fromList(sheetHolidayMap, ds, id); if (!code) return; if (!calMap[id]) calMap[id] = {};
           if (["-", "A", "H", "PH", "SS"].indexOf(calMap[id][ds] || "-") === -1) return;   // came to work, or on leave
           undoStack.push({ empId: id, ds: ds, prev: calMap[id][ds] });
@@ -817,7 +848,7 @@
         });
       }
       renderAllViews();
-      showToast(count ? ("Filled " + count + " holiday(s) in " + ym + ". Press Save month.") : ("No holidays in the list for " + ym));
+      showToast(count ? ("Filled " + count + " holiday(s) in " + ym + ". Press Save month." + fillNote()) : ("No holidays in the list for " + ym));
     }
 
     function bulkFillPastMonth() {
@@ -827,11 +858,11 @@
       var prevYm = prevDate.getFullYear() + "-" + ("0" + (prevDate.getMonth() + 1)).slice(-2);
       var days = new Date(prevDate.getFullYear(), prevDate.getMonth() + 1, 0).getDate();
       document.getElementById("calMonth").value = prevYm;
-      getVisibleStaff(null).forEach(function (s) {
+      getShownStaff("m").forEach(function (s) {
         var id = up(s.EmpID); if (!calMap[id]) calMap[id] = {};
         for (var d = 1; d <= days; d++) { var ds = prevYm + "-" + ("0" + d).slice(-2); undoStack.push({ empId: id, ds: ds, prev: calMap[id][ds] }); calMap[id][ds] = autoHolidayCode(ds, id) || "P"; }
       });
-      renderAllViews(); showToast("Filled " + prevYm + " (Sheet Holidays, Sun=H, 2nd Sat=SS, others=P)");
+      renderAllViews(); showToast("Filled " + prevYm + " (Sheet Holidays, Sun=H, 2nd Sat=SS, others=P)" + fillNote());
     }
 
     function clearDragHighlights() { document.querySelectorAll(".cal-cell.drag-sel").forEach(function (el) { el.classList.remove("drag-sel"); }); }
@@ -865,7 +896,59 @@
       allAttendance.forEach(function (r) { if (String(r.Date || "").trim().slice(0, 10) === dt && up(r.EmpID)) { var def = defOf(r.EmpID), c = normCode(r.Status || def); dailyStatus[up(r.EmpID)] = { status: c === "-" ? def : c, remarks: r.Remarks || "" }; } });
     }
     function onEmployeeSelectChange() { if (isSelfOnly) return; selectedEmpId = document.getElementById("selEmpSummary").value; renderAllViews(); }
-    function getVisibleStaff(wingId) { var onlySel = document.getElementById("onlySelectedChk").checked, fw = wingId ? up(document.getElementById(wingId).value) : "ALL"; return staffList.filter(function (s) { return !(onlySel && selectedEmpId && up(s.EmpID) !== up(selectedEmpId)) && !(fw && fw !== "ALL" && up(s.Wing) !== fw); }); }
+    function getVisibleStaff() { var onlySel = document.getElementById("onlySelectedChk").checked; return staffList.filter(function (s) { return !(onlySel && selectedEmpId && up(s.EmpID) !== up(selectedEmpId)); }); }
+
+    // Search, wing and category of one list (d daily, m month, s selfies). They only hide rows: saving and the totals never use them.
+    // The same wings and categories as in Staff directory; a value it does not know is added at the end.
+    var WINGS = { "GLOBE SCHOOL": "Globe School", "GLOBE JUNIOR COLLEGE": "Globe Junior College", "BOTH (SCHOOL & COLLEGE)": "Both (school and college)", "HOSTEL": "Hostel", "TRANSPORT": "Transport" };
+    var CATS = { "TEACHING": "Teaching", "NON-TEACHING": "Non-teaching", "ADMIN / OFFICE": "Admin / office", "HOSTEL STAFF": "Hostel staff", "TRANSPORT STAFF": "Transport staff", "HOUSEKEEPING / SECURITY": "Housekeeping / security" };
+    function fillFilters() {
+      [["Wing", "All wings", WINGS, "Wing"], ["Cat", "All categories", CATS, "Category"]].forEach(function (f) {
+        var vals = Object.keys(f[2]);
+        staffList.forEach(function (s) { var v = up(s[f[3]]); if (v && v !== "-" && vals.indexOf(v) < 0) vals.push(v); });
+        var html = '<option value="">' + f[1] + '</option>' + vals.map(function (v) { return '<option value="' + esc(v) + '">' + esc(f[2][v] || v) + '</option>'; }).join("");
+        ["d", "m", "s"].forEach(function (k) { var el = document.getElementById(k + f[0]), was = el.value; el.innerHTML = html; el.value = vals.indexOf(was) < 0 ? "" : was; });
+      });
+    }
+    function findParts(k) { var v = function (x) { return isSelfOnly ? "" : document.getElementById(k + x).value.trim(); }, o = { text: v("Find"), wing: v("Wing"), cat: v("Cat") }; o.on = !!(o.text || o.wing || o.cat); return o; }
+    function findPass(o, name, empId, wing, cat) { return (!o.wing || up(wing) === o.wing) && (!o.cat || up(cat) === o.cat) && findMatch(o.text, name, empId); }
+    function findMatch(text, name, empId) {
+      var plain = function (t) { return String(t || "").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, ""); };
+      var n = plain(name), id = plain(empId), no = (id.match(/\d+$/) || [""])[0], short = no.replace(/^0+/, ""), letters = id.slice(0, id.length - no.length);
+      return text.split(/\s+/).map(plain).filter(Boolean).every(function (w) {
+        if (n.indexOf(w) >= 0) return true;
+        if (/^\d+$/.test(w)) return (w.charAt(0) === "0" ? no : short).indexOf(w) === 0;   // 17 or 017
+        if (/\d/.test(w)) return id.indexOf(w) >= 0 || (letters + short).indexOf(w) >= 0;    // GLB-EMP-017 or EMP17
+        return w.length > 2 && letters.indexOf(w) >= 0;
+      });
+    }
+    function getShownStaff(k) { var o = findParts(k), list = getVisibleStaff(); return o.on ? list.filter(function (s) { return findPass(o, s.FullName, s.EmpID, s.Wing, s.Category); }) : list; }
+    function showFindCount(k, shown, all) { var on = findParts(k).on; document.getElementById(k + "FindN").innerText = on ? shown + " of " + all : ""; document.getElementById(k + "Reset").hidden = !on; document.getElementById(k + "FindX").hidden = !document.getElementById(k + "Find").value; }
+    function noneFound(k, otherwise) { return !findParts(k).on ? otherwise : document.getElementById("onlySelectedChk").checked ? 'No employee found. "Show only this employee in the lists" is ticked above.' : "No employee found."; }
+    function onFind(k) {
+      if (k === "s") return renderSelfieLogs();
+      if (!staffList.length) return showFindCount(k, 0, 0);
+      if (k === "d") return renderDailyTable();
+      if (PHONE.matches) selfMiniMode = false;   // from one person's month back to the list
+      renderCalendarTable();
+    }
+    function clearFind(k) { var q = document.getElementById(k + "Find"); if (!q.value) return; q.value = ""; onFind(k); q.focus(); }
+    function resetFind(k) { ["Find", "Wing", "Cat"].forEach(function (x) { document.getElementById(k + x).value = ""; }); onFind(k); }
+    // While a search or filter is on, the buttons for many people touch only the rows shown, and say so.
+    function labelDailyButtons(shown) {
+      var on = findParts("d").on, c = document.getElementById("resetAllBtn"), m = document.getElementById("markAllPBtn");
+      c.innerText = on ? "Clear marks of " + shown + " shown" : "Clear all marks"; m.innerText = on ? "Mark " + shown + " shown present" : "Mark all present";
+      c.disabled = m.disabled = on && !shown;
+    }
+    function labelFillButtons(shown) {
+      var on = findParts("m").on;
+      document.getElementById("fillLabel").innerText = on ? "Fill days (" + shown + " shown)" : "Fill days";
+      document.getElementById("fillWho").innerText = on ? "Only for the " + shown + " shown in the list" : "";
+      document.getElementById("monthExcelBtn").innerText = on ? "Excel of " + shown + " shown" : "Month Excel";
+      ["autoSunBtn", "sheetHolBtn", "bulkPrevBtn", "monthExcelBtn"].forEach(function (id) { document.getElementById(id).disabled = on && !shown; });
+    }
+    function fillStaff() { return findParts("m").on ? getShownStaff("m") : staffList; }
+    function fillNote() { return findParts("m").on ? " Only for the " + getShownStaff("m").length + " shown." : ""; }
 
     function summarizeEmp(empId, ym) {
       var c = { P: 0, A: 0, H: 0, PH: 0, SS: 0, CL: 0, S: 0, EL: 0, PL: 0, HD: 0, total: 0 }, map = calMap[up(empId)] || {};
@@ -906,26 +989,24 @@
       selectedEmpId = empId; document.getElementById("selEmpSummary").value = empId; renderAllViews();
     }
     function setDailyRemark(empId, val) { if (isSelfOnly || isReadOnly) return; if (!dailyStatus[empId]) dailyStatus[empId] = { status: "-", remarks: "" }; dailyStatus[empId].remarks = val; }
-    function markAllDaily(st) { if (isSelfOnly || isReadOnly) return; getVisibleStaff("dWing").forEach(function (s) { dailyStatus[s.EmpID] = { status: st, remarks: (dailyStatus[s.EmpID] && dailyStatus[s.EmpID].remarks) || "" }; }); renderDailyTable(); }
-    function clearAllDaily() { if (isSelfOnly || isReadOnly) return; getVisibleStaff("dWing").forEach(function (s) { dailyStatus[s.EmpID] = { status: "-", remarks: "" }; }); renderDailyTable(); }
+    function markAllDaily(st) { if (isSelfOnly || isReadOnly) return; getShownStaff("d").forEach(function (s) { dailyStatus[s.EmpID] = { status: st, remarks: (dailyStatus[s.EmpID] && dailyStatus[s.EmpID].remarks) || "" }; }); renderDailyTable(); }
+    function clearAllDaily() { if (isSelfOnly || isReadOnly) return; getShownStaff("d").forEach(function (s) { dailyStatus[s.EmpID] = { status: "-", remarks: "" }; }); renderDailyTable(); }
 
     function renderDailyTable() {
-      var rows = getVisibleStaff("dWing"), tb = document.getElementById("dailyTbody");
-      if (!rows.length) { tb.innerHTML = '<tr><td colspan="4" class="at-empty">No staff in this wing.</td></tr>'; updateDailyKpis(); return; }
+      var rows = getShownStaff("d"), tb = document.getElementById("dailyTbody"), dtVal = document.getElementById("attDate").value;
+      staffList.forEach(function (s) {   // all staff, also the hidden rows, because Save attendance sends everyone
+        var cur = dailyStatus[s.EmpID] || { status: "-", remarks: "" };
+        if (((calMap[up(s.EmpID)] && calMap[up(s.EmpID)][dtVal]) || "") === "P" && normCode(cur.status) !== "P") dailyStatus[s.EmpID] = { status: "P", remarks: (cur.remarks && cur.remarks !== "MONTH_REGISTER") ? cur.remarks : "SELF_GPS_SYNC" };
+      });
+      showFindCount("d", rows.length, getVisibleStaff().length); labelDailyButtons(rows.length);
+      if (!rows.length) { tb.innerHTML = '<tr><td colspan="4" class="at-empty">' + esc(noneFound("d", "No staff in this list.")) + '</td></tr>'; updateDailyKpis(); return; }
       var codes = ["-"].concat(VALID_CODES);
-      var dtVal = document.getElementById("attDate").value;
       var now = new Date();
       var todayStr = now.getFullYear() + "-" + ("0" + (now.getMonth() + 1)).slice(-2) + "-" + ("0" + now.getDate()).slice(-2);
 
       tb.innerHTML = rows.map(function (s) {
         var autoHol = autoHolidayCode(dtVal, s.EmpID);
         var cur = dailyStatus[s.EmpID] || { status: "-", remarks: "" };
-
-        var calCode = (calMap[up(s.EmpID)] && calMap[up(s.EmpID)][dtVal]) || "";
-        if (calCode === "P" && normCode(cur.status) !== "P") {
-          cur = { status: "P", remarks: (cur.remarks && cur.remarks !== "MONTH_REGISTER") ? cur.remarks : "SELF_GPS_SYNC" };
-          dailyStatus[s.EmpID] = cur;
-        }
 
         if (!autoHol && dtVal && todayStr && dtVal < todayStr && normCode(cur.status) === "-") {
           cur = { status: "A", remarks: cur.remarks || "AUTO_ABSENT (UNMARKED)" };
@@ -952,8 +1033,8 @@
       return ["P", "A", "HD", "CL", "S", "EL", "PL"].filter(function (c) { return sum[c] || c === "P" || c === "A"; }).map(function (c) { return '<span>' + CODE_NAMES[c] + ' <b>' + sum[c] + '</b></span>'; }).join("");
     }
     function monthPeople() {
-      var ym = document.getElementById("calMonth").value, p = ym.split("-"), days = new Date(Number(p[0]), Number(p[1]), 0).getDate(), rows = getVisibleStaff(null);
-      if (!rows.length) return '<p class="at-empty">No staff in this list.</p>';
+      var ym = document.getElementById("calMonth").value, p = ym.split("-"), days = new Date(Number(p[0]), Number(p[1]), 0).getDate(), rows = getShownStaff("m");
+      if (!rows.length) return '<p class="at-empty">' + esc(noneFound("m", "No staff in this list.")) + '</p>';
       return rows.map(function (s) {
         var id = up(s.EmpID), map = calMap[id] || {}, strip = "", away = [];
         for (var d = 1; d <= days; d++) {
@@ -1022,7 +1103,8 @@
     function renderCalendarTable() {
       var ym = document.getElementById("calMonth").value; if (!ym) return;
       var p = ym.split("-"), y = Number(p[0]), m = Number(p[1]);
-      var days = new Date(y, m, 0).getDate(), rows = getVisibleStaff(null);
+      var days = new Date(y, m, 0).getDate(), rows = getShownStaff("m");
+      showFindCount("m", rows.length, getVisibleStaff().length); labelFillButtons(rows.length);
       var DOW = ["S", "M", "T", "W", "T", "F", "S"];
 
       var th = '<tr><th class="nm">Employee</th>';
@@ -1043,7 +1125,7 @@
           cells += '<td title="' + esc(getHolidayTooltip(ds, code, id)) + '" class="cal-cell ' + cls + '" data-emp="' + esc(id) + '" data-ds="' + ds + '" onmousedown="onCalCellMouseDown(event)" onmouseenter="onCalCellMouseEnter(event)" onclick="if(!dragMoved)openPicker(event,\'' + esc(id) + '\',\'' + ds + '\')">' + code + '</td>';
         }
         return '<tr>' + cells + TOTALS.map(function (c) { return '<td class="tot">' + sum[c] + '</td>'; }).join("") + '</tr>';
-      }).join("");
+      }).join("") || '<tr><td colspan="' + (days + 1 + TOTALS.length) + '" class="at-empty">' + esc(noneFound("m", "No staff in this list.")) + '</td></tr>';
 
       renderSelfMiniCalendar();
     }
@@ -1059,7 +1141,8 @@
     }
     function closePicker() { document.getElementById("cellPicker").style.display = "none"; pickerCtx = null; }
     function pickCode(code) { if (!pickerCtx) return; var id = pickerCtx.empId, ds = pickerCtx.ds; if (!calMap[id]) calMap[id] = {}; undoStack.push({ empId: id, ds: ds, prev: calMap[id][ds] }); calMap[id][ds] = code; closePicker(); renderAllViews(); }
-    function undoPickerCell() { var last = undoStack.pop() || pickerCtx; if (!last) return closePicker(); if (!calMap[last.empId]) calMap[last.empId] = {}; if (last.prev) calMap[last.empId][last.ds] = last.prev; else delete calMap[last.empId][last.ds]; closePicker(); renderAllViews(); }
+    function undoPickerCell() { var last = undoStack.pop() || pickerCtx; if (!last) return closePicker(); if (!calMap[last.empId]) calMap[last.empId] = {}; if (last.prev) calMap[last.empId][last.ds] = last.prev; else delete calMap[last.empId][last.ds]; closePicker(); renderAllViews();
+      var hid = staffList.find(function (s) { return up(s.EmpID) === last.empId; }); if (hid && getShownStaff("m").indexOf(hid) < 0) showToast("Undone for " + hid.FullName + ", " + last.ds + " (not shown in the list)"); }
     function clearPickerCell() { if (!pickerCtx) return; var id = pickerCtx.empId, ds = pickerCtx.ds; if (calMap[id]) { undoStack.push({ empId: id, ds: ds, prev: calMap[id][ds] }); delete calMap[id][ds]; } closePicker(); renderAllViews(); showToast("— Cleared " + ds); }
     function resetPickerToAuto() { if (!pickerCtx) return; var id = pickerCtx.empId, ds = pickerCtx.ds; if (!calMap[id]) calMap[id] = {}; var h = autoHolidayCode(ds, id); if (h) calMap[id][ds] = h; else delete calMap[id][ds]; closePicker(); renderAllViews(); }
 
@@ -1151,7 +1234,20 @@
       reader.readAsArrayBuffer(file);
     }
 
+    var selfieLogs = null;   // null while they load
+    function renderSelfieLogs() {
+      var all = selfieLogs || [], o = findParts("s"), tb = document.getElementById("selfieTbody"), of = {};
+      staffList.forEach(function (s) { of[up(s.EmpID)] = s; });
+      var wing = function (l) { return l.Wing || (of[up(l.EmpID)] || {}).Wing; }, logs = o.on ? all.filter(function (l) { return findPass(o, l.FullName, l.EmpID, wing(l), (of[up(l.EmpID)] || {}).Category); }) : all;
+      showFindCount("s", logs.length, all.length); if (!selfieLogs) return;
+      if (!logs.length) { tb.innerHTML = '<tr><td colspan="6" class="at-empty">' + (all.length ? "No employee found." : "No logs for " + esc(document.getElementById("logDate").value) + ".") + '</td></tr>'; return; }
+      tb.innerHTML = logs.map(function (l) {
+        return '<tr><td class="at-who"><b>' + esc(l.FullName) + '</b><span>' + esc(l.EmpID) + '</span></td><td class="full">' + esc(wing(l)) + '</td><td data-l="Punch">' + (up(l.PunchType) === "PUNCH OUT" ? "Out" : "In") + '</td><td data-l="Time">' + esc(l.PunchTime) + '</td><td data-l="Distance">' + esc(l.DistanceMeters) + ' m</td><td>' + (l.SelfieURL ? '<a href="' + esc(l.SelfieURL) + '" target="_blank" class="btn btn-white btn-sm">View selfie</a>' : '-') + '</td></tr>';
+      }).join("");
+    }
+
     function loadSelfieLogs() {
+      selfieLogs = null;
       var dt = document.getElementById("logDate").value, tb = document.getElementById("selfieTbody"); tb.innerHTML = '<tr><td colspan="6" class="at-empty">Fetching logs...</td></tr>';
       fetch(SCRIPT_URL + "?action=getSelfAttendanceLogs" + AMP + "date=" + encodeURIComponent(dt) + AMP + "t=" + Date.now(), { redirect: "follow" }).then(function (r) { return r.json(); }).then(function (res) {
         var logs = (res && res.logs) || [];
@@ -1159,12 +1255,7 @@
           var myId = up(sessionUser.id);
           logs = logs.filter(function (l) { return up(l.EmpID) === myId; });
         }
-        if (!logs.length) { tb.innerHTML = '<tr><td colspan="6" class="at-empty">No logs for ' + esc(dt) + '.</td></tr>'; return; }
-        var staffWingMap = {};
-        staffList.forEach(function (s) { staffWingMap[up(s.EmpID)] = s.Wing; });
-        tb.innerHTML = logs.map(function (l) {
-          return '<tr><td class="at-who"><b>' + esc(l.FullName) + '</b><span>' + esc(l.EmpID) + '</span></td><td class="full">' + esc(l.Wing || staffWingMap[up(l.EmpID)] || "-") + '</td><td data-l="Punch">' + (up(l.PunchType) === "PUNCH OUT" ? "Out" : "In") + '</td><td data-l="Time">' + esc(l.PunchTime) + '</td><td data-l="Distance">' + esc(l.DistanceMeters) + ' m</td><td>' + (l.SelfieURL ? '<a href="' + esc(l.SelfieURL) + '" target="_blank" class="btn btn-white btn-sm">View selfie</a>' : '-') + '</td></tr>';
-        }).join("");
+        selfieLogs = logs; renderSelfieLogs();
       });
     }
 
@@ -1228,8 +1319,8 @@
 
     function exportCalendarExcel() {
       var ym = document.getElementById("calMonth").value || "MONTH", p = ym.split("-"), days = new Date(Number(p[0]), Number(p[1]), 0).getDate();
-      var rows = getVisibleStaff(null).map(function (s) { var obj = { "Emp ID": s.EmpID, "Employee Name": s.FullName, "Wing": s.Wing }, map = calMap[up(s.EmpID)] || {}; for (var d = 1; d <= days; d++) { var ds = ym + "-" + ("0" + d).slice(-2); obj[("0" + d).slice(-2)] = map[ds] || autoHolidayCode(ds, s.EmpID) || "-"; } return obj; });
-      var ws = XLSX.utils.json_to_sheet(rows), wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Month_Register"); XLSX.writeFile(wb, "Globe_Month_Register_" + ym + ".xlsx");
+      var some = findParts("m").on, rows = getShownStaff("m").map(function (s) { var obj = { "Emp ID": s.EmpID, "Employee Name": s.FullName, "Wing": s.Wing }, map = calMap[up(s.EmpID)] || {}; for (var d = 1; d <= days; d++) { var ds = ym + "-" + ("0" + d).slice(-2); obj[("0" + d).slice(-2)] = map[ds] || autoHolidayCode(ds, s.EmpID) || "-"; } return obj; });
+      var ws = XLSX.utils.json_to_sheet(rows), wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Month_Register"); XLSX.writeFile(wb, "Globe_Month_Register_" + ym + (some ? "_" + rows.length + "_staff" : "") + ".xlsx");
     }
 
     function exportAttendanceExcel() {
