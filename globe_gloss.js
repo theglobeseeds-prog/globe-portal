@@ -333,6 +333,25 @@
 
   /* ---------- Excel ---------- */
   var TITLES = { Month_Register: "Monthly attendance register", Attendance: "Staff attendance", Payroll: "Staff payroll", Bank_Transfer: "Bank transfer sheet", Bank_Payroll: "Bank payroll sheet", TimeTable_Master: "Time table, full list" };
+  // Fees: school, hostel, bus, last year and total in their own colours. Only a sheet that has the heading "School net fee".
+  var TONES = { School: "DDEBF7", Hostel: "FCE8D6", Bus: "E2F0D9", "Last year": "EADFF2", Total: "FFF2CC" }, RUPEES = '[>=10000000]##\\,##\\,##\\,##0;[>=100000]##\\,##\\,##0;#,##0';
+  function toneOf(h) { var m = /^(School|Hostel|Bus|Last year|Total) (fee|concession|net fee|paid|balance|due now)$/.exec(h); return m ? TONES[m[1]] : ""; }
+  // Saves the file. A sheet in those colours also keeps its heading rows and first column in sight. If that cannot be added, the file is saved without it.
+  function saveBook(X, wb, name) {
+    var ids = wb.SheetNames.map(function (n, i) { return wb.Sheets[n]["!stay"] ? i + 1 : 0; }).filter(Boolean), data = null;
+    if (ids.length) try {
+      var z = X.CFB.read(new Uint8Array(X.write(wb, { type: "array", bookType: "xlsx" })), { type: "array" });
+      ids.forEach(function (i) {
+        var part = X.CFB.find(z, "/xl/worksheets/sheet" + i + ".xml"), xml = new TextDecoder().decode(new Uint8Array(part.content)), s = wb.Sheets[wb.SheetNames[i - 1]]["!stay"];
+        var now = xml.replace(/<sheetView([^>]*?)\/>/, '<sheetView$1><pane xSplit="1" ySplit="' + s + '" topLeftCell="B' + (s + 1) + '" activePane="bottomRight" state="frozen"/><selection pane="bottomRight" activeCell="B' + (s + 1) + '" sqref="B' + (s + 1) + '"/></sheetView>');
+        if (now === xml) throw new Error("no sheet view"); part.content = new TextEncoder().encode(now); part.size = part.content.length;
+      });
+      data = new Uint8Array(X.CFB.write(z, { type: "array", fileType: "zip", compression: true }));
+    } catch (e) { data = null; }
+    if (!data) return X.writeFile(wb, name);
+    var a = document.createElement("a"), url = URL.createObjectURL(new Blob([data], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+  }
   function dress(X, wb) {
     var line = { style: "thin", color: { rgb: "D5DDE4" } }, box = { top: line, bottom: line, left: line, right: line };
     var solid = function (c) { return { patternType: "solid", fgColor: { rgb: c } }; }, today = new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
@@ -344,7 +363,7 @@
     });
     function paint(name, raw, top, key) {
       var heads = raw[0].map(String), cols = heads.length, wi = heads.indexOf("Wing"), wings = {}; if (wi >= 0) raw.slice(1).forEach(function (r) { wings[school(r[wi])] = 1; });
-      var one = Object.keys(wings), last = Math.max(cols, 6) - 1, h0 = top ? 4 : 0;
+      var one = Object.keys(wings), last = Math.max(cols, 6) - 1, h0 = top ? 4 : 0, fees = top && heads.indexOf("School net fee") >= 0;
       var rows = top ? [[one.length === 1 ? one[0] : school("")], [ADDRESS], [(TITLES[key] || String(key).replace(/_/g, " ")) + "   |   " + today], []].concat(raw) : raw;
       var ws = X.utils.aoa_to_sheet(rows), wid = [];
       for (var R = h0; R < rows.length; R++) for (var K = 0; K < cols; K++) {
@@ -352,6 +371,12 @@
         wid[K] = Math.max(wid[K] || 7, Math.min(38, String(cell.v == null ? "" : cell.v).length + 4));
         cell.s = R === h0 ? { font: { name: "Calibri", sz: 12, bold: true, color: { rgb: "FFFFFF" } }, fill: solid("1F5F8B"), alignment: { horizontal: "center", vertical: "center", wrapText: true }, border: { bottom: { style: "medium", color: { rgb: "E3B45C" } }, left: line, right: line } }
           : { font: { name: "Calibri", sz: 11, color: { rgb: "142636" }, bold: /name|net ?pay/i.test(h) }, fill: solid((R - h0) % 2 ? "FFFFFF" : "EDF3F7"), alignment: { vertical: "center", horizontal: cell.t === "n" ? "right" : "left" }, border: box };
+        if (fees) {
+          var tone = toneOf(h); wid[K] = /together/.test(h) ? 20 : tone || /books|uniform/i.test(h) ? 13 : Math.min(30, wid[K]); if (!K && R > h0) cell.s.alignment.wrapText = true;
+          if (tone) { cell.s.fill = solid(tone); cell.s.border = box; if (R === h0) cell.s.font.color = { rgb: "142636" }; else cell.s.alignment.horizontal = "right"; }
+          if (R > h0 && cell.t === "n") cell.z = RUPEES;
+          if (R > h0 && R === rows.length - 1) cell.s.font.bold = true;
+        }
         if (R > h0 && cell.t === "n" && /salary|pay$|deduction|bonus|advance|gross/i.test(h)) cell.z = "#,##0";
       }
       if (top) {
@@ -362,7 +387,7 @@
       }
       ws["!ref"] = X.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: rows.length - 1, c: top ? last : cols - 1 } });
       for (var c = cols; top && c <= last; c++) wid[c] = 14;
-      ws["!cols"] = wid.map(function (w) { return { wch: w }; }); ws["!rows"] = top ? [{ hpt: 32 }, { hpt: 18 }, { hpt: 24 }, { hpt: 8 }, { hpt: 24 }] : [{ hpt: 24 }];
+      ws["!cols"] = wid.map(function (w) { return { wch: w }; }); ws["!rows"] = top ? [{ hpt: 32 }, { hpt: 18 }, { hpt: 24 }, { hpt: 8 }, { hpt: fees ? 36 : 24 }] : [{ hpt: 24 }]; if (fees) ws["!stay"] = h0 + 1;
       ws["!autofilter"] = { ref: X.utils.encode_range({ s: { r: h0, c: 0 }, e: { r: rows.length - 1, c: cols - 1 } }) }; wb.Sheets[name] = ws;
     }
   }
@@ -380,7 +405,7 @@
   }
   window.addEventListener("load", function () {
     if (!window.XLSX || !XLSX.writeFile) return; var plain = XLSX.writeFile;
-    var write = function (wb, name) { styler().then(function (X) { dress(X, wb); X.writeFile(wb, name); }).catch(function () { plain(wb, name); }); };
+    var write = function (wb, name) { styler().then(function (X) { dress(X, wb); saveBook(X, wb, name); }).catch(function () { plain(wb, name); }); };
     try { XLSX.writeFile = write; } catch (e) {}
     if (XLSX.writeFile !== write) window.XLSX = Object.assign({}, XLSX, { writeFile: write });
   });
