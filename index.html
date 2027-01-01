@@ -68,7 +68,7 @@
     #sPin { font-size: 22px; letter-spacing: .5em; }
     #sPin::placeholder { font-size: 16px; letter-spacing: 0; }
     .err-box, .ok-box { display: none; margin-top: 14px; padding: 11px 14px; border-radius: 12px; font-weight: 500; }
-    .err-box { background: #fbeceb; color: #99281f; }
+    .err-box { background: #fbeceb; color: #99281f; } .err-box.calm { background: #e9eff5; color: #12304a; }
     .pin-note { margin: 8px 0 0; font-size: 13.5px; color: #4d5a75; }
     #wrongNote { margin: 0 0 16px; width: 100%; border: 0; font: inherit; font-weight: 500; text-align: left; cursor: pointer; } #wrongNote u { white-space: nowrap; }
     .ok-box { background: #e0f1e8; color: #1b5f42; }
@@ -314,6 +314,7 @@
   <script src="globe_remind.js"></script>
   <script src="globe_update.js"></script>
   <script src="globe_forgot.js"></script>
+  <script src="globe_staff_notice.js"></script>
   <style>
     #actNext { position: relative; display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 0 16px; align-items: center; margin-bottom: 16px; padding: 16px 20px; border-radius: 16px; border-left: 5px solid #6b4fa0; color: #142636; background: #f1ebfa; line-height: 1.6; }
     #actNext h2 { font-size: 17px; font-weight: 600; color: #4b3579; } #actNext b { font-weight: 600; } #actNext p + p { margin-top: 8px; } #actNext[hidden] { display: none; }
@@ -445,7 +446,9 @@
       <section id="founderBand" hidden></section>
       <section id="actNext" hidden></section>
       <section id="dutyNote" hidden></section>
+      <section id="staffNote" hidden></section>
       <div class="top-row"><section id="heroCard"></section><section id="figures"></section></div>
+      <section id="awayNote" hidden></section>
       <div id="wideRow" style="display:none;">
         <section class="card" id="chartCard"><h2>Staff present, last 6 working days</h2><div id="daysChart"></div></section>
         <section class="card" id="wingCard"><h2>Present today by wing</h2><div id="wingBars"></div></section>
@@ -558,8 +561,9 @@
       document.getElementById("loginErr").style.display = "none";
     }
 
-    function showErr(msg) {
+    function showErr(msg, calm) {
       var box = document.getElementById("loginErr");
+      box.classList.toggle("calm", calm === true);
       box.innerText = msg;
       box.style.display = msg ? "block" : "none";
     }
@@ -642,7 +646,7 @@
               setLoginMode("ADMIN");
               document.getElementById("aPass").focus();
             }
-            showErr("" + ((res && res.error) || "Invalid User ID, Password, or PIN"));
+            showErr("" + ((res && res.error) || "Invalid User ID, Password, or PIN"), !!res && res.code === "LOGIN_CLOSED");
           }
         })
         .catch(function (err) { showErr("Network error: " + err.message); })
@@ -874,6 +878,7 @@
         }).join("");
         setHtml("actNext", acts && '<span class="an-bell" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500a2 2 0 0 0 4 0M12 5V3"/></svg></span><div><h2>Pre-primary activity</h2>' + acts + "</div>"); document.getElementById("actNext").hidden = !acts;
         setHtml("dutyNote", html); document.getElementById("dutyNote").hidden = !html;
+        if (window.GlobeNotice) GlobeNotice.home(user, d);
         var role = d.role ? normalizeRole(d.role) : user.role;      // Admin gave or took away a right while this login was open
         if ((user.duty || "") === d.duty && role === user.role) return;
         if (document.getElementById("moduleViewer").style.display === "block") return;      // a page is open: the menu changes at the next return to Home
@@ -901,7 +906,8 @@
       logs.forEach(function (l) { if (clean(l.PunchType).toUpperCase() === "PUNCH IN") punched[clean(l.EmpID)] = 1; });
       var onLeave = today.filter(function (r) { return ["CL", "SL", "S", "EL", "PL", "ML"].indexOf(status(r)) !== -1; }).length;
       setHtml("figures", '<div><span>Punched in by phone</span><b>' + Object.keys(punched).length + '</b><small>of ' + active.length + ' staff</small></div>' +
-        '<div class="tint"><span>On leave today</span><b>' + onLeave + '</b><small>approved leave</small></div>');
+        '<div class="tint"><span>On leave today</span><b id="leaveFig">' + onLeave + '</b><small>approved leave</small></div>');
+      if (window.GlobeNotice) GlobeNotice.figure();
 
       var days = {};
       month.forEach(function (r) { if (here(r)) days[clean(r.Date).slice(0, 10)] = 1; });
@@ -975,6 +981,7 @@
       if (GlobeKeep.unsaved() && !confirm("Something you typed in an open page is not saved. Sign out without saving?")) return;
       GlobeSecure.logout();
       GlobeGreeting.out();
+      if (window.GlobeNotice) GlobeNotice.out();
       currentUser = null; pendingUser = null; resetCount = 0;
       document.getElementById("aPass").value = ""; document.getElementById("sPin").value = "";
       closeModule();

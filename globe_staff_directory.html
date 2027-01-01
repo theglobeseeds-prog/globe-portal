@@ -3,6 +3,7 @@
 <head>
   <script src="globe_secure.js"></script>
   <script defer src="globe_staff_names.js"></script>
+  <script defer src="globe_staff_notice.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>The Globe School & Junior College - Staff Directory & ID Card Portal</title>
@@ -1092,6 +1093,7 @@
             '<button class="btn btn-blue btn-sm" onclick="openProfile(' + idxInMaster + ')" title="Full Profile & A4 Print">View</button>' +
             (isAdminEditor ? '<button class="btn btn-white btn-sm" onclick="openEdit(' + idxInMaster + ')" title="Edit Salary & Status">Edit</button>' : '') +
             (isAdminEditor ? '<button class="btn btn-gold btn-sm" onclick="openFullStaffForm(\'' + esc(empId) + '\')" title="Full Registration Form Edit">Full Edit</button>' : '') +
+            (isAdminEditor && (st === "RESIGNED" || st === "TERMINATED") ? '<button class="btn btn-white btn-sm" onclick="GlobeNotice.open(\'' + esc(empId) + '\')" title="Tell all staff">Send notice</button>' : '') +
             (mob.length === 10 ? '<a class="btn btn-call btn-sm" href="tel:' + mob + '" title="Call">Call</a><a class="btn btn-wa btn-sm" href="https://wa.me/91' + mob + '" target="_blank" title="WhatsApp">WhatsApp</a>' : '') +
           '</div></td>' +
         '</tr>';
@@ -1361,7 +1363,7 @@
       fetch(SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, redirect: "follow", body: JSON.stringify(payload) })
         .then(function (r) { return r.json(); })
         .then(function (res) {
-          if (res && res.ok) { clearDirCache(); closeModal("editModal"); showToast("Staff record updated!"); loadStaffData(true); }
+          if (res && res.ok) { clearDirCache(); closeModal("editModal"); if (/^(RESIGNED|TERMINATED)$/.test(payload.status)) { showToast("Saved. The login is closed. To tell the staff, press Send notice."); fetchFreshStaff_(false); } else { showToast("Staff record updated!"); loadStaffData(true); } }
           else showToast("" + ((res && res.error) || "Update failed"));
         })
         .catch(function (err) { showToast("Update failed: " + err.message); })

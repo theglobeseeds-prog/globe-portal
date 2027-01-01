@@ -11,13 +11,13 @@ var GlobeKeep = (function () {
   var ROOM = small || mem <= 4 ? 8e6 : 24e6;                          // letters of answers that are kept
 
   // Never kept: photos, and one person's full record, which is opened to be changed. (Of an admission form only a check number is kept.)
-  var NEVER = /Photo|^getOldNames$|^getTimeTableEdit$|^getClassSubjects$|^getStudent$|^getAdmission$|^getStudentMore$|^getCertStudent$|^getCertPaper$|^getCertClass$|^getAll$|^getReminder$|^getCounselling$|^getRights$|^getTalkList$|^getSickPhone$|^getSick$/;
+  var NEVER = /Photo|^getOldNames$|^getStaffNotice$|^getTimeTableEdit$|^getClassSubjects$|^getStudent$|^getAdmission$|^getStudentMore$|^getCertStudent$|^getCertPaper$|^getCertClass$|^getAll$|^getReminder$|^getCounselling$|^getRights$|^getTalkList$|^getSickPhone$|^getSick$/;
   // Shown again only when just read: the marks of a class are opened to be typed.
   var ALWAYS_ASK = /^getMyDuty$|^getExamClass$|^getPhones$|^getPunchChecks$|^getResetRequests$|^getWrongSignIns$|^getSignInHistory$/;
   // Not a change of data, or about this phone only. They go out at once: Log out empties the login right after sending setReminder.
   var NEUTRAL = /^(login|logout|empLogin|updateCredentials|punchChallenge|passkey\w+|forgot\w+|setReminder|testReminder)$/;
   // The server itself refuses these when they come from an old page, or they only add a new line.
-  var SERVER_CHECKS = /^(saveRight|saveOldNames|saveTimeTableEdit|saveClassSubjects|saveNewTimeTable|undoTimeTableEdit|saveStudentAtt|noteStudentAlert|saveExamMarks|saveExamSettings|saveFurniture|saveHoliday|saveCalendarItem|publishCalendar|startCalendar|updateStudent|issueCertificate|printCertificate|finishCertificate|cancelCertificate|saveCertDetails|fixSections|saveReceipt|cancelReceipt|correctReceipt|saveOldDate|correctOldDate|cancelOldDate|saveVoucher|cancelVoucher|approveLeaveRequest|decideReset|requestLeave|requestPayslip|answerParent|selfPunch|registerPhone|punchConsent|saveGatePass|moveGatePass|saveBusNote|closeDay|addStaff|addAlbumPhoto|removeAlbumPhoto|savePeriodChange|cancelPeriodChange|saveDuty|saveExamWork|saveSick|saveTeacherDiary|decideTeacherDiary|saveCounselling|saveDisplay)$/;
+  var SERVER_CHECKS = /^(saveRight|saveOldNames|sendStaffNotice|takeStaffNotice|saveTimeTableEdit|saveClassSubjects|saveNewTimeTable|undoTimeTableEdit|saveStudentAtt|noteStudentAlert|saveExamMarks|saveExamSettings|saveFurniture|saveHoliday|saveCalendarItem|publishCalendar|startCalendar|updateStudent|issueCertificate|printCertificate|finishCertificate|cancelCertificate|saveCertDetails|fixSections|saveReceipt|cancelReceipt|correctReceipt|saveOldDate|correctOldDate|cancelOldDate|saveVoucher|cancelVoucher|approveLeaveRequest|decideReset|requestLeave|requestPayslip|answerParent|selfPunch|registerPhone|punchConsent|saveGatePass|moveGatePass|saveBusNote|closeDay|addStaff|addAlbumPhoto|removeAlbumPhoto|savePeriodChange|cancelPeriodChange|saveDuty|saveExamWork|saveSick|saveTeacherDiary|decideTeacherDiary|saveCounselling|saveDisplay)$/;
   // These only add when they carry no id (or take one away): the server looks at beds, places and entries itself.
   var ADDS = /^(saveDiary|saveNews|saveHostelResident|saveBusStudent)$/;
   function safe(act, body) { return SERVER_CHECKS.test(act) || ADDS.test(act) && (!body.id || body.remove === true); }
@@ -40,7 +40,7 @@ var GlobeKeep = (function () {
       fresh: function (w) { w.fetchFreshAttBundle_(false); if (shown(w, ["selfieTbody"]) && w.document.getElementById("tabSelfie").classList.contains("active")) w.loadSelfieLogs(); if (w.document.getElementById("tabPhones").classList.contains("active")) w.switchTab("PHONES"); },
       edits: { saveStaffAttendance: "#dailyTbody,#markAllPBtn,#resetAllBtn", saveMonthRegister: "#calTbody,#cellPicker,#fillTools,#importExcelLabel,#bulkPrevBtn,#autoSunBtn,#sheetHolBtn", saveReminderSettings: ".rm-adm input,#rmAdd,.rm-adm [data-del]" }
     },
-    "globe_staff_directory.html": { fresh: function (w) { w.fetchFreshStaff_(false); }, busy: function (w) { return shown(w, ["photoModal", "idModal", "bulkIdModal", "profileModal", "editModal", "settingsModal", "oldNamesModal"]); } },
+    "globe_staff_directory.html": { fresh: function (w) { w.fetchFreshStaff_(false); }, busy: function (w) { return shown(w, ["photoModal", "idModal", "bulkIdModal", "profileModal", "editModal", "settingsModal", "oldNamesModal", "staffNoticeModal"]); } },
     "globe_staff_payroll.html": { fresh: function (w) { w.loadPayrollSync(false); }, busy: function (w) { return shown(w, ["slipOverlay"]); } },
     "globe_staff_leave.html": { fresh: function (w) { w.loadLeaves(); }, calm: true },                       // the form is not touched by a new list
     "globe_subject_mapping.html": { fresh: function (w) { w.loadAllData(); }, edits: { saveSubjectMapping: "#adminFormCard" } },
