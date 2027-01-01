@@ -425,8 +425,8 @@
         return '<div><span>' + name + '</span><b' + (on ? '>' + shortTime(t) : ' class="none">Not yet') + '</b></div>';
       };
       var state = p.hasOut ? ["done", "Present", "Both punches are done. See you tomorrow."]
-        : p.hasIn ? ["wait", "Punch out pending", punchRule ? "Punch out before you leave. Without it, this day is counted as Absent." : "Punch out when you leave the campus."]
-        : ["", "Not punched in yet", punchRule ? "Punch in when you come and punch out when you leave. Both are needed for Present." : ""];
+        : p.hasIn ? ["wait", "Punch out pending", punchRule ? "Punch out before you leave. In a month only 2 missed punch outs are counted as Present. From the 3rd, the day is a leave." : "Punch out when you leave the campus."]
+        : ["", "Not punched in yet", punchRule ? "Punch in when you come and punch out when you leave. If you miss the punch out more than 2 times in a month, those days are a leave." : ""];
       document.getElementById("todayLogList").innerHTML = '<div class="pg-times">' + plate("Punch in", p.hasIn, p.inTime) + plate("Punch out", p.hasOut, p.outTime) + '</div>' +
         '<div class="pg-state ' + state[0] + '"><b>' + state[1] + '</b>' + state[2] + '</div>';
       updatePunchButtons();
