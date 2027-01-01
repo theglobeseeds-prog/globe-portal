@@ -471,14 +471,27 @@
       if (!rows.length) return rows; var o = {};
       Object.keys(rows[0]).forEach(function (k) { o[k] = k === name ? "Total" : rows.some(function (r) { return typeof r[k] === "number"; }) && k !== "Days late" ? M.sum(rows, k) : ""; }); return rows.concat(o);
     }
+    // Excel: each kind of fee in its own columns, before the totals. "-": this student has no such fee. A kind that nobody in the list has is left out.
+    var PARTS = [["tuition", "School"], ["hostel", "Hostel"], ["bus", "Bus"], ["old", "Last year"]];
+    function partsOf(list) { return PARTS.filter(function (p) { return p[0] === "tuition" || list.some(function (s) { var h = s.heads[p[0]]; return h[0] || h[2]; }); }); }
+    function partCols(o, list, use) {
+      use.forEach(function (p) {
+        var k = p[0], n = p[1] + " ", has = list.some(function (s) { var h = s.heads[k]; return h[0] || h[2]; }), put = function (name, f) { o[n + name] = has ? M.sum(list, f) : "-"; };
+        put("fee", function (s) { return s.heads[k][0]; });
+        if (k !== "old") { put("concession", function (s) { return Math.min(s.heads[k][0], s.heads[k][1]); }); put("net fee", function (s) { return Math.max(0, s.heads[k][0] - s.heads[k][1]); }); }
+        put("paid", function (s) { return s.heads[k][2]; }); put("balance", function (s) { return left(s, k); }); put("due now", function (s) { return s.dueBy[k]; });
+      });
+      return o;
+    }
     function excelTab() {
+      var use;
       if (tab === "receipts") return M.excel({ "Fee collection": receipts.slice().reverse().map(function (r) { return { "Receipt": r.no, "Date": M.day(r.date), "Student name": r.studentName, "Student ID": r.studentId, "Class": r.className, "Day scholar or hosteler": stayOf(r.studentId), "Tuition": live(r) ? r.tuition : 0, "Bus": live(r) ? r.bus : 0, "Hostel": live(r) ? r.hostel : 0, "Last year": live(r) ? r.old : 0, "Other": live(r) ? r.other : 0, "Other for": r.otherName, "Total": live(r) ? r.total : 0, "Mode": M.mode(r.mode), "Reference": r.refNo, "Status": live(r) ? "Paid" : "Cancelled", "Entered by": r.by }; }), "Old bills": FeeTerms.oldExcel(oldBills) }, "Globe_Fee_Collection_" + $("dFrom").value + "_" + $("dTo").value);
       if (tab === "terms") return FeeTerms.excel();
-      if (tab === "classes") return M.excel({ "Class-wise fees": withTotal(classRows().map(function (r) { var o = { "Class": clsName(r.c) }; CK.forEach(function (k, i) { o[CH[i]] = r[k]; }); return o; }), "Class"), "Concessions": withTotal(given().map(function (s) { return { "Student name": s.name, "Class": place(s), "Day scholar or hosteler": stayText(s), "Fee": s.fee, "Concession": s.conc, "Net fee": s.net, "Reason": s.acc.concReason }; }), "Student name") }, "Globe_Class_Fees_" + yearName());
+      if (tab === "classes") return use = partsOf(all), M.excel({ "Class-wise fees": withTotal(classRows().map(function (r) { var o = { "Class": clsName(r.c) }; CK.forEach(function (k, i) { if (k === "fee") partCols(o, all.filter(function (s) { return s.className === r.c; }), use); o[(/^(fee|conc|net|paid|balance|due)$/.test(k) ? "Total " + CH[i].toLowerCase() : CH[i])] = r[k]; }); return o; }), "Class"), "Concessions": withTotal(given().map(function (s) { return { "Student name": s.name, "Class": place(s), "Day scholar or hosteler": stayText(s), "Fee": s.fee, "Concession": s.conc, "Net fee": s.net, "Reason": s.acc.concReason }; }), "Student name") }, "Globe_Class_Fees_" + yearName());
       if (tab === "free") return M.excel({ "Summary": withTotal(groupRows().map(function (r) { var o = { "Category": r.name }; GK.forEach(function (k, i) { o[GH[i]] = r[k]; }); return o; }), "Category"), "Students": withTotal(view.map(function (s) { return { "Student ID": s.id, "Student name": s.name, "Class": place(s), "Day scholar or hosteler": stayText(s), "Category": groupName(s), "Employee name": s.acc.staffName, "Employee code": s.acc.staffId, "Designation": s.acc.staffWork, "Person": s.acc.refName, "Who the person is": s.acc.refLink, "What is free": whatFree(s), "Fee": s.fee, "Free amount": s.conc, "To pay": s.net, "Paid": s.paid, "Balance": s.balance, "Approved by": s.acc.approvedBy, "Reason": s.acc.concReason }; }), "Student name") }, "Globe_Free_Concession_" + D.today);
-      var dues = tab === "dues";
+      var dues = tab === "dues"; use = partsOf(view);
       M.excel(dues ? { "Fee defaulters": withTotal(view.map(function (s) { return { "Student ID": s.id, "Student name": s.name, "Class": place(s), "Day scholar or hosteler": stayText(s), "Payment": stateName(s), "Fee category": catName(s) || "Regular", "Father name": s.father, "Mobile": s.mobile, "Tuition due": s.dueBy.tuition || 0, "Bus due": noBus(s) ? "" : s.dueBy.bus || 0, "Hostel due": s.dueBy.hostel || 0, "Last year due": s.dueBy.old || 0, "Total due": s.due, "Days late": late(s), "Last paid": s.last ? M.day(s.last) : "", "Remarks": remark(s) }; }), "Student name") }
-        : { "Fee list": withTotal(view.map(function (s) { return { "Student ID": s.id, "Student name": s.name, "Class": place(s), "Day scholar or hosteler": stayText(s), "Payment": stateName(s), "Fee category": catName(s) || "Regular", "Fee": s.fee, "Concession": s.conc, "Net fee": s.net, "Paid": s.paid, "Balance": s.balance, "Due now": s.due, "Books paid": s.items.books, "Uniform paid": s.items.uniform, "Books and uniform paid together": s.items.kit, "Remarks": remark(s) }; }), "Student name") }, (dues ? "Globe_Fee_Defaulters_" : "Globe_Fee_List_") + D.today);
+        : { "Fee list": withTotal(view.map(function (s) { return Object.assign(partCols({ "Student ID": s.id, "Student name": s.name, "Class": place(s), "Day scholar or hosteler": stayText(s), "Payment": stateName(s), "Fee category": catName(s) || "Regular" }, [s], use), { "Total fee": s.fee, "Total concession": s.conc, "Total net fee": s.net, "Total paid": s.paid, "Total balance": s.balance, "Total due now": s.due, "Books paid": s.items.books, "Uniform paid": s.items.uniform, "Books and uniform paid together": s.items.kit, "Remarks": remark(s) }); }), "Student name") }, (dues ? "Globe_Fee_Defaulters_" : "Globe_Fee_List_") + D.today);
     }
 
     /* ---------- presses ---------- */

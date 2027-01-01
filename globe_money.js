@@ -56,7 +56,11 @@ var Money = (function () {
   // sheets: { name: [ {heading: value} ] }
   function excel(sheets, name) {
     if (!window.XLSX) return toast("Excel needs the internet. Try again.");
-    var wb = XLSX.utils.book_new(); Object.keys(sheets).forEach(function (n) { if (sheets[n].length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sheets[n]), n.slice(0, 31)); });
+    var wb = XLSX.utils.book_new(); Object.keys(sheets).forEach(function (n) { if (sheets[n].length) {
+      var ws = XLSX.utils.json_to_sheet(sheets[n]);      // columns as wide as their longest text
+      ws["!cols"] = Object.keys(sheets[n][0]).map(function (k) { return { wch: Math.min(45, sheets[n].reduce(function (w, r) { return Math.max(w, String(r[k] === undefined || r[k] === null ? "" : r[k]).length); }, k.length) + 2) }; });
+      XLSX.utils.book_append_sheet(wb, ws, n.slice(0, 31));
+    } });
     if (!wb.SheetNames.length) return toast("Nothing to put in Excel");
     XLSX.writeFile(wb, name + ".xlsx"); toast("Excel file is ready");
   }
