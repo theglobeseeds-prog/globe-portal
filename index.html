@@ -474,6 +474,7 @@
       { id: "staff_payroll", short: "Payroll", name: "Staff Payroll", desc: "Monthly salary calculation, LOP, bank sheet & payslips.", file: "globe_staff_payroll.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT", "TEACHER", "STAFF"], live: true },
       { id: "emp_leave", short: "Leave", name: "Leave Portal", desc: "Apply CL / HD / LOP leaves & admin approvals.", file: "globe_staff_leave.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT", "TEACHER", "STAFF"], live: true },
       { id: "pw_req", short: "Passwords", name: "Password Requests", desc: "Staff who forgot their password: check the number and approve.", file: "globe_password_requests.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL"], live: true },
+      { id: "rights", short: "Rights", name: "Rights", desc: "Who may open what: give or take away Admin, Principal, Accounts, Warden, Coordinator and other rights.", file: "globe_rights.html", roles: ["ADMIN", "MANAGEMENT"], live: true },
       { id: "holidays", short: "Calendar", name: "Academic calendar", desc: "Holidays, exams and working days of the year, and today’s sudden holiday.", file: "globe_holidays.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT", "WARDEN", "TRANSPORT", "TEACHER", "STAFF"], live: true },
       { id: "self_att", short: "Punch in", name: "Self GPS & Face Attendance", desc: "Mark your daily Punch-In & Punch-Out with campus GPS and live selfie.", file: "globe_staff_self_attendance.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT", "WARDEN", "TRANSPORT", "TEACHER", "STAFF"], live: true },
       { id: "stu_list", short: "Students", name: "Students", desc: "Nursery to class X: search, class and section lists, profiles.", file: "globe_students.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT", "TEACHER"], live: true },
@@ -486,7 +487,7 @@
       { id: "bus_mod", short: "Buses", name: "School Buses & Transport", desc: "Routes, driver logs, Insurance & FC.", roles: ["ADMIN", "MANAGEMENT", "TRANSPORT"], file: "globe_transport.html", live: true },
       { id: "furniture", short: "Furniture", name: "Furniture", desc: "Benches, tables and chairs of every room, with a report to print or share.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL"], duty: ["CAMPUS", "CO"], file: "globe_furniture.html", live: true },
       { id: "duty_desk", short: "Coordination", name: "Coordination", desc: "Teachers for absent teachers, one-day period changes, question papers, answer scripts and marks progress.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL"], duty: ["COORDINATOR", "CAMPUS", "CO"], file: "globe_duties.html", live: true },
-      { id: "campus_care", short: "Care", name: "Campus Care", desc: "Sick students, parent counselling and display boards.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL"], duty: ["CAMPUS", "CO"], file: "globe_care.html", live: true },
+      { id: "campus_care", short: "Care", name: "Campus Care", desc: "Sick students and parent counselling.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL"], duty: ["CAMPUS", "CO"], file: "globe_care.html", live: true },
       { id: "diary", short: "Class diary", name: "Class Diary", desc: "Homework, assignments and what was taught today.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "TEACHER"], file: "globe_class_diary.html", live: true },
       { id: "t_diary", short: "My diary", name: "Teacher’s Diary", desc: "Lesson, activities and homework of every period, approved by the Principal.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "TEACHER"], duty: ["COORDINATOR", "CAMPUS", "CO"], file: "globe_teacher_diary.html", live: true },
       { id: "my_class", short: "My class", name: "My Class", desc: "Absent today, leave requests and messages from parents.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "TEACHER"], file: "globe_my_class.html", live: true },
@@ -500,7 +501,7 @@
     // Home and the menu show the modules in these groups, each with its own soft colour (.g-... in the page head).
     // A module that is in no group is still shown, at the end of the last one.
     var GROUPS = [
-      ["staff", "Staff", ["staff_reg", "staff_dir", "staff_attendance", "staff_payroll", "emp_leave", "self_att", "pw_req"]],
+      ["staff", "Staff", ["staff_reg", "staff_dir", "staff_attendance", "staff_payroll", "emp_leave", "self_att", "pw_req", "rights"]],
       ["money", "Fees and accounts", ["stu_fee", "exp_book"]],
       ["stu", "Students", ["stu_list", "stu_adm", "stu_att", "my_class"]],
       ["class", "Classes and exams", ["duty_desk", "subject_map", "timetable", "t_diary", "diary", "stu_exam"]],
@@ -747,6 +748,7 @@
       self_att: '<path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M9 10h.01M15 10h.01M9 14.500c1.800 1.600 4.200 1.600 6 0"/>',
       staff_attendance: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 9.500h16M8 3v4M16 3v4M9 14.500l2 2 4-4"/>',
       holidays: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/>',
+      rights: '<path d="M12 3l7 3v5c0 4.500-3 8-7 10-4-2-7-5.500-7-10V6zM9 12l2 2 4-4"/>',
       duty_desk: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
       campus_care: '<path d="M12 20s-7-4.4-7-9.5A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.5C19 15.6 12 20 12 20zM12 10.5v5M9.5 13h5"/>',
       diary: '<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM9 8h6M9 12h6"/>',
@@ -864,9 +866,10 @@
         }).join("");
         setHtml("actNext", acts && '<span class="an-bell" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500a2 2 0 0 0 4 0M12 5V3"/></svg></span><div><h2>Pre-primary activity</h2>' + acts + "</div>"); document.getElementById("actNext").hidden = !acts;
         setHtml("dutyNote", html); document.getElementById("dutyNote").hidden = !html;
-        if ((user.duty || "") === d.duty) return;
+        var role = d.role ? normalizeRole(d.role) : user.role;      // Admin gave or took away a right while this login was open
+        if ((user.duty || "") === d.duty && role === user.role) return;
         if (document.getElementById("moduleViewer").style.display === "block") return;      // a page is open: the menu changes at the next return to Home
-        user.duty = d.duty; user.dutyName = d.dutyName; openDashboard(user);
+        user.duty = d.duty; user.dutyName = d.dutyName; user.role = role; openDashboard(user);
       }).catch(function () {});
     }
 

@@ -716,6 +716,10 @@
             <label>Email ID</label>
             <input type="text" inputmode="email" id="email" class="inp uc" placeholder="Optional email">
           </div>
+          <div class="field" id="adminPassField" style="display:none">
+            <label>Your own password <span class="req">*</span></label>
+            <input type="password" id="adminPass" class="inp" autocomplete="new-password">
+          </div>
         </div>
 
         <!-- TAB ORDER FIXED: Present Address -> Same as Present Address -> Permanent Address -->
@@ -1327,6 +1331,10 @@
         ifscCode: valUpper("ifscCode")
       };
 
+      // Asked only when the server wants it: a new email for an Admin, Principal or Accounts login.
+      var pass = document.getElementById("adminPass");
+      if (pass.value) payload.adminPass = pass.value;
+
       var btn = document.getElementById("submitBtn");
       btn.disabled = true;
       btn.innerText = "Submitting... Please Wait";
@@ -1342,6 +1350,7 @@
         var data = JSON.parse(rawText);
         if (data && data.ok) {
           document.getElementById("staffForm").style.display = "none";
+          delete payload.adminPass; pass.value = ""; document.getElementById("adminPassField").style.display = "none";
           buildFullPrintableSheet(data.empId, data.submittedDate, payload);
           document.querySelector("#successWrap .ok-msg").innerText = data.status === "PENDING"
             ? "REGISTRATION RECEIVED! WAITING FOR OFFICE APPROVAL. LOGIN WILL BE GIVEN AFTER APPROVAL. YOU CAN PRINT / SAVE PDF NOW."
@@ -1351,6 +1360,7 @@
         } else {
           var errMsg = (data && data.error) ? data.error : "Submission failed.";
           showError(errMsg);
+          if (data && data.field === "adminPass") { document.getElementById("adminPassField").style.display = ""; pass.value = ""; pass.focus(); }
           showToast("" + errMsg);
         }
       })

@@ -41,7 +41,7 @@
   <div id="loading"></div>
 
   <script>
-    var D = null, M = null, G = null, W = null, wCls = "", tab = "sub", date = "", key = "", examId = "", extra = {}, picked = [];
+    var D = null, M = null, W = null, wCls = "", tab = "sub", date = "", key = "", examId = "", extra = {}, picked = [];
     // extra: teachers the coordinator says have not come. Only on this screen; Staff attendance is not changed.
     function place(k) { return cls(k.replace("|", " ").trim()); }
     function sub(v) { return nice(v).replace(/\bEvs\b/, "EVS"); }
@@ -64,7 +64,7 @@
     function show(fresh) {
       if (tab === "marks") return fresh || !M ? ask({ action: "getMarksProgress", examId: examId }, function (d) { M = d; marks(); }) : marks();
       if (tab === "work") return fresh || !W ? ask({ action: "getExamWork", examId: examId }, function (d) { W = d; work(); }) : work();
-      if (tab === "who") return fresh || !G ? ask({ action: "getDuties" }, function (d) { G = d; duties(); }) : duties();
+      if (tab === "who") return duties();
       if (tab === "time") return changes();
       subs();
     }
@@ -207,25 +207,8 @@
     }
 
     /* ---------- Admin: who has which duty ---------- */
-    var ABOUT = { COORDINATOR: "Substitutes, one-day changes, papers and scripts, marks progress and marks entry of the ticked classes", CAMPUS: "Sees substitutes, papers and marks of all classes. Sick students, parent counselling, display boards and furniture", CO: "Substitutes, one-day changes, papers and scripts of all classes, sees marks. Today’s sick students, display boards and furniture" };
     function duties() {
-      $("view").innerHTML = '<div class="panel card"><div class="line-title"><h2>Who has which duty</h2><button type="button" class="btn btn-gold" data-act="duty">Give a duty</button></div><p class="note" style="margin-top:6px">A duty is added to the person’s own login. Their classes, marks, punch and leave stay. It opens no fee amounts, salaries or passwords.</p><div class="rows" style="margin-top:12px">' +
-        (G.list.map(function (x) {
-          return '<div><div class="t"><b>' + esc(nice(x.name)) + ' <span class="pill">' + esc(G.names[x.duty]) + "</span></b><small>" + esc(x.empId) + ". " + ABOUT[x.duty] + (x.duty === "COORDINATOR" ? ": " + esc(x.keys.map(place).join(", ")) : "") + ".</small>" +
-            (x.left ? '<small class="c-bad">This person has no active login.</small>' : x.role === "ADMIN" ? '<small class="c-soon">This login is Admin, so it still sees everything.</small>' : "") + '</div><button type="button" class="btn btn-white" data-act="duty" data-id="' + x.empId + '">Change</button><button type="button" class="btn btn-white" data-act="undo" data-id="' + x.empId + '">Remove</button></div>';
-        }).join("") || '<div class="muted">Nobody has a duty yet.</div>') + "</div></div>";
-    }
-    function dutyBox(id) {
-      var now = G.list.filter(function (x) { return x.empId === id; })[0], had = now && now.duty === "COORDINATOR" ? now.keys : [];
-      var set = { p: /^(NURSERY|LKG|UKG|I|II|III|IV|V)\|/, h: /^(VI|VII|VIII|IX|X)\|/, i: /INTER\|/ };
-      formBox({ title: now ? "Change the duty" : "Give a duty", small: now ? nice(now.name) : "", fields: (now ? [] : [{ k: "empId", l: "Employee", t: "select", w: true, req: true, o: [["", "Choose"]].concat(G.staff.map(function (s) { return [s.id, nice(s.name) + " (" + s.id + ")"]; })) }]).concat([{ k: "duty", l: "Duty", t: "select", w: true, o: Object.keys(G.names).map(function (k) { return [k, G.names[k]]; }) }]), values: { duty: now ? now.duty : "COORDINATOR" },
-        html: '<div id="clsPart"><span>Classes of this coordinator</span><div class="chips" style="margin-top:8px"><button type="button" data-set="p">Nursery to V</button><button type="button" data-set="h">VI to X</button><button type="button" data-set="i">Inter</button></div><div class="ticks">' + G.keys.map(function (k) { return '<label><input type="checkbox" value="' + k + '"' + (had.indexOf(k) !== -1 ? " checked" : "") + ">" + esc(place(k)) + "</label>"; }).join("") + "</div></div>",
-        ready: function () {
-          var part = $("clsPart"), see = function () { part.hidden = $("f_duty").value !== "COORDINATOR"; }; $("f_duty").onchange = see; see();
-          part.onclick = function (e) { var b = e.target.closest("[data-set]"); if (!b) return; var l = [].filter.call(part.querySelectorAll("input"), function (i) { return set[b.dataset.set].test(i.value); }), on = !l.every(function (i) { return i.checked; }); l.forEach(function (i) { i.checked = on; }); };
-        },
-        save: function (v) { return api({ action: "saveDuty", empId: now ? id : v.empId, duty: v.duty, classes: [].map.call($("box").querySelectorAll(".ticks input:checked"), function (i) { return i.value; }) }); },
-        done: function (d) { G = d; toast("Saved. The person sees it at the next opening of Home."); duties(); } });
+      $("view").innerHTML = '<div class="panel empty"><h2>Duties are now in the page Rights</h2><p>Coordinator, Campus Incharge and Co-Incharge are given there, together with all other rights.</p><button type="button" class="btn btn-gold" data-act="rights">Open Rights</button></div>';
     }
 
     $("view").addEventListener("change", function (e) {
@@ -243,7 +226,7 @@
       if (act === "dates") datesBox();
       if (act === "wrow") workBox(rowOf(b));
       if (act === "step") { var w = rowOf(b), st = nextStep(w); b.disabled = true; api({ action: "saveExamWork", what: "STEP", examId: W.examId, key: w.key, sid: w.sid, seen: w.seen, step: st, on: true }).then(function (d) { workSaved(d, place(w.key) + " " + w.name + ": " + NEXT[st].toLowerCase()); }).catch(function (e) { b.disabled = false; toast(e.message); }); }
-      if (act === "duty") dutyBox(b.dataset.id);
+      if (act === "rights") { try { if (parent !== window && parent.openModule) return parent.openModule("globe_rights.html", "rights"); } catch (er) {} location.href = "globe_rights.html"; }
       if (act === "exams") { try { if (parent !== window && parent.openModule) return parent.openModule("globe_exams.html", "stu_exam"); } catch (er) {} location.href = "globe_exams.html"; }
       if (act === "notcome") {
         var has = {}; D.periods.forEach(function (q) { if (q.now.id) has[q.now.id] = (has[q.now.id] || 0) + 1; });
@@ -261,7 +244,6 @@
           return api({ action: "savePeriodChange", kind: "SWAP", date: date, key: key, slot: two[0].slot, seen: two[0].seen, slot2: two[1].slot, seen2: two[1].seen }).then(function (d) { saved(d, "Exchanged. Both teachers see it on Home."); });
         });
       }
-      if (act === "undo") askBox("Remove this duty?", "The person keeps the own login, without the extra pages.", "Remove", function () { return api({ action: "saveDuty", empId: b.dataset.id, remove: true }).then(function (d) { G = d; toast("Removed"); duties(); }); });
     });
     load();
   </script>

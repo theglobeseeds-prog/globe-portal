@@ -24,7 +24,7 @@
 </head>
 <body>
   <div class="topbar">
-    <div><h1>Campus Care</h1><span class="sub">Sick students, parent counselling and display boards</span></div>
+    <div><h1>Campus Care</h1><span class="sub">Sick students and parent counselling</span></div>
     <div>
       <button type="button" class="btn btn-white home-btn" onclick="goHome()">← Home</button>
       <button type="button" class="btn btn-white" onclick="show()">Refresh</button>
@@ -51,7 +51,7 @@
       busy(true, "Opening");
       api({ action: "getSick" }).then(function (d) {
         $("tabs").hidden = false; D = d; month = d.month;
-        openTab = tabs([["sick", "Sick students"]].concat(d.all ? [["list", "Students to talk about"], ["talk", "Parent counselling"]] : [], [["board", "Display boards"]]), function (id) { tab = id; show(); }); openTab(tab);
+        openTab = tabs([["sick", "Sick students"]].concat(d.all ? [["list", "Students to talk about"], ["talk", "Parent counselling"]] : []), function (id) { tab = id; show(); }); openTab(tab);
       }).catch(function (e) { $("view").innerHTML = emptyBox("This page did not open", e.message, '<button type="button" class="btn btn-blue" onclick="start()">Try again</button>'); }).finally(function () { busy(false); });
     }
     function show() {
