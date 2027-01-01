@@ -11,7 +11,11 @@ var GlobeCalendar = (function () {
   function counted() { return D.cal.items.filter(counts); }                 // of every year: summer runs into the next one
   function yearOf(d) { var y = Number(d.slice(0, 4)) - (Number(d.slice(5, 7)) < 6 ? 1 : 0); return y + "-" + String(y + 1).slice(2); }
   function years() { var s = {}; s[yearOf(D.today)] = 1; D.cal.items.forEach(function (h) { if (h.year) s[h.year] = 1; }); return Object.keys(s).sort(); }
-  function drafts() { return D.cal.items.filter(function (h) { return h.year === year && h.state === "DRAFT"; }); }
+  function drafts() { return D.cal.items.filter(function (h) { return h.year === year && h.state === "DRAFT" && h.kind !== "ACTIVITY"; }); }
+  function acts() { return D.cal.items.filter(function (h) { return h.year === year && h.kind === "ACTIVITY"; }); }
+  function actDrafts() { return acts().filter(function (h) { return h.state === "DRAFT"; }); }
+  var SMALL = { NURSERY: "Nursery", LKG: "LKG", UKG: "UKG" };
+  function forWhom(h) { return h.cls.split(",").map(function (c) { return SMALL[c]; }).join(", "); }
   function send(b) { return api(b).then(function (d) { saved(d); return d; }); }
   // A question about old days: the first press tells, the second one does it.
   function twice(make) { var ok = false; return function (x) { return make(x, ok).catch(function (e) { if (e.data && e.data.code === "PAST") ok = true; throw e; }); }; }
@@ -62,19 +66,29 @@ var GlobeCalendar = (function () {
       (t && !checked ? note("College dates are not confirmed yet", "Until the college's own dates are entered, it follows the holidays that are for both.", can ? "College dates are checked" : "", "confirm", "", "blue") : "") +
       (can && !t && !paperNow ? note("The first and last working day of " + year + " are not given", "The working days are counted from them.", "Give the days", "year") : "") +
       '<div class="c-two"><div>' + (t ? '<section class="panel c-box">' + (can ? '<button type="button" class="btn btn-white c-ch" data-row="' + D.cal.items.indexOf(t) + '">Change</button>' : "") + "<h2>Working days</h2><p>" + day(t.from) + " to " + day(t.to) + (dr.length ? ", with the draft" : "") + '</p><table class="c-m"><thead><tr><th>Month</th><th>Days</th><th>Sun-<br>days</th><th>Holi-<br>days</th><th>Total<br>off</th><th>Working<br>days</th></tr></thead><tbody>' +
-        ms.map(function (r) { return "<tr>" + cells(LONG[r.m.slice(5) - 1], r) + "</tr>"; }).join("") + "</tbody><tfoot><tr>" + cells("Total", all) + "</tr></tfoot></table></section>" : "") + box("Exams", exams(), "The school's dates. The government's dates are below them.") + "</div><div>" + box("Holidays", list(), "Second Saturdays come by themselves.", true) + "</div></div>";
+        ms.map(function (r) { return "<tr>" + cells(LONG[r.m.slice(5) - 1], r) + "</tr>"; }).join("") + "</tbody><tfoot><tr>" + cells("Total", all) + "</tr></tfoot></table></section>" : "") + box("Exams", exams(), "The school's dates. The government's dates are below them.") + (wing === "SCHOOL" ? activities() : "") + "</div><div>" + box("Holidays", list(), "Second Saturdays come by themselves.", true) + "</div></div>";
   }
   function cells(n, r) { return "<td>" + n + "</td>" + ["days", "sun", "hol", "off", "work"].map(function (k) { return "<td>" + r[k] + "</td>"; }).join(""); }
   function note(h, p, btn, act, cls, tone) { return '<div class="c-note ' + (tone || "") + '"><div><b>' + esc(h) + "</b>" + esc(p) + "</div>" + (btn ? '<button type="button" class="btn ' + (cls === "gold" ? "btn-gold" : "btn-blue") + '" data-do="' + act + '">' + esc(btn) + "</button>" : "") + "</div>"; }
   function box(name, l, about, byMonth) {
     var m = "";
-    return '<section class="panel c-box c-l"><h2>' + name + "</h2><p>" + about + "</p>" + (l.length ? l.map(function (h) { var k = byMonth ? h.from.slice(0, 7) : "", head = k === m ? "" : "<h3>" + longMonth(k) + "</h3>"; m = k; return head + row(h); }).join("") : '<p class="muted" style="padding:8px 0 12px">Nothing is entered.</p>') + "</section>";
+    return '<section class="panel c-box c-l"><h2>' + name + "</h2><p>" + about + "</p>" + (l.length ? l.map(function (h) { var k = byMonth ? h.from.slice(0, 7) : "", head = k === m ? "" : "<h3>" + (k ? longMonth(k) : "No date yet") + "</h3>"; m = k; return head + row(h); }).join("") : '<p class="muted" style="padding:8px 0 12px">Nothing is entered.</p>') + "</section>";
+  }
+  // Nursery, LKG and UKG. Shown in the time table; counts nowhere.
+  function activities() {
+    var l = acts(), dr = D.canEdit ? actDrafts() : [], no = dr.filter(function (h) { return !h.from; }), bring = D.canEdit && D.cal.activities === year;
+    if (!l.length && !D.canEdit) return "";
+    var at = function (h) { return h.from || "9"; }; l.sort(function (a, b) { return at(a) < at(b) ? -1 : at(a) > at(b) ? 1 : 0; });
+    return '<div class="c-act">' + (bring ? note("The pre-primary activities of " + year + " are ready", "38 activities from the school's paper. They come as a draft.", "Bring the activities", "acts") : "") +
+      (no.length ? note(plural(no.length, "activity date") + " still to give", "", "Fill the dates", "actdates") : "") +
+      (dr.length > no.length ? note("Draft: " + (dr.length - no.length === 1 ? "1 activity" : dr.length - no.length + " activities") + " not published", "Staff do not see them yet.", "Publish activities", "actpub", "gold") : "") +
+      box("Pre-primary activities", l, "Shown in the time table of Nursery, LKG and UKG. Never a holiday.", true) + (D.canEdit ? '<button type="button" class="btn btn-white" data-do="actadd">Add activity</button>' : "") + "</div>";
   }
   function row(h) {
-    var tag = function (t, c) { return '<span class="pill ' + (c || "") + '">' + t + "</span>"; }, tags = [], days = h.from && h.to !== h.from ? count(h) + " days" : h.from ? weekday(h.from) : "", hit = h.kind === "EXAM" ? inside(h) : [];
+    var tag = function (t, c) { return '<span class="pill ' + (c || "") + '">' + t + "</span>"; }, tags = [], days = h.from && h.to !== h.from ? count(h) + " days" : h.from ? weekday(h.from) : "", act = h.kind === "ACTIVITY", hit = h.kind === "EXAM" || act ? inside(h) : [];
     if (h.optional === "YES") tags.push(tag("Optional", "soon")); if (h.optional === "NO") tags.push(tag("Optional, not given")); if (h.optional === "GIVEN") tags.push(tag("Optional, given", "ok"));
-    if (h.wing) tags.push(tag(NAME[h.wing] + " only")); if (h.who !== "ALL") tags.push(tag(WHO[h.who])); if (h.state === "DRAFT") tags.push(tag("Draft", "soon"));
-    var small = h.kind === "EXAM" ? [h.gf ? "Government: " + span(h.gf, h.gt) : "", hit.length ? "Holiday inside: " + hit.join(", ") : ""].filter(Boolean).join(". ") : "";
+    if (act) tags.push(tag(h.cls === "NURSERY,LKG,UKG" ? "All three" : forWhom(h))); if (h.wing && !act) tags.push(tag(NAME[h.wing] + " only")); if (h.who !== "ALL") tags.push(tag(WHO[h.who])); if (h.state === "DRAFT") tags.push(tag("Draft", "soon"));
+    var small = h.kind === "EXAM" ? [h.gf ? "Government: " + span(h.gf, h.gt) : "", hit.length ? "Holiday inside: " + hit.join(", ") : ""].filter(Boolean).join(". ") : act ? [h.bring ? "Bring: " + h.bring : "", hit.length ? "A holiday: " + hit[0].replace(/^\d+ \S+ /, "") : ""].filter(Boolean).join(". ") : "";
     var html = '<span class="c-when">' + (h.from ? span(h.from, h.to) : "No date yet") + "<small>" + days + '</small></span><span class="c-what">' + esc(h.title) + (small ? "<small>" + esc(small) + "</small>" : "") + '</span><span class="tags">' + tags.join("") + "</span>";
     return D.canEdit && !h.auto ? '<button type="button" class="c-r' + (h.state === "DRAFT" ? " draft" : "") + '" data-row="' + D.cal.items.indexOf(h) + '">' + html + "</button>" : '<div class="c-r' + (h.auto ? " auto" : "") + '">' + html + "</div>";
   }
@@ -85,7 +99,7 @@ var GlobeCalendar = (function () {
       var b = e.target.closest("button"); if (!b) return;
       if (b.dataset.wing) { wing = b.dataset.wing; draw(); }
       if (b.dataset.row) edit(D.cal.items[b.dataset.row]);
-      if (b.dataset.do) ({ add: add, paper: paperIn, copy: copy, dates: dates, publish: publish, confirm: confirmed, year: function () { form("YEAR"); }, print: print })[b.dataset.do]();
+      if (b.dataset.do) ({ acts: actsIn, actdates: function () { dates(true); }, actpub: actPublish, actadd: function () { actForm(); }, add: add, paper: paperIn, copy: copy, dates: function () { dates(); }, publish: publish, confirm: confirmed, year: function () { form("YEAR"); }, print: print })[b.dataset.do]();
     });
   }
 
@@ -97,7 +111,27 @@ var GlobeCalendar = (function () {
   }
   function edit(h) {
     if (h.live) return holForm(D.holidays.filter(function (x) { return x.row === h.row; })[0]);
+    if (h.kind === "ACTIVITY") return actForm(h);
     form(h.kind, h);
+  }
+  function actForm(h) {
+    var v = Object.assign({ title: "", from: "", bring: "", cls: Object.keys(SMALL).join(",") }, h || {}), had = v.cls.split(","); Object.keys(SMALL).forEach(function (c) { v[c] = had.indexOf(c) === -1 ? "" : "YES"; });
+    var open = acts().some(function (x) { return x.state === "PUBLISHED"; });
+    formBox({
+      title: h ? "Change activity" : "Add activity", small: h && h.note && h.state === "DRAFT" ? h.note : "", values: v, saveText: h ? "Save changes" : open ? "Save" : "Save in the draft",
+      fields: [{ k: "title", l: "Name", req: true, w: true }, { k: "from", l: "Date", t: "date" }, { k: "bring", l: "What to bring", h: "Can stay empty" }].concat(Object.keys(SMALL).map(function (c) { return { k: c, l: SMALL[c], t: "tick" }; })),
+      extra: h ? [{ text: "Remove", fn: function () { askBox("Remove " + h.title + "?", (h.from ? range(h) + ". " : "") + "It is taken out of the calendar and the time table.", "Yes, remove it", function () { return send({ action: "saveCalendarItem", op: "remove", row: h.row, seen: h.key }); }); } }] : [],
+      save: function (x) { return api({ action: "saveCalendarItem", op: "save", kind: "ACTIVITY", year: year, row: h ? h.row : "", seen: h ? h.key : "", title: x.title, date: x.from, from: x.from, bring: x.bring, cls: Object.keys(SMALL).filter(function (c) { return x[c]; }).join(",") }); },
+      done: function (d) { saved(d); toast("Saved"); }
+    });
+  }
+  function actsIn() {
+    busy(true, "Bringing the activities");
+    send({ action: "startCalendar", from: "ACTIVITIES" }).then(function (d) { toast(d.done.added + " activities in the draft"); }).catch(function (e) { toast(e.message); }).finally(function () { busy(false); });
+  }
+  function actPublish() {
+    var seen = actDrafts().map(function (h) { return h.key; }), y = year;
+    askBox("Publish the activities?", "Staff then see them here and in the time table of Nursery, LKG and UKG. Attendance, payroll and working days do not change.", "Yes, publish", function () { return send({ action: "publishCalendar", kind: "ACTIVITY", year: y, seen: seen }).then(function (d) { toast(d.done.published + " activities published"); return d; }); });
   }
   // In a published year a holiday that is not optional counts at once: that is the form of the Holidays tab.
   function form(kind, h) {
@@ -147,11 +181,11 @@ var GlobeCalendar = (function () {
       return api({ action: "startCalendar", from: from }).then(function (d) { year = d.done.year; saved(d); });
     });
   }
-  function dates() {
-    var l = drafts().filter(function (h) { return !h.from; });
+  function dates(act) {
+    var l = (act ? actDrafts() : drafts()).filter(function (h) { return !h.from; });
     formBox({
       title: "Dates for " + year, small: "Leave a date empty if it is not known yet", fields: [], saveText: "Save the dates",
-      html: '<div class="c-dates">' + l.map(function (h) { return '<div class="c-d" data-dr="' + h.row + '"><div><b>' + esc(h.title) + "</b>" + (h.wing ? " " + NAME[h.wing] : "") + "<small>" + esc(h.note || (h.kind === "EXAM" ? "Exam" : "")) + '</small></div><input type="date" class="inp" aria-label="First day of ' + esc(h.title) + '"><input type="date" class="inp" aria-label="Last day of ' + esc(h.title) + '"></div>'; }).join("") + "</div>",
+      html: '<div class="c-dates">' + l.map(function (h) { return '<div class="c-d" data-dr="' + h.row + '"><div><b>' + esc(h.title) + "</b>" + (h.wing ? " " + NAME[h.wing] : "") + "<small>" + esc(h.note || (h.kind === "EXAM" ? "Exam" : "")) + '</small></div><input type="date" class="inp" aria-label="First day of ' + esc(h.title) + '"><input type="date" class="inp"' + (act ? " hidden" : "") + ' aria-label="Last day of ' + esc(h.title) + '"></div>'; }).join("") + "</div>",
       ready: function (f) { f.querySelectorAll(".c-d").forEach(function (r) { var i = r.querySelectorAll("input"); i[0].onchange = function () { r.classList.remove("bad"); if (!i[1].value || i[1].value < i[0].value) i[1].value = i[0].value; }; }); },
       save: function () {
         var put = []; $("box").querySelectorAll(".c-d").forEach(function (r, n) { r.classList.remove("bad"); var i = r.querySelectorAll("input"); if (i[0].value || i[1].value) put.push({ row: l[n].row, seen: l[n].key, from: i[0].value, to: i[1].value }); });
@@ -163,7 +197,7 @@ var GlobeCalendar = (function () {
 
   /* ---------- publish ---------- */
   function publish() {
-    var seen = drafts().map(function (h) { return h.key; }).join("\n"), y = year;
+    var seen = drafts().map(function (h) { return h.key; }), y = year;
     busy(true, "Checking the draft");
     api({ action: "publishCalendar", year: y, seen: seen, dry: true }).then(function (r) {
       busy(false);

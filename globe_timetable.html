@@ -156,6 +156,9 @@
   <style>
     .tt .tile { align-content: center; column-gap: 7px !important; }
     .tt .tile i { align-self: center; }
+    .tt .tile b small, .tt-list b small { display: block; margin-top: 2px; font-size: 13px; font-weight: 500; line-height: 1.25; color: #1f5f8b; overflow-wrap: anywhere; }
+    #actNote { color: #12304a; background: #e3edf4; border-color: #9fbdd2; font-weight: 500; } #actNote b { font-weight: 600; }
+    @media print { .tt .tile b small { display: none; } }
     .tt .tile b { grid-column: 2 !important; grid-row: 1; align-self: center; }
     .tt .tile span { grid-column: 1 / -1; grid-row: 2; text-align: left !important; white-space: normal !important; line-height: 1.2 !important; overflow-wrap: anywhere; }
     #mapOdd summary { cursor: pointer; font-weight: 600; }
@@ -264,6 +267,7 @@
     <div class="note-banner no-print" id="mapNote" style="display:none;"></div>
     <details class="note-banner no-print" id="mapOdd" style="display:none;"><summary></summary><ul></ul></details>
 
+    <div class="note-banner no-print" id="actNote" style="display:none;"></div>
     <div class="tt-days" id="ttDays"></div>
     <div class="tt-list" id="ttList"></div>
     <h3 class="tt-name" id="ttName" style="display:none;"></h3>
@@ -294,7 +298,7 @@
       { value: "EVENING", label: "EVENING STUDY HOURS" }
     ];
 
-    var entries = [], mapping = null, mine = null, mineOpen = false;
+    var entries = [], mapping = null, mine = null, mineOpen = false, week = null;
     var currentView = "CLASS";
     var currentBadgeText = "TIME TABLE";
 
@@ -309,12 +313,33 @@
 
     function esc_(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
 
+    // Pre-primary activities of the present week, from the Academic calendar. Only shown: the subject stays "Activity", also in print, PDF, PNG and Excel.
+    var SMALL_NAME = { NURSERY: "Nursery", LKG: "LKG", UKG: "UKG" };
+    function dayMonth_(d, long) { var x = new Date(d + "T00:00:00Z"), o = { day: "numeric", month: "short", timeZone: "UTC" }; if (long) o.weekday = "long"; var t = x.toLocaleDateString("en-GB", o); return long ? t.replace(/^(\w+),? /, "$1, ") : t; }
+    function dayDate_(day) { var x = new Date(week.from + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() + DAYS.indexOf(day)); return x.toISOString().slice(0, 10); }
+    function acts_(cls) { cls = String(cls || "").trim().toUpperCase(); return week && SMALL_NAME[cls] ? week.list.filter(function (a) { return a.cls.split(",").indexOf(cls) >= 0; }) : []; }
+    function actText_(e) {      // the activity of that day, else the others of the week, always with the date
+      if (!/ACTIVIT/i.test(e.Subject)) return "";
+      var l = acts_(e.ClassSection), d = l.length && DAYS.indexOf(e.Day) >= 0 ? l.filter(function (a) { return a.date === dayDate_(e.Day); }) : [];
+      return (d.length ? d : l).map(function (a) { return a.title + ", " + dayMonth_(a.date).replace(" ", " "); }).join("; ");
+    }
+    function showActs_() {
+      var box = document.getElementById("actNote"), day = DAYS[openDay], one = document.getElementById("fClass").value, who = document.getElementById("fFaculty").value, wing = document.getElementById("fWing").value, list = [];
+      if (week && currentView !== "STUDY") {
+        var src = mine && currentView !== "CLASS" ? mine.list : currentView === "CLASS" ? [{ ClassSection: one }] : currentView === "FACULTY" || who && who !== "ALL" ? entries.filter(function (e) { return e.Faculty === who; }) : one !== "ALL" ? [{ ClassSection: one }] : entries.filter(function (e) { return wing === "ALL" || e.Wing === wing; });
+        var small = {}; src.forEach(function (e) { small[String(e.ClassSection || "").trim().toUpperCase()] = 1; });
+        list = week.list.filter(function (a) { return a.cls.split(",").some(function (c) { return small[c]; }) && (currentView !== "DAY" || a.date === dayDate_(day)); });
+      }
+      box.innerHTML = (currentView === "DAY" || !list.length ? "" : "Activity in the week of " + dayMonth_(week.from) + " to " + dayMonth_(week.to) + ": ") + list.map(function (a) { return "<b>" + esc_(a.title) + "</b>, " + dayMonth_(a.date, true) + " (" + a.cls.split(",").map(function (c) { return SMALL_NAME[c]; }).join(", ") + ")" + (a.bring ? ". Bring: " + esc_(a.bring) : ""); }).join("; ");
+      box.style.display = list.length ? "" : "none";
+    }
+
     // One period as the screen, the print and the picture show it.
     function cell_(e) {
       var name = String(e.Subject || "").trim(), u = name.toUpperCase(), brk = String(e.SlotType || "").toUpperCase() === "BREAK" || /^(BREAK|LUNCH)$/.test(u);
       var s = SUBJECTS.filter(function (x) { return x[0].test(u); })[0] || [0, u.replace(/[^A-Z]/g, "").slice(0, 2) || "-", "#526270", name];
       var nice = name.toLowerCase().replace(/(^|[\s\/(-])([a-z])/g, function (m, a, b) { return a + b.toUpperCase(); }).replace(/\bEvs\b/, "EVS").replace(/\bPet\b/, "PET");
-      return { name: nice, sub: e.Faculty && e.Faculty !== "-" ? String(e.Faculty) : "", code: s[1], color: brk ? "#e3b45c" : s[2], subject: s[3], kind: brk ? "break" : s[1] === "AS" ? "soft" : "" };
+      return { name: nice, sub: e.Faculty && e.Faculty !== "-" ? String(e.Faculty) : "", code: s[1], color: brk ? "#e3b45c" : s[2], subject: s[3], act: actText_(e), kind: brk ? "break" : s[1] === "AS" ? "soft" : "" };
     }
 
     // One table: cols, rows [{ label, key }], get(key, col), title, wing, free, heading.
@@ -329,8 +354,9 @@
     }
 
     function tile_(q, free) {
-      return !q ? '<div class="free">' + free + "</div>" : '<div class="tile' + (q.clash ? " clash" : "") + '" style="--c:' + q.color + '"><i>' + esc_(q.code) + "</i><span>" + esc_(q.clash ? "Clash" : q.sub) + "</span><b>" + esc_(q.name) + "</b></div>";
+      return !q ? '<div class="free">' + free + "</div>" : '<div class="tile' + (q.clash ? " clash" : "") + '" style="--c:' + q.color + '"><i>' + esc_(q.code) + "</i><span>" + esc_(q.clash ? "Clash" : q.sub) + "</span><b>" + esc_(q.name) + small_(q) + "</b></div>";
     }
+    function small_(q) { return q.act ? "<small>" + esc_(q.act) + "</small>" : ""; }
 
     function table_(m) {
       var today = m.head === "Day" ? new Date().getDay() - 1 : -1, groups = [];
@@ -367,7 +393,7 @@
       }).join("");
       document.body.classList.toggle("day", currentView === "DAY");
       document.getElementById("ttDays").innerHTML = DAYS.map(function (d, i) { return '<button type="button" onclick="showDay_(' + i + ')">' + d.slice(0, 3) + "</button>"; }).join("");
-      phone_();
+      phone_(); showActs_();
     }
 
     function showDay_(i) { openDay = i; if (currentView === "DAY") renderCurrentView(); else phone_(); }
@@ -382,7 +408,7 @@
           var t = "<time>" + esc_(c.label).replace("-", "<br>") + "</time>";
           if (!q) return g + '<div style="--c:#c3d0da">' + t + "<span></span><em>" + m.free + "</em></div>";
           if (q.kind) return g + '<div class="gap ' + q.kind + '" style="--c:' + q.color + '">' + t + "<span></span><b>" + esc_(q.name) + "</b></div>";
-          return g + '<div style="--c:' + q.color + '">' + t + "<i>" + esc_(q.code) + "</i><b>" + esc_(q.name) + "</b><em>" + esc_(q.clash ? "Clash" : q.sub) + "</em></div>";
+          return g + '<div style="--c:' + q.color + '">' + t + "<i>" + esc_(q.code) + "</i><b>" + esc_(q.name) + small_(q) + "</b><em>" + esc_(q.clash ? "Clash" : q.sub) + "</em></div>";
         }).join("");
       };
       var many = blocks.reduce(function (s, m) { return s + m.days.length; }, 0) > 1;
@@ -539,7 +565,7 @@
           if (!raw) continue;
           var parsed = JSON.parse(raw);
           if (parsed && (Date.now() - parsed.ts < TT_CACHE_TTL_MS) && Array.isArray(parsed.entries) && parsed.entries.length) {
-            mine = parsed.mine || null; return parsed.entries;
+            mine = parsed.mine || null; week = parsed.week || null; return parsed.entries;
           }
         } catch (e) {}
       }
@@ -547,7 +573,7 @@
     }
 
     function writeCache(list) {
-      var payload = JSON.stringify({ ts: Date.now(), entries: list, mine: mine });
+      var payload = JSON.stringify({ ts: Date.now(), entries: list, mine: mine, week: week });
       try { sessionStorage.setItem(TT_CACHE_KEY, payload); return; } catch (e) {}
       try { localStorage.setItem(TT_CACHE_KEY, payload); } catch (e2) {}
     }
@@ -788,7 +814,7 @@
         .then(function (r) { return r.json(); })
         .then(function (res) {
           if (res && res.ok && Array.isArray(res.entries) && (res.entries.length || res.own)) {
-            entries = res.all || res.entries; mapping = res.mapping || null; mine = res.own ? { list: res.entries, all: !!res.all, slots: res.slots || [], waiting: res.waiting || [] } : null;
+            week = res.week || null; entries = res.all || res.entries; mapping = res.mapping || null; mine = res.own ? { list: res.entries, all: !!res.all, slots: res.slots || [], waiting: res.waiting || [] } : null;
             writeCache(entries); setOwn_();
             populateFilters();
             renderCurrentView();
