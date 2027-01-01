@@ -142,6 +142,7 @@
   <script src="globe_navy.js"></script>
   <link rel="stylesheet" href="globe_gloss.css">
   <script src="globe_gloss.js"></script>
+  <script src="globe_staff_left.js"></script>
   <style>
     /* wide screens: content in the centre, title and buttons in line with it */
     @media screen and (min-width:1561px){
@@ -191,6 +192,8 @@
       <button class="btn btn-blue" id="recalcBtn" onclick="recalculateAllFromAttendance()">Recalculate LOP</button>
       <button class="btn btn-green" style="margin-left:auto;" id="savePayBtn" onclick="saveMonthlyPayroll()">Save Payroll</button>
     </div>
+
+    <div class="gl-box" id="askLast" hidden></div>
 
     <!-- ADMIN APPROVALS QUEUE -->
     <div class="approval-strip" id="adminApprovalPanel" style="display:none;">
@@ -507,10 +510,14 @@
       return r;
     }
 
+    var leftOf = {};      // employees who left, by ID (globe_staff_left.js)
+    function noLastDay() { return payrollRows.map(function (r) { return leftOf[up(r.EmpID)]; }).filter(function (s) { return s && !GlobeLeft.last(s); }); }
+    function sayNoLastDay() { var n = noLastDay(); if (n.length) showToast("Last working day not given: " + n.map(function (s) { return s.FullName; }).join(", ") + ". Enter it before paying."); }
     function applyBundleToUI(bundle) {
+      leftOf = {};
       var ym = normMonth(document.getElementById("payMonth").value) || "2026-12";
       var staff = (bundle.staff || []).filter(function (s) {
-        return up(s.Status || "ACTIVE") !== "RESIGNED" && up(s.Status || "ACTIVE") !== "TERMINATED" && up(s.Status) !== "PENDING";
+        return up(s.Status) !== "PENDING";
       });
       if (isSelfOnly && sessionUser && sessionUser.id) {
         staff = staff.filter(function (s) { return up(s.EmpID) === up(sessionUser.id); });
@@ -526,14 +533,16 @@
         requestsMap[key] = { status: up(q.Status || "PENDING"), downloadAllowed: up(q.DownloadAllowed || "NO") === "YES" };
       });
 
+      var lastOf = {}; staff.forEach(function (s) { if (GlobeLeft.last(s)) lastOf[up(s.EmpID)] = GlobeLeft.last(s); });
       freshAttByMonthEmp = {};
       attRows.forEach(function (a) {
         var aMonth = normMonth(a.MonthKey || a.Date);
         var id = up(a.EmpID), st = up(a.Status);
         if (!aMonth || !id) return;
+        if (lastOf[id] && String(a.Date || "").replace(/^'/, "").slice(0, 10) > lastOf[id]) return;      // after the last working day: not paid, also no holidays
         if (!freshAttByMonthEmp[aMonth]) freshAttByMonthEmp[aMonth] = {};
         if (!freshAttByMonthEmp[aMonth][id]) freshAttByMonthEmp[aMonth][id] = { P: 0, HD: 0, CL: 0, HOL: 0 };
-        var bucket = freshAttByMonthEmp[aMonth][id];
+        var bucket = freshAttByMonthEmp[aMonth][id]; if (GlobeLeft.worked(st)) bucket.worked = true;
         if (st === "P") bucket.P++;
         else if (st === "HD" || st === "HALF DAY") bucket.HD++;
         else if (st === "CL") bucket.CL++;
@@ -562,7 +571,7 @@
         savedPay.forEach(function (x) { if (normMonth(x.MonthKey) === monthKey) payMap[up(x.EmpID)] = x; });
         var monthAtt = freshAttByMonthEmp[monthKey] || {};
 
-        return staff.map(function (s) {
+        return staff.filter(function (s) { return GlobeLeft.inMonth(s, monthKey, (monthAtt[up(s.EmpID)] || {}).worked); }).map(function (s) {
           var id = up(s.EmpID);
           var sp = payMap[id];
           var ac = monthAtt[id] || { P: 0, HD: 0, CL: 0, HOL: 0 };
@@ -586,11 +595,13 @@
             IFSCCode: s.IFSCCode || (sp && sp.IFSCCode) || "-",
             _manualLop: false
           };
+          if (GlobeLeft.left(s)) { rowObj.Note = GlobeLeft.note(s, true); leftOf[id] = s; }
           return computeRow(rowObj);
         });
       }
 
       payrollRows = buildRowsForMonth(ym);
+      GlobeLeft.ask(document.getElementById("askLast"), isAdminEditor ? noLastDay() : [], function () { clearSessionCache(); loadPayrollSync(true); });
       fyRowsByMonth = {};
       if (isSelfOnly && staff.length) {
         FY_MONTHS.forEach(function (mKey) {
@@ -822,7 +833,7 @@
           : '<span class="badge b-pending">LOCKED</span>';
         return '<tr>' +
           '<td style="color:var(--blue);">' + r.EmpID + '</td>' +
-          '<td>' + r.FullName + '</td>' +
+          '<td>' + r.FullName + (leftOf[up(r.EmpID)] ? "<br>" + GlobeLeft.mark(leftOf[up(r.EmpID)]) : "") + '</td>' +
           '<td>' + r.Wing + ' <span style="color:var(--muted);font-size:13px;">(' + r.Designation + ')</span></td>' +
           '<td class="num"><input class="inp num-inp" type="number" value="' + r.MonthlySalary + '"' + dis + ' onchange="onFieldChange(' + i + ',\'MonthlySalary\',this.value)"></td>' +
           '<td class="num">' + r.MonthDays + '</td>' +
@@ -890,6 +901,7 @@
           '<div style="text-align:right;">' +
             '<div><b>Payroll Period:</b> ' + monthLabel + ' (' + r.MonthKey + ')</div>' +
             '<div><b>Month Days:</b> ' + r.MonthDays + '</div>' +
+            (leftOf[up(r.EmpID)] && GlobeLeft.last(leftOf[up(r.EmpID)]) ? '<div><b>Last working day:</b> ' + r.Note.slice(5) + '</div>' : '') +
             '<div><b>Attendance:</b> P ' + r.Present + ' | Hol ' + (r.HolidayDays || 0) + ' | HD ' + r.HalfDay + ' | CL ' + r.CLTaken + '</div>' +
           '</div>' +
         '</div>' +
@@ -977,7 +989,7 @@
       var ws = XLSX.utils.json_to_sheet(payrollRows);
       var wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Payroll");
-      XLSX.writeFile(wb, "Globe_Staff_Payroll_" + ym + ".xlsx");
+      XLSX.writeFile(wb, "Globe_Staff_Payroll_" + ym + ".xlsx"); sayNoLastDay();
     }
 
     function exportBankSheetExcel() {
@@ -989,7 +1001,7 @@
       var ws = XLSX.utils.json_to_sheet(bank);
       var wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Bank_Transfer");
-      XLSX.writeFile(wb, "Globe_Bank_Sheet_" + ym + ".xlsx");
+      XLSX.writeFile(wb, "Globe_Bank_Sheet_" + ym + ".xlsx"); sayNoLastDay();
     }
 
     window.onload = function () {

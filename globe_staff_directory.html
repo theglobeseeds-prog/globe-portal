@@ -4,6 +4,7 @@
   <script src="globe_secure.js"></script>
   <script defer src="globe_staff_names.js"></script>
   <script defer src="globe_staff_notice.js"></script>
+  <script defer src="globe_staff_left.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>The Globe School & Junior College - Staff Directory & ID Card Portal</title>
@@ -633,13 +634,14 @@
           <div class="f-field"><label>Allowed CL / Month</label><input type="number" id="eCL" class="inp" value="1"></div>
           <div class="f-field">
             <label>Employment Status</label>
-            <select id="eStatus" class="sel uc">
+            <select id="eStatus" class="sel uc" onchange="showLastDay()">
               <option value="ACTIVE">ACTIVE</option><option value="PENDING">PENDING (NEW, NOT APPROVED)</option>
               <option value="ON LEAVE">ON LEAVE</option>
               <option value="RESIGNED">RESIGNED</option>
               <option value="TERMINATED">TERMINATED</option>
             </select>
           </div>
+          <div class="f-field span-2" id="eLastBox" hidden><label for="eLast">Last working day</label><input type="date" id="eLast" class="inp"><small>Salary and attendance are counted up to this day.</small></div>
           <div class="f-field">
             <label>Institution Wing</label>
             <select id="eWing" class="sel uc">
@@ -1336,6 +1338,7 @@
       window.location.href = url;
     }
 
+    function showLastDay() { document.getElementById("eLastBox").hidden = !GlobeLeft.left({ Status: document.getElementById("eStatus").value }); }
     function openEdit(idx) {
       if (!isAdminEditor) return showToast("Only ADMIN can edit staff records.");
       currentModalEmp = staffList[idx];
@@ -1345,6 +1348,7 @@
       document.getElementById("eSalary").value = currentModalEmp.MonthlySalary || "";
       document.getElementById("eCL").value = currentModalEmp.AllowedCL !== "" ? currentModalEmp.AllowedCL : 1;
       document.getElementById("eStatus").value = up(currentModalEmp.Status || "ACTIVE");
+      document.getElementById("eLast").value = GlobeLeft.last(currentModalEmp); showLastDay();
       document.getElementById("eWing").value = up(currentModalEmp.Wing || "GLOBE SCHOOL");
       document.getElementById("eDesig").value = up(currentModalEmp.Designation || "");
       document.getElementById("eBus").value = up(currentModalEmp.AssignedBus || "");
@@ -1355,6 +1359,8 @@
     function saveStaffUpdate() {
       if (!isAdminEditor) return showToast("Only ADMIN can edit staff records.");
       if (!currentModalEmp) return;
+      var goes = GlobeLeft.left({ Status: document.getElementById("eStatus").value }), lastDay = goes ? document.getElementById("eLast").value : "";
+      if (goes && !lastDay && (!GlobeLeft.left(currentModalEmp) || GlobeLeft.last(currentModalEmp))) { document.getElementById("eLast").focus(); return showToast("Select the last working day."); }
       var btn = document.getElementById("saveEditBtn");
       btn.disabled = true; btn.innerText = "Saving...";
       var hParts = up(document.getElementById("eHostel").value).split("/");
@@ -1369,10 +1375,11 @@
         hostelBlock: (hParts[0] || "").trim(),
         hostelFloor: (hParts[1] || "").trim()
       };
+      if (lastDay) payload.lastWorkingDay = lastDay;
       fetch(SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, redirect: "follow", body: JSON.stringify(payload) })
         .then(function (r) { return r.json(); })
         .then(function (res) {
-          if (res && res.ok) { clearDirCache(); closeModal("editModal"); if (/^(RESIGNED|TERMINATED)$/.test(payload.status)) { showToast("Saved. The login is closed. To tell the staff, press Send notice."); fetchFreshStaff_(false); } else { showToast("Staff record updated!"); loadStaffData(true); } }
+          if (res && res.ok) { clearDirCache(); GlobeLeft.forget(); closeModal("editModal"); if (goes) { showToast("Saved. The login is closed. To tell the staff, press Send notice." + (lastDay ? " " + GlobeLeft.said(res) : "")); fetchFreshStaff_(false); } else { showToast("Staff record updated!"); loadStaffData(true); } }
           else showToast("" + ((res && res.error) || "Update failed"));
         })
         .catch(function (err) { showToast("Update failed: " + err.message); })
