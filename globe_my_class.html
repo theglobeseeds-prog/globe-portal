@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="globe_gloss.css">
   <script src="globe_gloss.js"></script>
   <script src="globe_campus.js"></script>
+  <script src="globe_my_cert.js"></script>
 </head>
 <body>
   <div class="topbar">
@@ -52,15 +53,17 @@
     function load() {
       busy(true, "Opening your class");
       return api({ action: "getMyClass", key: key }).then(function (d) {
-        D = d; if (!d.classes.length) { $("tabs").hidden = true; return $("view").innerHTML = emptyBox("You are not a class teacher", "Leave requests and messages of parents go to the class teacher. Admin sets the class teacher in the student directory."); }
+        D = d; GlobeMyCert.forget(); if (!d.classes.length) { $("tabs").hidden = true; return $("view").innerHTML = emptyBox("You are not a class teacher", "Leave requests and messages of parents go to the class teacher. Admin sets the class teacher in the student directory."); }
         key = d.key; var n = d.asks.filter(waits).length; $("tabs").hidden = false;
-        open = tabs([["new", "Waiting" + (n ? "<i>" + n + "</i>" : "")], ["day", "Absent today"], ["old", "Answered"]], function (id) { tab = id; draw(); }); open(tab);
+        open = tabs([["new", "Waiting" + (n ? "<i>" + n + "</i>" : "")], ["day", "Absent today"], ["cert", "Certificate details"], ["old", "Answered"]], function (id) { tab = id; draw(); }); open(tab);
       }).catch(function (e) { $("tabs").hidden = true; failed("Your class")(e); }).finally(function () { busy(false); });
     }
     function waits(x) { return x.state === "NEW" && x.mine && (!D.office || x.office); }
     function draw() {
       var pick = D.classes.length > 1 || D.office ? '<div class="panel tools"><label class="grow">Class<select class="sel" id="cl">' + options((D.office ? [["", "All classes"]] : []).concat(D.classes.map(function (c) { return [c.key, place(c) + (c.teacher ? "" : " (no class teacher)")]; })), key) + "</select></label></div>" : "";
-      $("view").innerHTML = pick + (tab === "day" ? absent() : asks()); if ($("cl")) $("cl").onchange = function () { key = this.value; load(); };
+      if (tab === "cert") GlobeMyCert.open(key, key ? place(D.classes.filter(function (x) { return x.key === key; })[0]) : "", pick);
+      else $("view").innerHTML = pick + (tab === "day" ? absent() : asks());
+      $("view").onchange = function (e) { if (e.target.id === "cl") { key = e.target.value; load(); } };      // the box can be drawn again by globe_my_cert.js
     }
     function asks() {
       var l = D.asks.filter(function (x) { return tab === "new" ? x.state === "NEW" : x.state !== "NEW"; });

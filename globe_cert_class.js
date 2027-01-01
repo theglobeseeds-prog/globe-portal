@@ -26,24 +26,25 @@ var GlobeCertClass = (function () {
     var order = "NURSERY LKG UKG I II III IV V VI VII VIII IX X".split(" ").concat(["JUNIOR INTER", "SENIOR INTER"]), all = sum.reduce(function (a, s) { return [a[0] + s[2], a[1] + s[3]]; }, [0, 0]);
     sum.sort(function (a, b) { return order.indexOf(a[0]) - order.indexOf(b[0]) || (a[1] < b[1] ? -1 : 1); });
     $("view").innerHTML = '<div class="panel card"><div class="stu"><div><h2>Which class?</h2><p>' + all[1] + " of " + plural(all[0], "student") + ' have every detail for a certificate.</p></div><button type="button" class="btn btn-white" id="ccBlank">Print an empty parents’ page</button></div><div class="kinds">' +
-      sum.map(function (s, i) { return '<button type="button" data-c="' + i + '"><b>' + esc(place(s[0], s[1])) + '</b><small class="' + (s[3] === s[2] ? "c-ok" : "") + '">' + (s[3] === s[2] ? "All " + s[2] + " ready" : s[3] + " of " + s[2] + " ready") + "</small></button>"; }).join("") + "</div></div>";
+      sum.map(function (s, i) { return '<button type="button" data-c="' + i + '"><b>' + esc(place(s[0], s[1])) + '</b><small class="' + (s[3] === s[2] ? "c-ok" : "") + '">' + (s[3] === s[2] ? "All " + s[2] + " ready" : s[3] + " of " + s[2] + " ready") + "</small>" + (s[4] ? '<small class="c-soon">' + plural(s[4], "parent’s form", "parents’ forms") + " to check</small>" : "") + "</button>"; }).join("") + "</div></div>";
     $("ccBlank").onclick = function () { pages([null], "Details for certificates"); };
-    $("view").onclick = function (e) { var b = e.target.closest("[data-c]"); if (b) load(sum[b.dataset.c][0], sum[b.dataset.c][1]); };
+    $("view").onclick = function (e) { var b = e.target.closest("[data-c]"); if (b) load(sum[b.dataset.c][0], sum[b.dataset.c][1], function () { scrollTo(0, 0); }); };
   }
   function load(c, s, then) {
     return ask({ action: "getCertClass", className: c, section: s }, "Opening the class").then(function (d) { C = d; sum = d.classes.length ? d.classes : sum; C.students.sort(function (a, b) { return a.name.localeCompare(b.name); }); q = ""; list(); if (then) then(); }).catch(function (e) { toast(e.message); });
   }
   function list() {
-    var ready = C.students.filter(function (s) { return !s.missing.length; }).length;
-    $("view").innerHTML = '<div class="panel card"><div class="stu"><div><h2>' + esc(place(C.className, C.section)) + "</h2><p>" + ready + " of " + plural(C.students.length, "student") + ' ready</p></div><button type="button" class="btn btn-white" id="ccBack">Another class</button></div>' +
+    var ready = C.students.filter(function (s) { return !s.missing.length; }).length, asks = C.students.filter(GlobeCertParents.waits);
+    C.students.sort(function (a, b) { return GlobeCertParents.waits(b) - GlobeCertParents.waits(a) || a.name.localeCompare(b.name); });      // what waits for the office is on top
+    $("view").innerHTML = '<div class="panel card"><div class="stu"><div><h2>' + esc(place(C.className, C.section)) + "</h2><p>" + ready + " of " + plural(C.students.length, "student") + " ready" + (asks.length ? ". " + plural(asks.length, "parent’s form", "parents’ forms") + " to check" : "") + '</p></div><button type="button" class="btn btn-white" id="ccBack">Another class</button></div>' +
       (C.oldDays && !C.rollFrom && C.className.indexOf("INTER") < 0 ? '<div class="warnbox" style="margin-top:12px">Days present: Admin first enters in Settings from which day the attendance in the portal counts.</div>' : "") +
       '<div class="foot cc-do"><button type="button" class="btn btn-white" id="ccPages">Print parents’ pages</button><button type="button" class="btn btn-white" id="ccOut">Excel of this class</button><label class="btn btn-blue" for="ccFile" tabindex="0" role="button">Fill from Excel</label><input type="file" id="ccFile" accept=".xlsx,.xls" hidden></div>' +
       '<label class="cc-only"><input type="checkbox" id="ccOnly"' + (only ? " checked" : "") + '> <span>Show only students with something missing</span></label></div><div class="panel tbl cards" style="margin-top:14px"><table><thead><tr><th>Student</th><th>Missing</th><th></th></tr></thead><tbody id="ccRows"></tbody></table></div>';
     var rows = function () {
-      var l = C.students.filter(function (s) { return !only || s.missing.length; });
-      $("ccRows").innerHTML = l.map(function (s) { return "<tr><td><b>" + esc(nice(s.name)) + "</b><small>" + esc(s.values.admissionNo ? "Adm. no. " + s.values.admissionNo : s.id) + "</small></td><td>" + (s.missing.length ? '<span class="c-soon">' + s.missing.length + ":</span> " + esc(s.missing.map(name).join(", ")) : '<span class="c-ok">Ready</span>') + '</td><td><button type="button" class="btn btn-white" data-s="' + esc(s.id) + '">' + (s.missing.length ? "Fill" : "See") + "</button></td></tr>"; }).join("") || '<tr><td colspan="3">Every student of this class is ready.</td></tr>';
+      var l = C.students.filter(function (s) { return !only || s.missing.length || GlobeCertParents.waits(s); });
+      $("ccRows").innerHTML = l.map(function (s) { return "<tr><td><b>" + esc(nice(s.name)) + "</b><small>" + esc(s.values.admissionNo ? "Adm. no. " + s.values.admissionNo : s.id) + "</small></td><td>" + (s.missing.length ? '<span class="c-soon">' + s.missing.length + ":</span> " + esc(s.missing.map(name).join(", ")) : '<span class="c-ok">Ready</span>') + '</td><td><button type="button" class="btn btn-white" data-s="' + esc(s.id) + '">' + (s.missing.length ? "Fill" : "See") + "</button>" + (GlobeCertParents.waits(s) ? ' <button type="button" class="btn btn-blue cc-pf" data-pf="' + esc(s.id) + '">Check parent’s form</button>' : s.asked && s.asked.state === "AGAIN" ? ' <small>Sent back to the parent</small>' : "") + "</td></tr>"; }).join("") || '<tr><td colspan="3">Every student of this class is ready.</td></tr>';
     }; rows();
-    $("view").onclick = function (e) { var b = e.target.closest("[data-s]"); if (b) one(b.dataset.s); };
+    $("view").onclick = function (e) { var b = e.target.closest("[data-s]"); if (b) one(b.dataset.s); var p = e.target.closest("[data-pf]"); if (p) parents(p.dataset.pf); };
     $("ccOnly").onchange = function () { only = this.checked; rows(); };
     $("ccBack").onclick = open;
     $("ccPages").onclick = function () {
@@ -54,6 +55,12 @@ var GlobeCertClass = (function () {
     $("ccOut").onclick = excel;
     $("ccFile").previousElementSibling.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("ccFile").click(); } };
     $("ccFile").onchange = function () { var f = this.files[0]; this.value = ""; if (f) read(f); };
+  }
+
+  /* ---------- what a parent wrote in the app (globe_cert_parents.js) ---------- */
+  function parents(id) {
+    var l = C.students.filter(GlobeCertParents.waits), s = l.filter(function (x) { return x.id === id; })[0], next = l.filter(function (x) { return x.id !== id; })[0]; if (!s) return;
+    GlobeCertParents.open(s, place(C.className, C.section), C.boss, next, function (go) { load(C.className, C.section, function () { if (go && next) parents(next.id); }); });
   }
 
   /* ---------- the page for the parents ---------- */

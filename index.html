@@ -956,7 +956,7 @@
       document.getElementById("chartCard").style.display = "none";
     }
 
-    var WAIT_COLOUR = { my_class: "stu", gallery: "par", emp_leave: "leave", staff_payroll: "money", staff_reg: "staff", staff_attendance: "camp" };
+    var WAIT_COLOUR = { my_class: "stu", gallery: "par", certs: "stu", emp_leave: "leave", staff_payroll: "money", staff_reg: "staff", staff_attendance: "camp" };
     // Asked apart from the other figures: Home opens also when this answer does not come.
     function addResets(user) {
       api({ action: "getResetRequests" }).then(function (d) {
@@ -973,7 +973,7 @@
       }).join(""));
       if (rows.length && currentUser && ["ADMIN", "PRINCIPAL", "TEACHER"].indexOf(currentUser.role) !== -1 && rows[0][0] !== "my_class") {
         var me = currentUser;      // leave requests and messages of parents; n is null for someone who is not a class teacher
-        api({ action: "getParentCount" }).then(function (d) { if (d.n !== null && currentUser === me && title === document.getElementById("waitTitle").innerText) showList(title, [["my_class", "From parents", d.n, "globe_my_class.html"]].concat(d.albums ? [["gallery", "Photo albums to check", d.albums, "globe_gallery.html"]] : [], rows)); }).catch(function () {});
+        api({ action: "getParentCount" }).then(function (d) { if (d.n !== null && currentUser === me && title === document.getElementById("waitTitle").innerText) showList(title, [["my_class", "From parents", d.n, "globe_my_class.html"]].concat(d.albums ? [["gallery", "Photo albums to check", d.albums, "globe_gallery.html"]] : [], d.details ? [["certs", "Certificate details from parents", d.details, "globe_certificates.html?open=details"]] : [], rows)); }).catch(function () {});
       }
     }
 

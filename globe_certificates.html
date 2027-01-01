@@ -37,6 +37,7 @@
   <script src="globe_cert_draw.js"></script>
   <script src="globe_cert_sheet.js"></script>
   <script src="globe_cert_class.js"></script>
+  <script src="globe_cert_parents.js"></script>
 </head>
 <body>
   <div class="topbar">
@@ -57,7 +58,7 @@
   <div id="printStage"></div>
 
   <script>
-    var D = null, S = null, KIND = "", V = {}, key = "", tab = "new", go = null, typedQ = "", regQ = "", regKind = "";
+    var D = null, S = null, KIND = "", V = {}, key = "", tab = /[?&]open=details/.test(location.search) ? "class" : "new", go = null, typedQ = "", regQ = "", regKind = "";
     var K = GlobeCert.KINDS, YES = ["YES", "NO"], LANG = ["TELUGU", "ENGLISH", "HINDI", "SANSKRIT"], GOOD = ["GOOD", "VERY GOOD", "SATISFACTORY"];
     // k: the name on the server, l: words, o: proposals to choose from or type another, t: date, w: full width, h: hint
     var REL = { k: "religion", l: "Religion" }, NAT = { k: "nationality", l: "Nationality", o: ["INDIAN"] }, CASTE = { k: "casteText", l: "Caste details (SC, ST, BC or other)", w: 1, h: "As in the caste certificate" }, TONG = { k: "motherTongue", l: "Mother tongue", o: LANG }, MED = { k: "medium", l: "Medium of instruction", o: ["ENGLISH", "TELUGU"] };
