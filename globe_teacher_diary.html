@@ -16,6 +16,7 @@
     .td-head, .td-line { display: grid; grid-template-columns: 170px 1.2fr 1.3fr 1fr 1fr; gap: 10px; } .td-head { padding: 11px 16px; border-radius: 18px 18px 0 0; font-size: 13.5px; font-weight: 500; color: #fff; background: #17395a; }
     .td-line { padding: 12px 16px; border-bottom: 1px solid #e4eaef; align-items: start; } .td-line:last-child { border: 0; } .td-line .who b { display: block; font-size: 16px; font-weight: 600; color: #12304a; } .td-line .who small { display: block; font-size: 13.5px; color: #526270; }
     .td-line textarea { width: 100%; min-height: 64px; resize: vertical; line-height: 1.4; } .td-line label > span { display: none; } .hand { display: grid; gap: 6px; } .hand .inp, .hand .sel { width: 100%; }
+    .cd { display: block; margin-top: 5px; font-size: 13px; line-height: 1.35; color: #7f5207; white-space: normal; } .cd.ok { color: #1a5a3f; }
     .foot { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 16px; } .foot .gap { flex: 1; } .foot .btn, .state .btn, #add { min-height: 44px; }
     .td-list > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 11px 18px; border-top: 1px solid #e4eaef; } .td-list > div:first-of-type { border: 0; } .td-list h3 { padding: 14px 18px 8px; font-size: 16px; font-weight: 600; color: #1f5f8b; } .td-list .t { flex: 1 1 190px; min-width: 0; } .td-list b { font-weight: 600; color: #12304a; } .td-list small { display: block; font-size: 13.5px; color: #526270; } .td-list .btn { min-height: 44px; }
     .read { overflow: hidden; } .ph { display: none !important; } .read td { white-space: pre-line; overflow-wrap: anywhere; vertical-align: top; }
@@ -59,8 +60,11 @@
     var WORDS = [["topic", "Name of the lesson / topic"], ["act", "Activities done by teacher / student"], ["hw", "Regular H.W"], ["rem", "Remedial H.W"]];
     var STATE = { "": ["Not written", ""], DRAFT: ["Not sent yet", "soon"], SENT: ["Waiting for approval", "soon"], RETURNED: ["Sent back to correct", "bad"], APPROVED: ["Approved", "ok"] };
     var role = ""; try { role = JSON.parse(sessionStorage.getItem("globeSession")).role; } catch (e) {}
-    var boss = /^(ADMIN|PRINCIPAL|MANAGEMENT)$/.test(role), tab = boss ? "ALL" : "MINE", D = null, L = null, date = "", lday = "", dirty = false;
+    var boss = /^(ADMIN|PRINCIPAL|MANAGEMENT)$/.test(role), tab = boss ? "ALL" : "MINE", D = null, L = null, M = null, O = null, old = false, saving = false, date = "", lday = "", dirty = false;
 
+    // Where the regular homework is in the Class diary, or why it is not there. Only in the own diary.
+    var CD = { SUB: "Not in Class Diary: this subject is not given to you in Subject mapping", DAY: "Not in Class Diary: it takes homework only on the same day", HAND: "Class Diary already has homework of this subject", GONE: "Taken out of Class Diary by hand", FULL: "Not in Class Diary: that day is full there" };
+    function cd(x) { return !D.own || !x.hw ? "" : x.cd ? '<small class="cd ok">In Class Diary, for parents</small>' : x.cdNo ? '<small class="cd">' + CD[x.cdNo] + "</small>" : ""; }
     function at(v) { return when(String(v || "").slice(0, 16)); }
     function place(k) { return cls(String(k || "").replace("|", " ").trim()); }
     function full(x) { return WORDS.some(function (w) { return String(x[w[0]] || "").trim(); }); }
@@ -68,13 +72,14 @@
     function pill(s) { return '<span class="pill ' + STATE[s][1] + '">' + STATE[s][0] + "</span>"; }
     function failed(again) { return function (e) { $("view").innerHTML = emptyBox("The diary did not open", e.message, '<button type="button" class="btn btn-blue" id="tryAgain">Try again</button>'); $("tryAgain").onclick = again; }; }
     window.addEventListener("beforeunload", function (e) { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
-    // Typing that is not saved is never thrown away without asking.
-    function leave(fn) { if (!dirty) return fn(); askBox("Leave without saving?", "What you wrote for " + day(D.date) + " is not saved.", "Leave", function () { dirty = false; fn(); return Promise.resolve(); }); }
+    // D is what is on the screen. M: the own diary with its typing, O: the diary of a teacher that is open, L: the list (old: it must be asked again).
+    // They stay while the tabs are changed. Typing that is not saved is never thrown away without asking.
+    function leave(fn) { if (!dirty || tab !== "MINE") return fn(); askBox("Leave without saving?", "What you wrote for " + day(M.date) + " is not saved.", "Leave", function () { dirty = false; fn(); return Promise.resolve(); }); }
 
     /* ---------- the own diary ---------- */
     function mine() {
       busy(true, "Opening your diary");
-      return api({ action: "getTeacherDiary", date: date }).then(function (d) { D = d; date = d.date; dirty = false; drawMine(); }).catch(failed(mine)).finally(function () { busy(false); });
+      return api({ action: "getTeacherDiary", date: date }).then(function (d) { M = d; date = d.date; dirty = false; if (tab === "MINE") drawMine(); }).catch(failed(mine)).finally(function () { busy(false); });
     }
     function strip() {
       var list = []; for (var i = 0; i <= D.back; i++) list.push(addDays(D.today, -i));
@@ -84,9 +89,18 @@
         '<label>Older day<input class="inp" type="date" id="older" max="' + D.today + '" value="' + D.date + '"></label></div>';
     }
     function head(x) { return '<div class="who"><b>' + esc(place(x.cls)) + "</b><small>" + esc(nice(x.sub)) + "</small><small>" + esc([x.no && "Period " + x.no, x.slot].filter(Boolean).join(", ")) + "</small>" + (x.extra ? '<small><span class="pill">For another teacher</span></small>' : "") + "</div>"; }
+    // A period added by hand: the class, then one of its periods of this day, which fills number and subject. Without a time table both are typed.
+    function hand(x, i) {
+      var t = (D.table || {})[x.cls] || [], taken = function (s) { return D.lines.some(function (l) { return l !== x && l.cls === x.cls && l.slot === s; }); };
+      var typed = !!x.typed || !x.slot && !!(x.sub || x.no), ask = x.cls && (!t.length || typed), now = typed ? "OTHER" : x.slot;
+      return '<div class="hand"><select class="sel" data-w="cls" aria-label="Class">' + options([["", "Class"]].concat(D.classes.map(function (k) { return [k, place(k)]; })), x.cls) + "</select>" +
+        (t.length ? '<select class="sel" data-w="pick" aria-label="Period"><option value="">Choose the period</option>' + t.map(function (p) { var off = taken(p[1]); return '<option value="' + esc(p[1]) + '"' + (p[1] === now ? " selected" : "") + (off ? " disabled" : "") + ">" + esc((p[0] ? p[0] + ". " : "") + nice(p[2]) + ", " + p[1] + (off ? " (already here)" : "")) + "</option>"; }).join("") + '<option value="OTHER"' + (now === "OTHER" ? " selected" : "") + ">Other, type it</option></select>" : x.cls ? "<small class=\"muted\">No time table of this class for this day. Type it.</small>" : "") +
+        (ask || x.slot ? '<input class="inp" data-w="sub" maxlength="30" placeholder="Subject" aria-label="Subject" value="' + esc(x.slot ? nice(x.sub) : x.sub) + '">' : "") + (ask ? '<input class="inp" data-w="no" maxlength="6" placeholder="Period no." aria-label="Period number" value="' + esc(x.no) + '">' : "") +
+        '<button type="button" class="btn btn-white" data-drop="' + i + '">Remove</button></div>';
+    }
     function line(x, i) {
-      return '<div class="td-line" data-i="' + i + '">' + (x.hand ? '<div class="hand"><select class="sel" data-w="cls" aria-label="Class">' + options([["", "Class"]].concat(D.classes.map(function (k) { return [k, place(k)]; })), x.cls) + '</select><input class="inp" data-w="sub" maxlength="30" placeholder="Subject" aria-label="Subject" value="' + esc(x.sub) + '"><input class="inp" data-w="no" maxlength="6" placeholder="Period no." aria-label="Period number" value="' + esc(x.no) + '"><button type="button" class="btn btn-white" data-drop="' + i + '">Remove</button></div>' : head(x)) +
-        WORDS.map(function (w) { return '<label><span>' + w[1] + '</span><textarea class="ta" rows="2" data-w="' + w[0] + '" maxlength="' + D.text + '" aria-label="' + esc(w[1] + ", " + place(x.cls)) + '">' + esc(x[w[0]]) + "</textarea></label>"; }).join("") + "</div>";
+      return '<div class="td-line" data-i="' + i + '">' + (x.hand ? '' + hand(x, i) : head(x)) +
+        WORDS.map(function (w) { return '<label><span>' + w[1] + '</span><textarea class="ta" rows="2" data-w="' + w[0] + '" maxlength="' + D.text + '" aria-label="' + esc(w[1] + ", " + place(x.cls)) + '">' + esc(x[w[0]]) + "</textarea>" + (w[0] === "hw" ? cd(x) : "") + "</label>"; }).join("") + "</div>";
     }
     function grow(t) { t.style.height = "auto"; t.style.height = Math.max(t.scrollHeight + 2, 56) + "px"; }
     function stateBar() {
@@ -95,14 +109,14 @@
     }
     function remark() { return D.note ? '<p class="tip' + (D.state === "RETURNED" ? " bad" : "") + '"><b>' + esc(nice(D.by)) + ":</b> " + esc(D.note) + "</p>" : ""; }
     function drawMine() {
-      var html = strip() + stateBar() + remark();
+      D = M; var html = strip() + stateBar() + remark();
       if (!D.may) html += D.lines.length ? sheetView() : emptyBox("Nothing written for this day", D.shut + ".");
       else {
         html += (D.lines.length ? '<div class="panel lines"><div class="td-head"><span>Period</span>' + WORDS.map(function (w) { return "<span>" + w[1] + "</span>"; }).join("") + "</div>" + D.lines.map(line).join("") + "</div>"
           : '<div class="panel empty"><h2>' + (D.holiday ? "Holiday: " + esc(D.holiday) : "No period of yours on this day") + "</h2><p>" + (D.holiday ? "If you had a class, add it with the button below." : "The time table follows Subject mapping. If you had a class, add it with the button below.") + "</p></div>") +
-          '<div class="formerr" id="err" role="alert" hidden></div><div><button type="button" class="btn btn-white" id="add">Add a period</button></div><div class="panel foot"><span class="gap"></span><span class="muted" id="unsaved" hidden>Not saved yet</span><button type="button" class="btn btn-blue" id="save">' + (D.state === "SENT" ? "Save the correction" : "Save") + "</button>" + (D.state === "SENT" ? "" : '<button type="button" class="btn btn-gold" id="send">Send to Principal</button>') + "</div>";
+          '<div class="formerr" id="err" role="alert" hidden></div><div><button type="button" class="btn btn-white" id="add">Add a period</button></div><p class="muted">Regular H.W goes into the Class Diary for parents when you send it on the same day. You do not write it again there.</p><div class="panel foot"><span class="gap"></span><span class="muted" id="unsaved" hidden>Not saved yet</span><button type="button" class="btn btn-blue" id="save">' + (D.state === "SENT" ? "Save the correction" : "Save") + "</button>" + (D.state === "SENT" ? "" : '<button type="button" class="btn btn-gold" id="send">Send to Principal</button>') + "</div>";
       }
-      $("view").innerHTML = html; $("view").querySelectorAll("textarea").forEach(grow);
+      $("view").innerHTML = html; if (dirty && $("unsaved")) $("unsaved").hidden = false; if (saving) lock(true); $("view").querySelectorAll("textarea").forEach(grow);
       var on = $("view").querySelector(".days [aria-pressed=true]"); if (on) on.scrollIntoView({ block: "nearest", inline: "nearest" });
       $("older").onchange = function () { var v = this.value; this.value = D.date; if (v) leave(function () { date = v; mine(); }); };
       if ($("print")) $("print").onclick = function () { if (dirty) return toast("Save first, then print"); printDiary(); };
@@ -111,26 +125,34 @@
       if ($("send")) $("send").onclick = function () {
         var n = D.lines.filter(full).length, left = D.lines.length - n;
         if (!n) return wrong("Write at least one period");
-        askBox("Send to the Principal?", (left ? plural(left, "period is", "periods are") + " empty. " : "") + "You can still correct the diary until it is approved.", "Send", function () { return save(true); });
+        askBox("Send to the Principal?", (left ? plural(left, "period is", "periods are") + " empty. " : "") + "Regular H.W goes into the Class Diary, which parents read. You can still correct the diary until it is approved.", "Send", function () { return save(true); });
       };
     }
     function changed() { dirty = true; if ($("unsaved")) $("unsaved").hidden = false; }
     function wrong(t) { var m = $("err"); m.textContent = t; m.hidden = !t; if (t) m.scrollIntoView({ block: "center" }); }
     function save(send) {
-      var b = [$("save"), $("send")].filter(Boolean); wrong(""); b.forEach(function (x) { x.disabled = true; });
-      return api({ action: "saveTeacherDiary", date: D.date, rev: D.rev, send: send, lines: D.lines }).then(function (d) { D = d; dirty = false; drawMine(); toast(d.state === "SENT" ? "Saved. The Principal can see it" : "Saved. Not sent yet"); })
-        .catch(function (e) { b.forEach(function (x) { x.disabled = false; }); wrong(e.message); if (send) closeBox(); });
+      if (D.lines.some(function (x) { return x.hand && x.cls && !String(x.sub).trim(); })) { if (send) closeBox(); wrong("Choose the period, or write the subject, of the line you added"); return Promise.resolve(); }
+      var table = M.table; wrong(""); saving = true; lock(true);
+      return api({ action: "saveTeacherDiary", date: D.date, rev: D.rev, send: send, lines: D.lines }).then(function (d) { d.table = table; M = d; old = true; dirty = saving = false; if (tab === "MINE") drawMine(); toast(d.state === "SENT" ? "Saved. The Principal can see it" + (d.lines.some(function (x) { return x.cd; }) ? ", and homework is in the Class Diary" : "") : "Saved. Not sent yet"); })
+        .catch(function (e) { saving = false; if (send) closeBox(); if (tab !== "MINE") return toast("Your diary is not saved: " + e.message); lock(false); wrong(e.message); });
     }
+    function lock(on) { [$("save"), $("send"), $("add")].forEach(function (x) { if (x) x.disabled = on; }); var l = $("view").querySelector(".lines"); if (l) l.inert = on; }
     $("view").addEventListener("input", function (e) {
       var w = e.target.dataset.w, l = e.target.closest(".td-line"); if (!w || !l) return;
-      D.lines[l.dataset.i][w] = e.target.value; changed(); if (e.target.tagName === "TEXTAREA") grow(e.target);
+      var x = D.lines[l.dataset.i], v = e.target.value;
+      if (w === "cls" || w === "pick") {
+        if (w === "cls") { x.cls = v; x.no = x.sub = x.slot = ""; x.typed = false; }
+        else { var p = (D.table[x.cls] || []).filter(function (q) { return q[1] === v; })[0]; x.typed = v === "OTHER"; x.no = p ? p[0] : ""; x.slot = p ? p[1] : ""; x.sub = p ? p[2] : ""; }
+        changed(); l.querySelector(".hand").outerHTML = hand(x, +l.dataset.i); var n = l.querySelector(w === "cls" ? "[data-w=pick],[data-w=sub]" : v === "OTHER" ? "[data-w=sub]" : "[data-w=pick]"); if (n) n.focus(); return;
+      }
+      x[w] = v; changed(); if (e.target.tagName === "TEXTAREA") grow(e.target);
       $("count").textContent = $("count").textContent.replace(/^\d+ of/, D.lines.filter(full).length + " of");
     });
 
     /* ---------- reading one diary, and the paper ---------- */
     function sheetView() {
       return '<div class="panel read tbl cards"><table><thead><tr><th>S.No.</th><th>Period</th><th>Class</th>' + WORDS.map(function (w) { return "<th>" + w[1] + "</th>"; }).join("") + "</tr></thead><tbody>" + D.lines.map(function (x, i) {
-        return "<tr><td>" + (i + 1) + "</td><td>" + (x.no ? '<span class="num"><b class="ph">Period </b>' + esc(x.no) + "</span>" : "") + (x.slot ? '<small class="num">' + esc(x.slot) + "</small>" : "") + "</td><td><b>" + esc(place(x.cls)) + "</b><small>" + esc(nice(x.sub)) + (x.extra ? ", for another teacher" : x.hand ? ", added by hand" : "") + "</small></td>" + WORDS.map(function (w) { return x[w[0]] ? '<td data-l="' + w[1] + '">' + esc(x[w[0]]) + "</td>" : "<td></td>"; }).join("") + "</tr>";
+        return "<tr><td>" + (i + 1) + "</td><td>" + (x.no ? '<span class="num"><b class="ph">Period </b>' + esc(x.no) + "</span>" : "") + (x.slot ? '<small class="num">' + esc(x.slot) + "</small>" : "") + "</td><td><b>" + esc(place(x.cls)) + "</b><small>" + esc(nice(x.sub)) + (x.extra ? ", for another teacher" : x.hand ? ", added by hand" : "") + "</small></td>" + WORDS.map(function (w) { return x[w[0]] ? '<td data-l="' + w[1] + '">' + esc(x[w[0]]) + (w[0] === "hw" ? cd(x) : "") + "</td>" : "<td></td>"; }).join("") + "</tr>";
       }).join("") + "</tbody></table></div>";
     }
     function printDiary() {
@@ -146,7 +168,7 @@
     /* ---------- Principal and Admin ---------- */
     function all() {
       busy(true, "Opening the diaries");
-      return api({ action: "getTeacherDiaries", date: lday }).then(function (d) { L = d; lday = d.date; drawAll(); }).catch(failed(all)).finally(function () { busy(false); });
+      return api({ action: "getTeacherDiaries", date: lday }).then(function (d) { L = d; O = null; old = false; lday = d.date; if (tab === "ALL") drawAll(); }).catch(failed(all)).finally(function () { busy(false); });
     }
     function waiting() { return L.list.filter(function (x) { return x.state === "SENT" && !x.own; }); }
     function drawAll() {
@@ -163,20 +185,21 @@
     }
     function openOne(id) {
       busy(true, "Opening the diary");
-      return api({ action: "getTeacherDiary", date: lday, empId: id }).then(function (d) { D = d; drawOne(); scrollTo(0, 0); }).catch(function (e) { toast(e.message); return all(); }).finally(function () { busy(false); });
+      return api({ action: "getTeacherDiary", date: lday, empId: id }).then(function (d) { O = d; if (tab === "ALL") { drawOne(); scrollTo(0, 0); } }).catch(function (e) { toast(e.message); return all(); }).finally(function () { busy(false); });
     }
     function drawOne() {
-      var left = waiting().filter(function (x) { return x.id !== D.empId; }).length;
+      D = O; var left = waiting().filter(function (x) { return x.id !== D.empId; }).length;
       $("view").innerHTML = '<div class="panel state"><button type="button" class="btn btn-white" id="back">← All diaries</button><div class="grow"><h2>' + esc(nice(D.name)) + "</h2><small>" + weekday(D.date) + ", " + day(D.date) + (D.state === "SENT" ? ". Sent " + at(D.sentAt) : ". By " + esc(nice(D.by)) + ", " + at(D.at)) + "</small></div>" + pill(D.state) + '<button type="button" class="btn btn-white" id="print">Print / PDF</button></div>' + remark() + sheetView() +
         (D.state === "RETURNED" ? "" : '<div class="formerr" id="err" role="alert" hidden></div><div class="panel foot"><span class="muted">' + (left ? plural(left, "more diary is", "more diaries are") + " waiting" : "") + '</span><span class="gap"></span><button type="button" class="btn btn-white" id="ret">Send back</button>' + (D.state === "SENT" ? '<button type="button" class="btn btn-gold" id="ok">Approve</button>' : "") + "</div>");
-      $("back").onclick = all; $("print").onclick = printDiary;
+      $("back").onclick = function () { O = null; kept(); }; $("print").onclick = printDiary;
       if ($("ok")) $("ok").onclick = function () { var b = this; b.disabled = true; decide("APPROVE", "").catch(function (e) { b.disabled = false; wrong(e.message); }); };
       if ($("ret")) $("ret").onclick = function () { formBox({ title: "Send back to " + nice(D.name), small: "The teacher sees your words and corrects the diary.", fields: [{ k: "note", l: "What to correct", t: "textarea", req: true, w: true }], saveText: "Send back", save: function (x) { return decide("RETURN", x.note); } }); };
     }
     // After a decision the next waiting diary opens by itself.
     function decide(act, note) {
-      return api({ action: "decideTeacherDiary", date: D.date, empId: D.empId, rev: D.rev, act: act, note: note }).then(function () {
-        var me = D.empId, next; toast(act === "APPROVE" ? "Approved: " + nice(D.name) : "Sent back to " + nice(D.name));
+      var one = D;      // D may be another diary when the answer comes: the tab can be changed meanwhile
+      return api({ action: "decideTeacherDiary", date: one.date, empId: one.empId, rev: one.rev, act: act, note: note }).then(function () {
+        var me = one.empId, next; toast(act === "APPROVE" ? "Approved: " + nice(one.name) : "Sent back to " + nice(one.name));
         L.list.forEach(function (x) { if (x.id === me) x.state = act === "APPROVE" ? "APPROVED" : "RETURNED"; }); next = waiting()[0];
         if (next) openOne(next.id); else all();
       });
@@ -185,16 +208,16 @@
     $("view").addEventListener("click", function (e) {
       var b = e.target.closest("[data-day],[data-drop],[data-open],[data-lday]"), d = b && b.dataset; if (!b) return;
       if (d.day) return leave(function () { date = d.day; mine(); });
-      if (d.drop) { D.lines.splice(+d.drop, 1); drawMine(); return changed(); }
+      if (d.drop) { D.lines.splice(+d.drop, 1); changed(); return drawMine(); }
       if (d.open) return openOne(d.open);
       lday = d.lday; all();
     });
+    function kept() { if (tab === "MINE") return M ? drawMine() : mine(); return O ? drawOne() : L && !old ? drawAll() : all(); }
     function load() { return tab === "ALL" ? all() : mine(); }
     $("again").onclick = function () { leave(load); };
     if (boss) {
       $("tabs").hidden = false; $("sub").textContent = "Read what the teachers sent, approve it or send it back.";
-      var go = tabs([["ALL", "Diaries of teachers"], ["MINE", "My diary"]], function (id) { tab = id; load(); }), click = $("tabs").onclick;
-      $("tabs").onclick = function (e) { leave(function () { click(e); }); };
+      var go = tabs([["ALL", "Diaries of teachers"], ["MINE", "My diary"]], function (id) { tab = id; kept(); });
       go("ALL");
     } else load();
   </script>

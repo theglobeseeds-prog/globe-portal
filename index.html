@@ -315,6 +315,14 @@
   <script src="globe_update.js"></script>
   <script src="globe_forgot.js"></script>
   <style>
+    #actNext { position: relative; display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 0 16px; align-items: center; margin-bottom: 16px; padding: 16px 20px; border-radius: 16px; border-left: 5px solid #6b4fa0; color: #142636; background: #f1ebfa; line-height: 1.6; }
+    #actNext h2 { font-size: 17px; font-weight: 600; color: #4b3579; } #actNext b { font-weight: 600; } #actNext p + p { margin-top: 8px; } #actNext[hidden] { display: none; }
+    #actNext .an-bell { width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; color: #fff; background: #6b4fa0; } #actNext svg { width: 28px; height: 28px; transform-origin: 50% 10%; animation: anRing 3s ease-in-out infinite; }
+    #actNext::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: 0 0 0 3px #6b4fa0, 0 0 20px 3px #6b4fa08c; opacity: 0; animation: anGlow 3s ease-in-out infinite; }
+    @keyframes anRing { 0%, 50%, 100% { transform: rotate(0); } 6%, 22%, 38% { transform: rotate(18deg); } 14%, 30%, 44% { transform: rotate(-16deg); } }
+    @keyframes anGlow { 0%, 60%, 100% { opacity: 0; } 25% { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { #actNext svg, #actNext::after { animation: none; } #actNext::after { opacity: 1; box-shadow: 0 0 0 2px #6b4fa0; } }
+    #actNext small { display: block; color: #4f5f6d; font-size: 14.5px; }
     #dutyNote { margin-bottom: 16px; padding: 16px 20px; border-radius: 16px; border-left: 5px solid #b98a35; color: #142636; background: #fbf1dc; line-height: 1.6; }
     #dutyNote h2 { font-size: 17px; font-weight: 600; color: #5f3f08; } #dutyNote p + h2 { margin-top: 10px; } #dutyNote b { font-weight: 600; } #dutyNote small { color: #526270; font-size: 14px; }
   </style>
@@ -435,6 +443,7 @@
       </header>
       <p id="wrongNote" class="err-box" role="status"></p>
       <section id="founderBand" hidden></section>
+      <section id="actNext" hidden></section>
       <section id="dutyNote" hidden></section>
       <div class="top-row"><section id="heroCard"></section><section id="figures"></section></div>
       <div id="wideRow" style="display:none;">
@@ -849,6 +858,11 @@
         var work = function (title, list) { return !list.length ? "" : "<h2>" + title + "</h2><p>" + list.map(function (x) { return safe(x.exam + ", " + place(x.key) + ", " + x.subject) + (x.by ? ": by <b>" + new Date(x.by + "T00:00:00Z").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }) + "</b>" + (x.by < d.today ? " <small>(late)</small>" : "") : ""); }).join("<br>") + "</p>"; };
         var html = part("Extra period for you", d.extra.filter(function (x) { return x.kind === "SUB"; })) + part("Your period is at another time", d.extra.filter(function (x) { return x.kind !== "SUB"; })) + part("Another teacher takes your period", d.free.map(function (x) { return Object.assign({}, x, { inPlaceOf: "" }); })) +
           work("Question papers to give", d.work.filter(function (x) { return x.what === "PAPER"; })) + work("Answer scripts to value", d.work.filter(function (x) { return x.what !== "PAPER"; }));
+        var away = function (k) { var n = Math.round((Date.parse(k) - Date.parse(d.today)) / 864e5); return n < 1 ? "Today" : n === 1 ? "Tomorrow" : "In " + n + " days"; };
+        var acts = (d.acts || []).map(function (a) {
+          return "<p><b>" + safe(a.title) + "</b>, " + new Date(a.date + "T00:00:00Z").toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" }) + " (" + away(a.date).toLowerCase() + ")<small>" + a.cls.split(",").map(function (c) { return c === "NURSERY" ? "Nursery" : safe(c); }).join(", ") + (a.bring ? ". Bring: " + safe(a.bring) : "") + "</small></p>";
+        }).join("");
+        setHtml("actNext", acts && '<span class="an-bell" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500a2 2 0 0 0 4 0M12 5V3"/></svg></span><div><h2>Pre-primary activity</h2>' + acts + "</div>"); document.getElementById("actNext").hidden = !acts;
         setHtml("dutyNote", html); document.getElementById("dutyNote").hidden = !html;
         if ((user.duty || "") === d.duty) return;
         if (document.getElementById("moduleViewer").style.display === "block") return;      // a page is open: the menu changes at the next return to Home
@@ -953,8 +967,8 @@
       currentUser = null; pendingUser = null; resetCount = 0;
       document.getElementById("aPass").value = ""; document.getElementById("sPin").value = "";
       closeModule();
-      ["heroCard", "figures", "daysChart", "wingBars", "waitList", "dutyNote"].forEach(function (id) { setHtml(id, ""); });
-      document.getElementById("dutyNote").hidden = true;
+      ["heroCard", "figures", "daysChart", "wingBars", "waitList", "dutyNote", "actNext"].forEach(function (id) { setHtml(id, ""); });
+      document.getElementById("dutyNote").hidden = document.getElementById("actNext").hidden = true;
       document.getElementById("wideRow").style.display = "none";
       document.getElementById("userMenu").open = false;
       document.getElementById("dashScreen").style.display = "none";

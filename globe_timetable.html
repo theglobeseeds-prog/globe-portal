@@ -157,7 +157,8 @@
     .tt .tile { align-content: center; column-gap: 7px !important; }
     .tt .tile i { align-self: center; }
     .tt .tile b small, .tt-list b small { display: block; margin-top: 2px; font-size: 13px; font-weight: 500; line-height: 1.25; color: #1f5f8b; overflow-wrap: anywhere; }
-    #actNote { color: #12304a; background: #e3edf4; border-color: #9fbdd2; font-weight: 500; } #actNote b { font-weight: 600; }
+    .tt .tile.actv, .tt-list div.actv, .tt-list details > div.actv { background: #ebe2f8 !important; } .tile.actv b small, .actv b small { color: #5b3f92 !important; }
+    #actNote { color: #142636; background: #f1ebfa !important; border-color: #6b4fa0 !important; font-weight: 500; } #actNote b { font-weight: 600; }
     @media print { .tt .tile b small { display: none; } }
     .tt .tile b { grid-column: 2 !important; grid-row: 1; align-self: center; }
     .tt .tile span { grid-column: 1 / -1; grid-row: 2; text-align: left !important; white-space: normal !important; line-height: 1.2 !important; overflow-wrap: anywhere; }
@@ -304,7 +305,8 @@
 
     // Subject colours: deep corporate tones, always shown with a short code and the full name.
     var SUBJECTS = [
-      [/ASSEMBLY|PRAYER/, "AS", "#6b7f92", "Assembly"], [/MORAL/, "MS", "#8c6d46", "Moral story"], [/PHYS(?!ICAL)/, "PH", "#2b7fb0", "Physics"], [/CHEM/, "CH", "#7a3f68", "Chemistry"],
+      [/ACTIVIT/, "AC", "#6b4fa0", "Activity"],
+      [/ASSEMBLY|PRAYER/, "AS", "#6b7f92", "Assembly"], [/MORAL/, "MS", "#8c6d46", "Moral story"], [/STORY/, "ST", "#526270", "Story telling"], [/PHYS(?!ICAL)/, "PH", "#2b7fb0", "Physics"], [/CHEM/, "CH", "#7a3f68", "Chemistry"],
       [/MATH/, "MA", "#12304a", "Maths"], [/BIO|BOT|ZOO/, "BI", "#22704f", "Biology"], [/COMP/, "CO", "#1b7f88", "Computer"], [/EVS/, "EV", "#4f7a3a", "EVS"],
       [/SOC/, "SO", "#4c5f9a", "Social"], [/SCI/, "SC", "#22704f", "Science"], [/ENG/, "EN", "#a8752a", "English"], [/TEL/, "TE", "#a9502f", "Telugu"],
       [/HIN/, "HI", "#8d3448", "Hindi"], [/SANS/, "SA", "#74562c", "Sanskrit"], [/GAME|PET|KARATE|SKAT|YOGA|PHYSICAL/, "GA", "#5c6f2a", "Games"]
@@ -354,7 +356,7 @@
     }
 
     function tile_(q, free) {
-      return !q ? '<div class="free">' + free + "</div>" : '<div class="tile' + (q.clash ? " clash" : "") + '" style="--c:' + q.color + '"><i>' + esc_(q.code) + "</i><span>" + esc_(q.clash ? "Clash" : q.sub) + "</span><b>" + esc_(q.name) + small_(q) + "</b></div>";
+      return !q ? '<div class="free">' + free + "</div>" : '<div class="tile' + (q.clash ? " clash" : q.code === "AC" ? " actv" : "") + '" style="--c:' + q.color + '"><i>' + esc_(q.code) + "</i><span>" + esc_(q.clash ? "Clash" : q.sub) + "</span><b>" + esc_(q.name) + small_(q) + "</b></div>";
     }
     function small_(q) { return q.act ? "<small>" + esc_(q.act) + "</small>" : ""; }
 
@@ -408,7 +410,7 @@
           var t = "<time>" + esc_(c.label).replace("-", "<br>") + "</time>";
           if (!q) return g + '<div style="--c:#c3d0da">' + t + "<span></span><em>" + m.free + "</em></div>";
           if (q.kind) return g + '<div class="gap ' + q.kind + '" style="--c:' + q.color + '">' + t + "<span></span><b>" + esc_(q.name) + "</b></div>";
-          return g + '<div style="--c:' + q.color + '">' + t + "<i>" + esc_(q.code) + "</i><b>" + esc_(q.name) + small_(q) + "</b><em>" + esc_(q.clash ? "Clash" : q.sub) + "</em></div>";
+          return g + '<div' + (q.code === "AC" ? ' class="actv"' : "") + ' style="--c:' + q.color + '">' + t + "<i>" + esc_(q.code) + "</i><b>" + esc_(q.name) + small_(q) + "</b><em>" + esc_(q.clash ? "Clash" : q.sub) + "</em></div>";
         }).join("");
       };
       var many = blocks.reduce(function (s, m) { return s + m.days.length; }, 0) > 1;
