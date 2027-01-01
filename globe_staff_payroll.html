@@ -143,7 +143,7 @@
   <link rel="stylesheet" href="globe_gloss.css">
   <script src="globe_gloss.js"></script>
   <script src="globe_staff_left.js"></script>
-  <style>.cl-ok{display:block;color:var(--muted);font-size:12.5px}.cl-box[hidden]{display:none}.cl-box p{margin:0;font-size:14.5px;color:var(--muted)}#clNot6{color:#7f5207;font-weight:500}#clNot6:empty{display:none}.cl-wrap{max-height:420px;overflow:auto}.cl-wrap table{width:100%;border-collapse:collapse}.cl-wrap th{position:sticky;top:0;z-index:1}.cl-wrap td small,.cl-un{display:block;color:var(--muted);font-size:12.5px}.cl-un{color:var(--danger);white-space:nowrap}.cl-odd .cl-q{background:#fdf0dc!important;border-color:#d9a441!important}
+  <style>.lt-d{display:block;color:var(--muted);font-size:12.5px;white-space:normal;max-width:120px;margin-left:auto}.lt-no{color:var(--danger)}.cl-ok{display:block;color:var(--muted);font-size:12.5px}.cl-box[hidden]{display:none}.cl-box p{margin:0;font-size:14.5px;color:var(--muted)}#clNot6{color:#7f5207;font-weight:500}#clNot6:empty{display:none}.cl-wrap{max-height:420px;overflow:auto}.cl-wrap table{width:100%;border-collapse:collapse}.cl-wrap th{position:sticky;top:0;z-index:1}.cl-wrap td small,.cl-un{display:block;color:var(--muted);font-size:12.5px}.cl-un{color:var(--danger);white-space:nowrap}.cl-odd .cl-q{background:#fdf0dc!important;border-color:#d9a441!important}
   @media(max-width:700px){.cl-wrap{max-height:none;overflow:visible}.cl-wrap table,.cl-wrap tbody{display:block;width:100%;min-width:0!important}.cl-wrap thead{display:none}.cl-wrap tr{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--border)}.cl-wrap td{border:0!important;padding:0!important;text-align:left!important;background:none!important}.cl-wrap td:first-child{grid-column:1/-1}.cl-wrap td[data-l]::before{content:attr(data-l);display:block;font-size:12.5px;color:var(--muted)}.cl-wrap td:nth-child(3){grid-column:2/-1}.cl-wrap .inp{width:100%!important}}</style>
   <style>
     /* wide screens: content in the centre, title and buttons in line with it */
@@ -247,7 +247,7 @@
           <tr>
             <th>Emp ID</th><th>Employee Name</th><th>Wing & Role</th>
             <th class="num">Salary</th><th class="num">Days</th><th class="num">P</th><th class="num">Hol</th><th class="num">HD</th>
-            <th class="num">CL</th><th class="num">LOP Days</th><th class="num">LOP Ded.</th><th class="num" title="4 lates in a month = 1 day cut">Lates</th>
+            <th class="num">CL</th><th class="num">LOP Days</th><th class="num">LOP Ded.</th><th class="num" title="1 to 3 lates in a month: no cut. From 4, each late = a quarter of a day: 4 = 1 day, 5 = 1.25, 6 = 1.5, 8 = 2">Lates</th>
             <th class="num">Bonus</th><th class="num">Advance</th><th class="num">Net Pay</th>
             <th>Slip / Status</th>
           </tr>
@@ -543,13 +543,34 @@
       return sum;
     }
 
-    // School, 2027-01-01: 4 lates in a month = one day's pay, fewer than 4 are excused. 8 = two days. Each month starts from 0.
-    var LATES_A_DAY = 4, lateEdit = {};      // lateEdit: typed and not yet saved, by month and employee
+    // School management, 2027-01-01 21:50: 1 to 3 lates in a month cut nothing; from 4 on every late, the first ones too, costs a quarter of a day's pay. 4 = 1 day, 5 = 1.25, 6 = 1.5, 8 = 2. Each month starts from 0. The rule is only here.
+    var LATES_FROM = 4, LATES_A_DAY = 4;
+    function lateCutDays(n) { return num(n) < LATES_FROM ? 0 : num(n) / LATES_A_DAY; }
+    var lateEdit = {};      // lateEdit: typed and not yet saved, by month and employee. "PUNCH" = emptied, count from the punches again
+    // From January 4, 2027 the server counts the lates from the punch in times (Lates.gs). It only fills the box: a number typed by Admin stays.
+    var latesOf = {}, lateFrom = "", lateNoTime = {};
+    function lateDays(r) { return (latesOf[up(r.EmpID)] || {})[r.MonthKey] || []; }
+    function lateCounted(ym) { return !!lateFrom && ym >= lateFrom.slice(0, 7); }
+    function setLates(r, sp) {
+      var k = lateKey(r), by = up(sp && sp.LatesBy), put = function (n, who) { r.Lates = num(n); r.LatesBy = who; };
+      if (k in lateEdit && lateEdit[k] !== "PUNCH") put(lateEdit[k], "ADMIN");
+      else if (!lateCounted(r.MonthKey)) put(sp && sp.Lates, "ADMIN");
+      else if (k in lateEdit) put(lateDays(r).length, "PUNCH");
+      else if (by === "PUNCH_END") put(sp.Lates, "PUNCH");      // saved after the month was over: later changes of the times do not move it
+      else if (by === "ADMIN" || !by && num(sp && sp.Lates) > 0) put(sp.Lates, "ADMIN");
+      else put(lateDays(r).length, "PUNCH");
+    }
+    function lateNote(r) {
+      if (!lateCounted(r.MonthKey)) return "";
+      var d = lateDays(r), days = d.map(function (x) { return Number(x[0]); }).join(", "), full = d.map(function (x) { return Number(x[0]) + ": " + x[1] + ", " + x[2] + " min"; }).join("; ");
+      var text = d.length === r.Lates ? (d.length ? "on " + days : "") : "punches: " + d.length + (d.length ? " (" + days + ")" : "");
+      return (text ? '<span class="lt-d" title="' + full + '">' + text + '</span>' : "") + (lateNoTime[up(r.EmpID)] ? '<span class="lt-d lt-no">no timing</span>' : "");
+    }
     function lateKey(r) { return r.MonthKey + "|" + up(r.EmpID); }
     function onLates(idx, val) {
       if (!isAdminEditor) return;
       var r = payrollRows[idx], n = Number(val);
-      if (val !== "" && !(n >= 0 && n <= 99 && n % 1 === 0)) showToast("Lates: give a whole number"); else { r.Lates = num(val); lateEdit[lateKey(r)] = r.Lates; }
+      if (val !== "" && !(n >= 0 && n <= 99 && n % 1 === 0)) showToast("Lates: give a whole number"); else { lateEdit[lateKey(r)] = val === "" && lateCounted(r.MonthKey) ? "PUNCH" : num(val); setLates(r, null); }
       computeRow(r);
       setTimeout(function () {      // the next box has the cursor by now; it keeps it
         var at = document.activeElement, key = at && at.dataset.late; renderPayrollTable();
@@ -574,7 +595,7 @@
       var lopDays = r._manualLop ? num(r.LOPDays) : Math.max(0, +(days - paidDays).toFixed(2));      // a CL above the quota is not in paidDays: cut once
       r.CLUnpaid = +(clTaken - paidCl).toFixed(2);
       var lopDed = Math.round(lopDays * (salary / days));
-      r.Lates = num(r.Lates); r.LateDays = Math.floor(r.Lates / LATES_A_DAY);
+      r.Lates = num(r.Lates); r.LateDays = lateCutDays(r.Lates);
       r.LateDeduction = Math.round(r.LateDays * (salary / days));
       var netPay = Math.max(0, Math.round(salary - lopDed - r.LateDeduction + num(r.Bonus) - num(r.AdvanceDed)));
 
@@ -590,7 +611,8 @@
     function noLastDay() { return payrollRows.map(function (r) { return leftOf[up(r.EmpID)]; }).filter(function (s) { return s && !GlobeLeft.last(s); }); }
     function sayNoLastDay() { var n = noLastDay(); if (n.length) showToast("Last working day not given: " + n.map(function (s) { return s.FullName; }).join(", ") + ". Enter it before paying."); }
     function applyBundleToUI(bundle) {
-      leftOf = {};
+      leftOf = {}; latesOf = (bundle.lates && bundle.lates.by) || {}; lateFrom = (bundle.lates && bundle.lates.from) || ""; lateNoTime = {};
+      ((bundle.lates && bundle.lates.noTime) || []).forEach(function (id) { lateNoTime[up(id)] = true; });
       var ym = normMonth(document.getElementById("payMonth").value) || "2026-12";
       var staff = (bundle.staff || []).filter(function (s) {
         return up(s.Status) !== "PENDING";
@@ -673,7 +695,7 @@
             IFSCCode: s.IFSCCode || (sp && sp.IFSCCode) || "-",
             _manualLop: false
           };
-          rowObj.Lates = lateKey(rowObj) in lateEdit ? lateEdit[lateKey(rowObj)] : num(sp && sp.Lates);
+          setLates(rowObj, sp);
           if (GlobeLeft.left(s)) { rowObj.Note = GlobeLeft.note(s, true); leftOf[id] = s; }
           return computeRow(rowObj);
         });
@@ -729,7 +751,7 @@
         var attRows = (res[2] && res[2].ok) ? (res[2].attendance || []) : [];
         var reqs = (res[3] && res[3].ok) ? (res[3].requests || []) : [];
 
-        var bundle = { ts: Date.now(), staff: staff, savedPay: savedPay, attRows: attRows, reqs: reqs };
+        var bundle = { ts: Date.now(), staff: staff, savedPay: savedPay, attRows: attRows, reqs: reqs, lates: payData.lates || null };
         writeSessionCache(bundle);
         applyBundleToUI(bundle);
 
@@ -923,7 +945,7 @@
           '<td class="num">' + r.CLTaken + (r.CLUnpaid > 0 ? '<span class="cl-un">' + r.CLUnpaid + ' unpaid</span>' : '') + '</td>' +
           '<td class="num"><input class="inp num-inp" style="width:66px;" type="number" step="0.5" value="' + r.LOPDays + '"' + dis + ' onchange="onFieldChange(' + i + ',\'LOPDays\',this.value)"></td>' +
           '<td class="num" style="color:var(--danger);">' + fmtINR(r.LOPDeduction) + '</td>' +
-          '<td class="num"><input class="inp num-inp" style="width:66px;" type="number" min="0" max="99" step="1" data-late="' + i + '" aria-label="Lates of ' + String(r.FullName).replace(/["<&]/g, "") + '" value="' + (r.Lates || "") + '" placeholder="0"' + dis + ' onchange="onLates(' + i + ',this.value)" onkeydown="lateNext(event)">' + (r.LateDays ? '<span class="cl-un">' + r.LateDays + (r.LateDays === 1 ? " day, " : " days, ") + fmtINR(r.LateDeduction) + '</span>' : r.Lates ? '<span class="cl-ok">excused</span>' : '') + '</td>' +
+          '<td class="num"><input class="inp num-inp" style="width:66px;" type="number" min="0" max="99" step="1" data-late="' + i + '" aria-label="Lates of ' + String(r.FullName).replace(/["<&]/g, "") + '" value="' + (r.Lates || (lateCounted(r.MonthKey) && r.LatesBy === "ADMIN" ? 0 : "")) + '" placeholder="0"' + dis + ' onchange="onLates(' + i + ',this.value)" onkeydown="lateNext(event)">' + (r.LateDays ? '<span class="cl-un">' + r.LateDays + (r.LateDays === 1 ? " day, " : " days, ") + fmtINR(r.LateDeduction) + '</span>' : r.Lates ? '<span class="cl-ok">no cut</span>' : '') + lateNote(r) + '</td>' +
           '<td class="num"><input class="inp num-inp" type="number" value="' + r.Bonus + '"' + dis + ' onchange="onFieldChange(' + i + ',\'Bonus\',this.value)"></td>' +
           '<td class="num"><input class="inp num-inp" type="number" value="' + r.AdvanceDed + '"' + dis + ' onchange="onFieldChange(' + i + ',\'AdvanceDed\',this.value)"></td>' +
           '<td class="num net-col">' + fmtINR(r.NetPay) + '</td>' +
@@ -996,7 +1018,7 @@
           '<div class="slip-col">' +
             '<div class="slip-col-head"><span>Deductions</span><span>Amount</span></div>' +
             '<div class="slip-line"><span>LOP Deduction (' + r.LOPDays + ' days)</span><span style="color:var(--danger);">-' + fmtINR(r.LOPDeduction) + '</span></div>' +
-            (r.Lates ? '<div class="slip-line"><span>Lates: ' + r.Lates + (r.LateDays ? ' (' + r.LateDays + (r.LateDays === 1 ? ' day)' : ' days)') : ' (excused)') + '</span><span style="color:var(--danger);">-' + fmtINR(r.LateDeduction) + '</span></div>' : '') +
+            (r.Lates ? '<div class="slip-line"><span>Lates: ' + r.Lates + (r.LateDays ? ' (' + r.LateDays + (r.LateDays === 1 ? ' day)' : ' days)') : ' (no cut)') + '</span><span style="color:var(--danger);">-' + fmtINR(r.LateDeduction) + '</span></div>' : '') +
             '<div class="slip-line"><span>Advance Deduction</span><span style="color:var(--danger);">-' + fmtINR(r.AdvanceDed) + '</span></div>' +
             '<div class="slip-line" style="background:#f8fafc;"><b>Total Deductions</b><b style="color:var(--danger);">-' + fmtINR(totalDeductions) + '</b></div>' +
           '</div>' +
@@ -1047,7 +1069,7 @@
       var ym = normMonth(document.getElementById("payMonth").value);
       var btn = document.getElementById("savePayBtn");
       btn.disabled = true; btn.innerText = "Saving...";
-      var sent = payrollRows.map(function (r) { return [lateKey(r), r.Lates]; });
+      var sent = payrollRows.map(function (r) { return [lateKey(r), lateEdit[lateKey(r)]]; });
       fetch(SCRIPT_URL, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -1070,10 +1092,22 @@
     function exportPayrollExcel() {
       if (!isAdminEditor) return;
       var ym = normMonth(document.getElementById("payMonth").value) || "PAYROLL";
-      var ws = XLSX.utils.json_to_sheet(payrollRows);
-      var wb = XLSX.utils.book_new();
+      var list = getFilteredRows().map(function (x) { return x.r; });      // the rows shown on the page
+      if (!list.length) return showToast("No staff shown, nothing to download");
+      var someLeft = list.some(function (r) { return leftOf[up(r.EmpID)]; });
+      var rows = list.map(function (r, i) {
+        var o = { "S.No": i + 1, "Emp ID": r.EmpID, "Employee name": r.FullName, "Wing": r.Wing, "Role": r.Designation, "Salary": num(r.MonthlySalary), "Days": num(r.MonthDays), "P": num(r.Present), "Hol": num(r.HolidayDays), "HD": num(r.HalfDay), "CL": num(r.CLTaken),
+          "LOP days": num(r.LOPDays), "LOP deduction": num(r.LOPDeduction), "Lates": num(r.Lates), "Late days": num(r.LateDays), "Late deduction": num(r.LateDeduction), "Bonus": num(r.Bonus), "Advance": num(r.AdvanceDed), "Net pay": num(r.NetPay) };
+        if (someLeft) o.Note = leftOf[up(r.EmpID)] ? GlobeLeft.note(leftOf[up(r.EmpID)], true) : "";
+        return o;
+      });
+      var total = { "S.No": "Total" };
+      ["Salary", "HD", "CL", "LOP days", "LOP deduction", "Lates", "Late days", "Late deduction", "Bonus", "Advance", "Net pay"].forEach(function (k) { total[k] = +rows.reduce(function (t, o) { return t + o[k]; }, 0).toFixed(2); });
+      var ws = XLSX.utils.json_to_sheet(rows.concat([total])), wing = document.getElementById("payWing").value, find = document.getElementById("paySearch").value.trim();
+      ws["!title"] = "Staff payroll, " + formatMonthTitle(ym) + (wing === "ALL" ? "" : ", " + wing) + (find ? ', search "' + find + '"' : "");      // used by globe_gloss.js
+      var wb = XLSX.utils.book_new(), file = "Globe_Staff_Payroll_" + ym + ".xlsx";
       XLSX.utils.book_append_sheet(wb, ws, "Payroll");
-      XLSX.writeFile(wb, "Globe_Staff_Payroll_" + ym + ".xlsx"); sayNoLastDay();
+      XLSX.writeFile(wb, file); showToast("Payroll Excel: " + file); sayNoLastDay();
     }
 
     function exportBankSheetExcel() {
@@ -1085,7 +1119,7 @@
       var ws = XLSX.utils.json_to_sheet(bank);
       var wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Bank_Transfer");
-      XLSX.writeFile(wb, "Globe_Bank_Sheet_" + ym + ".xlsx"); sayNoLastDay();
+      XLSX.writeFile(wb, "Globe_Bank_Sheet_" + ym + ".xlsx"); showToast("Bank Sheet: Globe_Bank_Sheet_" + ym + ".xlsx"); sayNoLastDay();
     }
 
     window.onload = function () {

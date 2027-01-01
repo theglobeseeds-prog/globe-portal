@@ -335,6 +335,9 @@
   var TITLES = { Month_Register: "Monthly attendance register", Attendance: "Staff attendance", Payroll: "Staff payroll", Bank_Transfer: "Bank transfer sheet", Bank_Payroll: "Bank payroll sheet", TimeTable_Master: "Time table, full list" };
   // Fees: school, hostel, bus, last year and total in their own colours. Only a sheet that has the heading "School net fee".
   var TONES = { School: "DDEBF7", Hostel: "FCE8D6", Bus: "E2F0D9", "Last year": "EADFF2", Total: "FFF2CC" }, RUPEES = '[>=10000000]##\\,##\\,##\\,##0;[>=100000]##\\,##\\,##0;#,##0';
+  // Payroll Excel: days, cuts, additions and net pay in the same colours. Only the sheet "Payroll" that has the heading "LOP deduction".
+  var PAY_TONES = { Days: "DDEBF7", P: "DDEBF7", Hol: "DDEBF7", HD: "DDEBF7", CL: "DDEBF7", "LOP days": "FCE8D6", "LOP deduction": "FCE8D6", Lates: "FCE8D6", "Late days": "FCE8D6", "Late deduction": "FCE8D6", Bonus: "E2F0D9", Advance: "EADFF2", "Net pay": "FFF2CC" };
+  var PAY_WIDTH = { "S.No": 7, Salary: 12, "LOP deduction": 12, "Late deduction": 12, Bonus: 10, Advance: 10, "Net pay": 13 }, PAY_MONEY = /^(Salary|LOP deduction|Late deduction|Bonus|Advance|Net pay)$/;
   function toneOf(h) { var m = /^(School|Hostel|Bus|Last year|Total) (fee|concession|net fee|paid|balance|due now)$/.exec(h); return m ? TONES[m[1]] : ""; }
   // Saves the file. A sheet in those colours also keeps its heading rows and first column in sight. If that cannot be added, the file is saved without it.
   function saveBook(X, wb, name) {
@@ -342,8 +345,8 @@
     if (ids.length) try {
       var z = X.CFB.read(new Uint8Array(X.write(wb, { type: "array", bookType: "xlsx" })), { type: "array" });
       ids.forEach(function (i) {
-        var part = X.CFB.find(z, "/xl/worksheets/sheet" + i + ".xml"), xml = new TextDecoder().decode(new Uint8Array(part.content)), s = wb.Sheets[wb.SheetNames[i - 1]]["!stay"];
-        var now = xml.replace(/<sheetView([^>]*?)\/>/, '<sheetView$1><pane xSplit="1" ySplit="' + s + '" topLeftCell="B' + (s + 1) + '" activePane="bottomRight" state="frozen"/><selection pane="bottomRight" activeCell="B' + (s + 1) + '" sqref="B' + (s + 1) + '"/></sheetView>');
+        var part = X.CFB.find(z, "/xl/worksheets/sheet" + i + ".xml"), xml = new TextDecoder().decode(new Uint8Array(part.content)), s = wb.Sheets[wb.SheetNames[i - 1]]["!stay"], k = wb.Sheets[wb.SheetNames[i - 1]]["!side"] || 1, at = X.utils.encode_col(k) + (s + 1);
+        var now = xml.replace(/<sheetView([^>]*?)\/>/, '<sheetView$1><pane xSplit="' + k + '" ySplit="' + s + '" topLeftCell="' + at + '" activePane="bottomRight" state="frozen"/><selection pane="bottomRight" activeCell="' + at + '" sqref="' + at + '"/></sheetView>');
         if (now === xml) throw new Error("no sheet view"); part.content = new TextEncoder().encode(now); part.size = part.content.length;
       });
       data = new Uint8Array(X.CFB.write(z, { type: "array", fileType: "zip", compression: true }));
@@ -363,8 +366,8 @@
     });
     function paint(name, raw, top, key) {
       var heads = raw[0].map(String), cols = heads.length, wi = heads.indexOf("Wing"), wings = {}; if (wi >= 0) raw.slice(1).forEach(function (r) { wings[school(r[wi])] = 1; });
-      var one = Object.keys(wings), last = Math.max(cols, 6) - 1, h0 = top ? 4 : 0, fees = top && heads.indexOf("School net fee") >= 0;
-      var rows = top ? [[one.length === 1 ? one[0] : school("")], [ADDRESS], [(TITLES[key] || String(key).replace(/_/g, " ")) + "   |   " + today], []].concat(raw) : raw;
+      var one = Object.keys(wings), last = Math.max(cols, 6) - 1, h0 = top ? 4 : 0, fees = top && heads.indexOf("School net fee") >= 0, pay = top && key === "Payroll" && heads.indexOf("LOP deduction") >= 0, title = (wb.Sheets[name] || {})["!title"];
+      var rows = top ? [[one.length === 1 ? one[0] : school("")], [ADDRESS], [(title || TITLES[key] || String(key).replace(/_/g, " ")) + "   |   " + today], []].concat(raw) : raw;
       var ws = X.utils.aoa_to_sheet(rows), wid = [];
       for (var R = h0; R < rows.length; R++) for (var K = 0; K < cols; K++) {
         var a = X.utils.encode_cell({ r: R, c: K }), cell = ws[a] || (ws[a] = { t: "s", v: "" }), h = heads[K];
@@ -377,7 +380,12 @@
           if (R > h0 && cell.t === "n") cell.z = RUPEES;
           if (R > h0 && R === rows.length - 1) cell.s.font.bold = true;
         }
-        if (R > h0 && cell.t === "n" && /salary|pay$|deduction|bonus|advance|gross/i.test(h)) cell.z = "#,##0";
+        if (pay) {
+          var soft = PAY_TONES[h], end = R === rows.length - 1; wid[K] = PAY_WIDTH[h] || (soft ? 8 : Math.min(30, wid[K]));
+          if (soft) { cell.s.fill = solid(soft); cell.s.border = box; if (R === h0) cell.s.font.color = { rgb: "142636" }; }
+          if (R > h0 && (soft || h === "S.No" && !end)) cell.s.alignment.horizontal = PAY_MONEY.test(h) ? "right" : "center"; else if (R > h0 && !soft && h !== "Salary") cell.s.alignment.wrapText = h !== "S.No";
+          if (R > h0 && cell.t === "n" && PAY_MONEY.test(h)) cell.z = RUPEES; if (end) cell.s.font.bold = true;
+        } else if (R > h0 && cell.t === "n" && /salary|pay$|deduction|bonus|advance|gross/i.test(h)) cell.z = "#,##0";
       }
       if (top) {
         [["12304A", "FFFFFF", 20], ["12304A", "D5E1EA", 11], ["E3B45C", "12304A", 13]].forEach(function (t, r) {
@@ -387,8 +395,8 @@
       }
       ws["!ref"] = X.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: rows.length - 1, c: top ? last : cols - 1 } });
       for (var c = cols; top && c <= last; c++) wid[c] = 14;
-      ws["!cols"] = wid.map(function (w) { return { wch: w }; }); ws["!rows"] = top ? [{ hpt: 32 }, { hpt: 18 }, { hpt: 24 }, { hpt: 8 }, { hpt: fees ? 36 : 24 }] : [{ hpt: 24 }]; if (fees) ws["!stay"] = h0 + 1;
-      ws["!autofilter"] = { ref: X.utils.encode_range({ s: { r: h0, c: 0 }, e: { r: rows.length - 1, c: cols - 1 } }) }; wb.Sheets[name] = ws;
+      ws["!cols"] = wid.map(function (w) { return { wch: w }; }); ws["!rows"] = top ? [{ hpt: 32 }, { hpt: 18 }, { hpt: 24 }, { hpt: 8 }, { hpt: fees || pay ? 36 : 24 }] : [{ hpt: 24 }]; if (fees || pay) ws["!stay"] = h0 + 1; if (pay) ws["!side"] = 3;
+      ws["!autofilter"] = { ref: X.utils.encode_range({ s: { r: h0, c: 0 }, e: { r: rows.length - (pay ? 2 : 1), c: cols - 1 } }) }; wb.Sheets[name] = ws;
     }
   }
   // Import Excel: finds the heading row, with or without the letterhead above it.
