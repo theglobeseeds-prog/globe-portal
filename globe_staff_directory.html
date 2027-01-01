@@ -429,6 +429,15 @@
   <script src="globe_navy.js"></script>
   <link rel="stylesheet" href="globe_gloss.css">
   <script src="globe_gloss.js"></script>
+  <style>
+    /* a row that also has "Send notice": a button that does not fit goes to a second line, it is not cut */
+    @media screen and (max-width:1700px){.act-group:has(>:nth-child(7)){flex-wrap:wrap!important}}
+    /* wide screens: content in the centre, title and buttons in line with it */
+    @media screen and (min-width:1561px){
+      .workspace{max-width:1700px;margin:0 auto}
+      .topbar{padding-left:max(28px,calc((100% - 1700px)/2 + 28px))!important;padding-right:max(28px,calc((100% - 1700px)/2 + 28px))!important}
+    }
+  </style>
 
 </head>
 <body>

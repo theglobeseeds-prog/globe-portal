@@ -142,6 +142,13 @@
   <script src="globe_navy.js"></script>
   <link rel="stylesheet" href="globe_gloss.css">
   <script src="globe_gloss.js"></script>
+  <style>
+    /* wide screens: content in the centre, title and buttons in line with it */
+    @media screen and (min-width:1561px){
+      .workspace{max-width:1560px;margin:0 auto}
+      .topbar{padding-left:max(28px,calc((100% - 1560px)/2 + 28px))!important;padding-right:max(28px,calc((100% - 1560px)/2 + 28px))!important}
+    }
+  </style>
 
 </head>
 <body oncontextmenu="return false;">
