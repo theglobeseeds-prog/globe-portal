@@ -70,7 +70,7 @@
     .err-box, .ok-box { display: none; margin-top: 14px; padding: 11px 14px; border-radius: 12px; font-weight: 500; }
     .err-box { background: #fbeceb; color: #99281f; }
     .pin-note { margin: 8px 0 0; font-size: 13.5px; color: #4d5a75; }
-    #wrongNote { margin: 0 0 16px; }
+    #wrongNote { margin: 0 0 16px; width: 100%; border: 0; font: inherit; font-weight: 500; text-align: left; cursor: pointer; } #wrongNote u { white-space: nowrap; }
     .ok-box { background: #e0f1e8; color: #1b5f42; }
     .btn-login { width: 100%; min-height: 52px; margin-top: 18px; border: 0; border-radius: 12px; background: var(--blue); color: #fff; font-size: 17px; font-weight: 600; }
     .btn-login:hover { background: #184d72; }
@@ -441,7 +441,7 @@
           </div>
         </details>
       </header>
-      <p id="wrongNote" class="err-box" role="status"></p>
+      <button type="button" id="wrongNote" class="err-box" onclick="openModule('globe_staff_attendance.html?open=signins','staff_attendance')"></button>
       <section id="founderBand" hidden></section>
       <section id="actNext" hidden></section>
       <section id="dutyNote" hidden></section>
@@ -479,6 +479,7 @@
       { id: "self_att", short: "Punch in", name: "Self GPS & Face Attendance", desc: "Mark your daily Punch-In & Punch-Out with campus GPS and live selfie.", file: "globe_staff_self_attendance.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT", "WARDEN", "TRANSPORT", "TEACHER", "STAFF"], live: true },
       { id: "stu_list", short: "Students", name: "Students", desc: "Nursery to class X: search, class and section lists, profiles.", file: "globe_students.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT", "TEACHER"], live: true },
       { id: "stu_adm", short: "Admissions", name: "Student Admission", desc: "School and junior college application forms: enter, save and print.", file: "globe_inter_students.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT"], live: true },
+      { id: "certs", short: "Certificates", name: "Certificates", desc: "Transfer and study certificates of the school and the college: fill, print and PDF.", file: "globe_certificates.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "ACCOUNTS", "ACCOUNTANT"], live: true },
       { id: "stu_fee", short: "Fees", name: "Fee Collection & Defaulters", desc: "Tuition, Bus & Hostel receipts & dues.", file: "globe_fees.html", roles: ["ADMIN", "MANAGEMENT", "ACCOUNTS", "ACCOUNTANT"], live: true },
       { id: "stu_att", short: "Roll call", name: "Student Daily Attendance", desc: "Class-wise attendance, parent alerts and reports.", file: "globe_student_attendance.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "TEACHER"], live: true },
       { id: "stu_exam", short: "Marks", name: "Marks & Report Cards", desc: "Exam marks entry, class marks sheet and printed report cards.", file: "globe_exams.html", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "TEACHER"], duty: ["COORDINATOR", "CAMPUS", "CO"], live: true },
@@ -489,7 +490,7 @@
       { id: "duty_desk", short: "Coordination", name: "Coordination", desc: "Teachers for absent teachers, one-day period changes, question papers, answer scripts and marks progress.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL"], duty: ["COORDINATOR", "CAMPUS", "CO"], file: "globe_duties.html", live: true },
       { id: "campus_care", short: "Care", name: "Campus Care", desc: "Sick students and parent counselling.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL"], duty: ["CAMPUS", "CO"], file: "globe_care.html", live: true },
       { id: "diary", short: "Class diary", name: "Class Diary", desc: "Homework, assignments and what was taught today.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "TEACHER"], file: "globe_class_diary.html", live: true },
-      { id: "t_diary", short: "My diary", name: "Teacher’s Diary", desc: "Lesson, activities and homework of every period, approved by the Principal.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "TEACHER"], duty: ["COORDINATOR", "CAMPUS", "CO"], file: "globe_teacher_diary.html", live: true },
+      { id: "t_diary", short: "Teacher’s diary", name: "Teacher’s Diary", desc: "Lesson, activities and homework of every period, approved by the Principal.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "TEACHER"], duty: ["COORDINATOR", "CAMPUS", "CO"], file: "globe_teacher_diary.html", live: true },
       { id: "my_class", short: "My class", name: "My Class", desc: "Absent today, leave requests and messages from parents.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "TEACHER"], file: "globe_my_class.html", live: true },
       { id: "news", short: "News", name: "Announcements & Events", desc: "What parents read: announcements, events and achievements.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL"], file: "globe_announcements.html", live: true },
       { id: "gallery", short: "Gallery", name: "Photo Gallery", desc: "Photos of school events, only for parents who signed in.", roles: ["ADMIN", "MANAGEMENT", "PRINCIPAL", "TEACHER"], file: "globe_gallery.html", live: true },
@@ -503,7 +504,7 @@
     var GROUPS = [
       ["staff", "Staff", ["staff_reg", "staff_dir", "staff_attendance", "staff_payroll", "emp_leave", "self_att", "pw_req", "rights"]],
       ["money", "Fees and accounts", ["stu_fee", "exp_book"]],
-      ["stu", "Students", ["stu_list", "stu_adm", "stu_att", "my_class"]],
+      ["stu", "Students", ["stu_list", "stu_adm", "stu_att", "my_class", "certs"]],
       ["class", "Classes and exams", ["duty_desk", "subject_map", "timetable", "t_diary", "diary", "stu_exam"]],
       ["par", "Parents and events", ["parents", "news", "gallery", "fest"]],
       ["camp", "School and campus", ["campus_care", "holidays", "hostel_mod", "bus_mod", "furniture", "signs"]]
@@ -571,13 +572,19 @@
       try { localStorage.setItem("pinDevices", JSON.stringify([[id, pass]].concat(devicePasses().filter(function (x) { return x && x[0] !== id; })).slice(0, 8))); } catch (e) {}
     }
 
+    // Noted at a sign-in, so that Admin sees it in the list of sign-ins: the kind of device, and the installed app or a browser.
+    function deviceKind() {
+      var u = navigator.userAgent, app = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+      return (/Android/.test(u) ? "Android" : /iPhone|iPad/.test(u) || /Mac/.test(u) && navigator.maxTouchPoints > 1 ? "iPhone or iPad" : /Windows/.test(u) ? "Windows computer" : /Mac/.test(u) ? "Mac" : "Other device") + (app ? ", app" : ", browser");
+    }
+
     // Shared by password login and fingerprint login.
     function finishLogin(res, enteredId) {
       if (window.GlobeForgot) GlobeForgot.signedIn(String(res.user.userId || enteredId).toUpperCase());
       GlobeGreeting.keep(res);
       keepDevice(String(res.user.userId || enteredId).toUpperCase(), res.devicePass);
       var w = res.wrongTries, note = document.getElementById("wrongNote"), many = !!w && w.count >= 20;
-      note.innerText = many ? w.count + " wrong sign-ins in the last 24 hours, for " + w.ids + (w.ids === 1 ? " user ID" : " user IDs") + ". See Audit_Log in the Google Sheet." : "";
+      note.innerHTML = many ? Number(w.count) + " wrong sign-ins in the last 24 hours, for " + Number(w.ids) + (w.ids === 1 ? " user ID" : " user IDs") + ". <u>See who</u>" : "";
       note.style.display = many ? "block" : "none";
       try { localStorage.setItem("globeLastUserId", String(res.user.userId || enteredId).toUpperCase()); } catch (e) {}
       var normRole = normalizeRole(res.user.designation || res.user.role || "STAFF");
@@ -613,13 +620,13 @@
         var p = (document.getElementById("aPass").value || "").trim();
         if (!enteredId || !p) return showErr("Enter User ID and password.");
         document.getElementById("aUser").value = enteredId;      // the full ID, also for the browser that saves the password
-        payload = { action: "login", userId: enteredId, password: p, devicePass: devicePass(enteredId) };
+        payload = { action: "login", userId: enteredId, password: p, devicePass: devicePass(enteredId), device: deviceKind() };
       } else {
         enteredId = fullId(document.getElementById("sEmpId").value);
         var pin = (document.getElementById("sPin").value || "").replace(/\D/g, "");
         if (!enteredId || pin.length !== 4) return showErr("Enter Employee ID & 4-digit PIN.");
         document.getElementById("sEmpId").value = enteredId;
-        payload = { action: "login", userId: enteredId, password: pin, devicePass: devicePass(enteredId) };
+        payload = { action: "login", userId: enteredId, password: pin, devicePass: devicePass(enteredId), device: deviceKind() };
       }
       btn.disabled = true; btn.innerText = "Signing in...";
       fetch(SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, redirect: "follow", body: JSON.stringify(payload) })
@@ -749,6 +756,7 @@
       staff_attendance: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 9.500h16M8 3v4M16 3v4M9 14.500l2 2 4-4"/>',
       holidays: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/>',
       rights: '<path d="M12 3l7 3v5c0 4.500-3 8-7 10-4-2-7-5.500-7-10V6zM9 12l2 2 4-4"/>',
+      certs: '<path d="M4 4h16v11H4zM8 8h8M8 11h4M14 15v6l2-1.500 2 1.500v-6"/>',
       duty_desk: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
       campus_care: '<path d="M12 20s-7-4.4-7-9.5A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.5C19 15.6 12 20 12 20zM12 10.5v5M9.5 13h5"/>',
       diary: '<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM9 8h6M9 12h6"/>',

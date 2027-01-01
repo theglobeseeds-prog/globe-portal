@@ -225,6 +225,7 @@
   <script src="globe_gloss.js"></script>
   <script src="globe_phone_admin.js"></script>
   <script src="globe_remind_admin.js"></script>
+  <script src="globe_signin_log.js"></script>
   <link rel="stylesheet" href="globe_punch.css">
   <link rel="stylesheet" href="globe_attendance.css">
 
@@ -532,6 +533,7 @@
       isSelfOnly = (!isAdminEditor && !isViewAllReadOnly);
       isReadOnly = !isAdminEditor;
       document.getElementById("tabPhones").style.display = isAdminEditor ? "" : "none";
+      if (isAdminEditor) setTimeout(GlobeSignLog.start, 0);
 
       var banner = document.getElementById("roleLockBanner");
       if (isSelfOnly && sessionUser && sessionUser.id) {

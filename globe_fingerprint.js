@@ -51,7 +51,7 @@
     }).then(function (c) {
       text.innerText = "Signing in...";
       return send({
-        action: "passkeyLogin", credId: toUrl(c.rawId), clientData: toUrl(c.response.clientDataJSON),
+        action: "passkeyLogin", device: window.deviceKind ? deviceKind() : "", credId: toUrl(c.rawId), clientData: toUrl(c.response.clientDataJSON),
         authData: toUrl(c.response.authenticatorData), signature: toUrl(c.response.signature)
       });
     }).then(function (res) {

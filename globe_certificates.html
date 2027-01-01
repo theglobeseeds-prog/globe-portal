@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="globe_secure.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Certificates | Globe</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="globe_campus.css">
+  <style>
+    .card { padding: 20px 22px; } .card h2 { font-size: 19px; font-weight: 600; color: #12304a; } .note { color: #526270; font-size: 14.5px; line-height: 1.5; }
+    .kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-top: 14px; }
+    .kinds button { padding: 16px 18px; border: 1px solid #c3d0da; border-radius: 14px; text-align: left; background: #fff; } .kinds button:hover { border-color: #1f5f8b; background: #f2f7fa; } .kinds b { display: block; font-size: 17px; font-weight: 600; color: #12304a; } .kinds small { display: block; margin-top: 3px; font-size: 14px; color: #526270; }
+    .stu { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; } .stu p { color: #526270; }
+    .work { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 16px; align-items: start; } .see { position: sticky; top: 12px; }
+    .see h2, .doc h2 { margin-bottom: 10px; }
+    .leaf { overflow: hidden; border: 1px solid #c3d0da; border-radius: 6px; background: #fff; } .leaf svg { display: block; width: 100%; height: auto; }
+    .f .src { color: #1a5a3f; } .lock { padding: 12px 14px; border-radius: 12px; background: #eaf2f7; } .lock .facts { margin-bottom: 8px; }
+    .warnbox { padding: 12px 14px; border-left: 4px solid #b98a35; border-radius: 10px; background: #fbf1dc; color: #5d3c04; line-height: 1.5; } .warnbox b { font-weight: 600; }
+    .ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; max-width: 760px; margin: 0 0 14px; padding: 0; border: 0; } .ways legend { margin-bottom: 8px; font-weight: 600; color: #12304a; } .ways label { display: flex; gap: 11px; align-items: flex-start; padding: 13px 15px; border: 1px solid #c3d0da; border-radius: 12px; cursor: pointer; } .ways label:has(input:checked) { border-color: #1f5f8b; background: #eaf2f7; box-shadow: inset 0 0 0 1px #1f5f8b; } .ways input { flex: none; width: 19px; height: 19px; margin-top: 2px; } .ways b { display: block; font-weight: 600; } .ways small { display: block; font-size: 14px; color: #526270; }
+    .foot { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; margin-top: 18px; } .doc .foot { justify-content: flex-start; margin: 0 0 14px; }
+    .say { display: grid; gap: 12px; line-height: 1.5; } .say label { display: flex; gap: 11px; align-items: flex-start; font-weight: 500; cursor: pointer; } .say input { flex: none; width: 20px; height: 20px; margin-top: 2px; }
+    .doc .leaf { max-width: 900px; } .doc .tall { max-width: 640px; }
+    #printStage svg { display: block; }
+    .dues { margin-top: 14px; padding: 14px 16px; border-radius: 12px; background: #e6f2ec; color: #14492f; } .dues.owe { border-left: 4px solid #b3372f; background: #fbeae8; color: #7a1d17; } .dues h3 { font-size: 18px; font-weight: 600; } .dues p { margin-top: 3px; } .dues dl { display: flex; flex-wrap: wrap; gap: 8px 26px; margin-top: 10px; } .dues dt { font-size: 14px; } .dues dd { margin: 0; font-size: 17px; font-weight: 600; }
+    .have { margin-top: 16px; border: 1px solid #c3d0da; border-radius: 12px; } .have summary { padding: 13px 15px; font-weight: 600; color: #12304a; cursor: pointer; } .have .grid { padding: 0 15px 15px; } .f .look { color: #7a4f06; }
+    @media (max-width: 1000px) { .work { grid-template-columns: minmax(0, 1fr); } .see { position: static; } }
+    @media (max-width: 700px) { .card { padding: 16px; } .grid { grid-template-columns: minmax(0, 1fr); } .foot .btn { flex: 1 1 140px; min-height: 46px; } .tbl.cards table, .tbl.cards tbody { display: block; } .tbl.cards thead { display: none; } .tbl.cards tr { display: block; padding: 12px 14px; border-bottom: 1px solid #e4eaef; } .tbl.cards td { display: block; padding: 2px 0; border: 0; } .tbl.cards .btn { width: 100%; margin-top: 8px; min-height: 44px; } }
+    @media print { html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; } body > *:not(#printStage) { display: none !important; } #printStage { display: block !important; } }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
+  <link rel="stylesheet" href="globe_navy.css">
+  <script src="globe_navy.js"></script>
+  <link rel="stylesheet" href="globe_gloss.css">
+  <script src="globe_gloss.js"></script>
+  <script src="globe_campus.js"></script>
+  <script src="globe_cert_draw.js"></script>
+  <script src="globe_cert_sheet.js"></script>
+  <script src="globe_cert_class.js"></script>
+</head>
+<body>
+  <div class="topbar">
+    <div><h1>Certificates</h1><span class="sub">Transfer and study certificates, school and college</span></div>
+    <div>
+      <button type="button" class="btn btn-white home-btn" onclick="goHome()">← Home</button>
+      <button type="button" class="btn btn-white need" onclick="posPick()" disabled>Printer position</button>
+      <button type="button" class="btn btn-white need" id="setBtn" onclick="setBox()" hidden disabled>Settings</button>
+    </div>
+  </div>
+  <main class="workspace">
+    <div class="tabs-bar" id="tabs" role="tablist"></div>
+    <div class="view" id="view"></div>
+  </main>
+  <dialog id="box" aria-labelledby="boxTitle"></dialog>
+  <div id="toast" role="status"></div>
+  <div id="loading"></div>
+  <div id="printStage"></div>
+
+  <script>
+    var D = null, S = null, KIND = "", V = {}, key = "", tab = "new", go = null, typedQ = "", regQ = "", regKind = "";
+    var K = GlobeCert.KINDS, YES = ["YES", "NO"], LANG = ["TELUGU", "ENGLISH", "HINDI", "SANSKRIT"], GOOD = ["GOOD", "VERY GOOD", "SATISFACTORY"];
+    // k: the name on the server, l: words, o: proposals to choose from or type another, t: date, w: full width, h: hint
+    var REL = { k: "religion", l: "Religion" }, NAT = { k: "nationality", l: "Nationality", o: ["INDIAN"] }, CASTE = { k: "casteText", l: "Caste details (SC, ST, BC or other)", w: 1, h: "As in the caste certificate" }, TONG = { k: "motherTongue", l: "Mother tongue", o: LANG }, MED = { k: "medium", l: "Medium of instruction", o: ["ENGLISH", "TELUGU"] };
+    var L1 = { k: "firstLanguage", l: "First language", o: LANG }, L2 = { k: "secondLanguage", l: "Second language", o: LANG }, FC = { k: "firstClass", l: "First class in the school", h: "The class of the first admission" }, FY = { k: "firstYear", l: "Year of the first admission" }, CON = { k: "conduct", l: "Conduct", o: GOOD };
+    var LEFTD = { k: "leftDate", l: "Date on which the student left", t: "date", req: 1 }, GUA = { k: "guardian", l: "Guardian", h: "Only when there is one" }, SCH = { k: "scholarship", l: "Scholarship", o: ["NO"], h: "NO, or its name" };
+    function head(t) { return { head: t }; }
+    var FORMS = {
+      SCHOOL_TC: [head("Student"), GUA, NAT, REL, CASTE, { k: "mole1", l: "Identification mark 1: a mole on", h: "The paper already says: A mole on" }, { k: "mole2", l: "Identification mark 2: a mole on" }, head("Study"), L1, L2, TONG, MED, { k: "course", l: "Course (academic or bifurcated)", o: ["ACADEMIC"] }, FC, FY, { k: "admitDate", l: "Admitted or promoted to the present class on", t: "date" }, { k: "promoted", l: "Qualified for promotion to a higher class", o: YES },
+        head("Office"), { k: "feesPaid", l: "Has paid all fees due", o: YES }, SCH, { k: "concession", l: "Concession", o: ["NO"], h: "NO, or its kind" }, { k: "medical", l: "Medical inspection this year", o: ["YES, FIRST", "YES, REPEAT", "NO"] }, { k: "present", l: "Days present in this class", n: 1, h: "From the attendance register" }, { k: "workingDays", l: "Total working days", n: 1, h: "From the attendance register" }, CON, LEFTD, { k: "applyDate", l: "Date of the parent’s application", t: "date" }],
+      COLLEGE_TC: [head("Student"), { k: "guardian", l: "Guardian", h: "Printed only when no father is in the students list" }, NAT, REL, CASTE, { k: "mole1", l: "Identification mark 1" }, { k: "mole2", l: "Identification mark 2" }, head("Study"), { k: "academicYear", l: "Academic year" }, L1, L2, { k: "optionals", l: "Optional subjects, part III", w: 1 }, TONG, MED, { k: "admitDate", l: "Admitted to Inter 1st year on", t: "date" }, { k: "firstClass", l: "First joined in", o: ["FIRST YEAR INTERMEDIATE", "SECOND YEAR INTERMEDIATE"] }, FY,
+        { k: "secondYear", l: "Qualified to study 2nd year", o: YES, h: "Only for a student who leaves after 1st year" }, { k: "eligible", l: "Declared eligible for University by the Board", o: YES }, head("Office"), SCH, CON, LEFTD],
+      SCHOOL_STUDY: [head("Studied"), { k: "fromWhen", l: "From (year or date)" }, { k: "toWhen", l: "To (year or date)" }, { k: "fromClass", l: "From class" }, { k: "toClass", l: "To class" }, CON],
+      COLLEGE_STUDY: [head("Studied"), { k: "during", l: "During (years)", w: 1 }, CON]
+    };
+    function tc() { return /_TC$/.test(KIND); }
+    function kindName(k) { return K[k].of + " " + K[k].name; }
+    function place(x) { return cls((x.className + " " + (x.section || "")).trim()); }
+    function rs(n) { return "₹" + Number(n || 0).toLocaleString("en-IN"); }
+
+    function load(quiet, stay) {
+      if (!quiet) busy(true, "Opening");
+      return Promise.all([api({ action: "getCertificates" }), GlobeCert.ready()]).then(function (a) {
+        D = a[0]; document.querySelectorAll(".need").forEach(function (b) { b.disabled = false; });
+        $("setBtn").hidden = !D.boss; go = go || tabs([["new", "New certificate"], ["class", "Student details"], ["old", "Register"]], function (t) { tab = t; t === "class" ? GlobeCertClass.open() : t === "new" ? (S ? form() : find()) : register(); }); if (!stay) go(tab);
+      }).catch(function (e) { if (!quiet || !D) $("view").innerHTML = emptyBox("This page did not open", e.message, '<button type="button" class="btn btn-blue" onclick="load()">Try again</button>'); }).finally(function () { if (!quiet) busy(false); });
+    }
+
+    /* ---------- 1. the student ---------- */
+    function find() {
+      $("view").innerHTML = '<div class="panel card"><h2>Which student?</h2><input class="inp" type="search" id="q" style="width:100%;margin-top:12px" placeholder="Name, admission number or class" aria-label="Find a student" autocomplete="off" value="' + esc(typedQ) + '"><ul class="pick" id="hits"></ul></div>';
+      $("q").oninput = function () { typedQ = this.value; hits(); }; hits();
+      $("hits").onclick = function (e) { var b = e.target.closest("[data-id]"); if (b) student(b.dataset.id); };
+    }
+    function hits() {
+      var w = typedQ.toLowerCase().split(/\s+/).filter(Boolean), l = !w.length ? [] : D.students.filter(function (s) { var t = [s.name, s.admissionNo, place(s), s.className, s.father, s.id].join(" ").toLowerCase(); return w.every(function (x) { return t.indexOf(x) !== -1; }); });
+      $("hits").innerHTML = l.slice(0, 30).map(function (s) { return '<li><button type="button" data-id="' + esc(s.id) + '"><span><b>' + esc(nice(s.name)) + "</b><small>" + esc([s.admissionNo && "Adm. no. " + s.admissionNo, s.father && "Father: " + nice(s.father)].filter(Boolean).join(", ")) + '</small></span><span class="pill' + (s.left ? " soon" : "") + '">' + esc((s.left ? "Left, " : "") + place(s)) + "</span></button></li>"; }).join("") ||
+        '<li class="muted" style="padding:14px 2px">' + (w.length ? "No student matches." : "Type a name to begin.") + "</li>";
+      if (l.length > 30) $("hits").insertAdjacentHTML("beforeend", '<li class="muted" style="padding:12px">Type more letters to see the other ' + (l.length - 30) + ".</li>");
+    }
+    function student(id, kind) {
+      busy(true, "Opening the student");
+      return api({ action: "getCertStudent", studentId: id }).then(function (d) { S = d; D.settings = d.settings; KIND = ""; V = {}; go("new"); if (kind) choose(kind); window.scrollTo(0, 0); }).catch(function (e) { toast(e.message); }).finally(function () { busy(false); });
+    }
+    function liveTc() { return D.issued.filter(function (x) { return x.studentId === S.id && x.status !== "CANCELLED" && /_TC$/.test(x.kind); })[0]; }
+    function whoTop() { var l = S.locked; return '<div class="stu"><div><h2>' + esc(nice(l.studentName)) + (S.left ? ' <span class="pill soon">Left the school</span>' : "") + "</h2><p>" + esc([place(l), l.admissionNo && "adm. no. " + l.admissionNo, S.id].filter(Boolean).join(", ")) + '</p></div><button type="button" class="btn btn-white" data-do="other">Another student</button></div>'; }
+    // Every kind of due, as soon as the student is chosen. Also a kind that is fully paid is named, so nobody has to wonder.
+    function duesBox() {
+      var f = S.fees; if (!f.known) return '<div class="dues owe" id="dues"><h3>No fee is entered for this student</h3><p>Look in the Fees page before a TC is given.</p></div>';
+      return '<div class="dues' + (f.balance ? " owe" : "") + '" id="dues"><h3>' + (f.balance ? "Dues: " + rs(f.balance) : "No dues") + "</h3><dl>" + f.all.map(function (h) { return "<div><dt>" + esc(h[0]) + "</dt><dd>" + (h[3] ? rs(h[3]) : h[1] || h[2] ? "Paid" : "No fee") + "</dd></div>"; }).join("") + "</dl></div>";
+    }
+    function missBox() {
+      if (S.left) return "";
+      var set = D.settings, no = [["UDISE code", S.college || set.udise], ["medium", set.medium], ["first day of this school year", S.college || set.yearStart], ["the day from which attendance counts", S.college || set.rollFrom]].filter(function (x) { return !x[1]; }).map(function (x) { return x[0]; });
+      if (no.length) return '<div class="warnbox" style="margin-top:12px"><b>Admin fills once in Settings:</b> ' + esc(no.join(", ")) + ".</div>" + lacks();
+      return lacks();
+    }
+    function lacks() {
+      return S.missing.length ? '<div class="warnbox" style="margin-top:12px"><b>Not in the portal yet:</b> ' + esc(S.missing.map(GlobeCertClass.name).join(", ")) + '. <button type="button" class="link c-soon" data-do="fill">Fill them now</button></div>' : '<p class="note" style="margin-top:12px"><span class="c-ok">All details are ready.</span> Choose the certificate, look at it and print.</p>';
+    }
+    function choose(k) {
+      KIND = k; key = (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random()); V = { date: D.today, number: k === "COLLEGE_TC" ? D.settings.nextCollege : k === "SCHOOL_TC" ? D.settings.nextSchool : "", reason: "" };
+      FORMS[k].forEach(function (f) { if (f.k) V[f.k] = S.fill[f.k] ? S.fill[f.k][0] : ""; });
+      if (tc() && S.left && S.leftDate) V.leftDate = S.leftDate;
+      form();
+    }
+
+    /* ---------- 2. the certificate ---------- */
+    function form() {
+      if (!KIND) {
+        var w = S.college ? "COLLEGE" : "SCHOOL", t = liveTc();
+        $("view").innerHTML = '<div class="panel card">' + whoTop() + duesBox() + missBox() + '<div class="kinds"><button type="button" data-kind="' + w + '_STUDY"><b>' + esc(K[w + "_STUDY"].name) + '</b><small>The student stays in the school</small></button><button type="button" data-kind="' + w + '_TC"' + (t ? " disabled" : "") + "><b>Transfer Certificate (TC)</b><small>" + (t ? "TC " + esc(t.number) + " is already issued. See Register." : S.college ? "On your printed paper, or the full form" : "On the official paper, or the full form") + "</small></button></div></div>";
+        return wire();
+      }
+      var l = S.locked, lists = "", miss = ["fatherName", "motherName", "dob", "admissionNo"].filter(function (k) { return !l[k]; }).length;
+      var input = function (f) {
+        if (f.head) return "<h3>" + esc(f.head) + "</h3>";
+        var id = "c_" + f.k, src = S.fill[f.k], v = V[f.k] || "", usual = src && src[2];
+        if (f.o) lists += '<datalist id="l_' + f.k + '">' + f.o.map(function (o) { return '<option value="' + esc(o) + '">'; }).join("") + "</datalist>";
+        return '<label class="f' + (f.w ? " w" : "") + '" data-f="' + f.k + '"><span>' + esc(f.l) + (f.req ? " <em>*</em>" : "") + '</span><input class="inp" id="' + id + '" data-k="' + f.k + '" type="' + (f.t || "text") + '"' + (f.t ? ' max="' + D.today + '"' : ' maxlength="120"') + (f.n ? ' inputmode="numeric"' : "") + (f.o ? ' list="l_' + f.k + '"' : "") + ' value="' + esc(v) + '" autocomplete="off">' + (src && v === src[0] ? (usual ? '<small class="src look">' + esc(src[1]) + ". Is it right for this student?</small>" : '<small class="src">From: ' + esc(src[1]) + "</small>") : f.h ? "<small>" + esc(f.h) + "</small>" : "") + "</label>";
+      };
+      // Above: what has to be looked at or is empty. What the portal knows is folded away, it can be opened and corrected.
+      var isKnown = function (f) { return !f.head && ((V[f.k] && !(S.fill[f.k] && S.fill[f.k][2])) || (!V[f.k] && /^(guardian|mole2)$/.test(f.k))); }, known = FORMS[KIND].filter(isKnown), look = FORMS[KIND].filter(function (f) { return !f.head && !isKnown(f); });
+      var number = KIND === "SCHOOL_TC" ? { k: "number", l: "Number printed on the official paper", req: 1, h: "Look at the red number on the paper. Correct it here if it is another one" } : { k: "number", l: "TC number", req: 1, h: "Given by the portal, one after another. Admin can change it in Settings" };
+      var facts = [["Name", l.studentName], ["Father", l.fatherName], ["Mother", l.motherName], ["Date of birth", GlobeCert.num(l.dob)], ["Admission number", l.admissionNo], ["Class", place(l)]];
+      $("view").innerHTML = '<div class="panel card">' + whoTop() + '</div><div class="work"><form class="panel card" id="cf" novalidate><h2>' + esc(kindName(KIND)) + '</h2><p class="note" style="margin:4px 0 14px">An empty box prints as an empty line, to be written by hand.</p>' +
+        '<div class="lock"><dl class="facts">' + facts.map(function (f) { return "<div><dt>" + f[0] + "</dt><dd>" + (f[1] ? esc(f[1]) : '<span class="c-bad">Not in the portal</span>') + "</dd></div>"; }).join("") + '</dl><p class="note">From the students list.' + (miss ? " Something is missing." : "") + ' To correct it: Students, Edit. <button type="button" class="link c-soon" data-do="again">Read it again</button></p></div>' +
+        (tc() && S.fees.balance ? '<div class="warnbox" style="margin-top:12px"><b>Unpaid fees: ' + rs(S.fees.balance) + "</b><br>" + esc(S.fees.heads.map(function (h) { return h[0] + " " + rs(h[1]); }).join(", ")) + "</div>" : tc() && !S.fees.known ? '<div class="warnbox" style="margin-top:12px">No fee is entered for this student in the Fees page. Check the fees yourself.</div>' : "") +
+        '<div class="grid" style="margin-top:14px">' + (tc() ? input(number) : "") + input({ k: "date", l: tc() ? "Date of the TC" : "Date of the certificate", t: "date", req: 1 }) + look.map(input).join("") + (tc() ? input({ k: "reason", l: "Reason for leaving", w: 1, h: "Only for the portal, it is not printed" }) : "") + "</div>" + (known.length ? '<details class="have"><summary>Filled by the portal: ' + plural(known.length, "line") + ". Open to see or correct</summary><div class=\"grid\">" + known.map(input).join("") + "</div></details>" : "") + lists +
+        '<div class="formerr" id="cerr" role="alert" hidden style="margin-top:14px"></div><div class="foot"><button type="button" class="btn btn-white" data-do="back">Back</button><button type="submit" class="btn btn-gold">Check and issue</button></div></form>' +
+        '<div class="panel card see"><h2>Preview</h2><div class="leaf" id="leaf"></div>' + (KIND === "SCHOOL_TC" ? '<p class="note" style="margin-top:10px">Write the Aadhaar number by hand. The portal does not print it.</p>' : "") + "</div></div>";
+      if (KIND === "COLLEGE_TC") $("c_number").readOnly = true;
+      wire(); preview();
+      $("cf").oninput = function (e) { var k = e.target.dataset.k; if (!k) return; V[k] = e.target.type === "date" ? e.target.value : e.target.value.toUpperCase().trim(); var s = e.target.closest(".f").querySelector(".src"); if (s) s.remove(); var w = e.target.closest(".bad"); if (w) { w.classList.remove("bad"); w.querySelector(".err").remove(); } preview(); };
+      $("cf").onsubmit = function (e) { e.preventDefault(); check(); };
+    }
+    function wire() {
+      $("view").onclick = function (e) {
+        var k = e.target.closest("[data-kind]"), b = e.target.closest("[data-do]"); if (k) return choose(k.dataset.kind); if (!b) return;
+        if (b.dataset.do === "other") { S = null; KIND = ""; find(); }
+        if (b.dataset.do === "fill") { var sid = S.id, l = S.locked; S = null; KIND = ""; go("class"); GlobeCertClass.load(l.className, l.section, function () { GlobeCertClass.one(sid); }); return; }
+        if (b.dataset.do === "back") { KIND = ""; form(); }
+        if (b.dataset.do === "again") { var keep = V, was = KIND; student(S.id, KIND).then(function () { if (S && KIND === was) { Object.keys(keep).forEach(function (q) { if (keep[q]) V[q] = keep[q]; }); form(); } }); }
+      };
+    }
+    function paperNow() { return { kind: KIND, draft: true, number: V.number, date: V.date, details: Object.assign({}, V, S.locked, { childId: S.childId, udise: D.settings.udise, schoolLine: D.settings.schoolLine }) }; }
+    var wait; function preview() { clearTimeout(wait); wait = setTimeout(function () { if ($("leaf") && KIND) $("leaf").innerHTML = GlobeCert.sheet(paperNow()).svg; }, 60); }
+
+    function wrong(k, text) {
+      document.querySelectorAll("#cf .f.bad").forEach(function (x) { x.classList.remove("bad"); x.querySelectorAll(".err").forEach(function (y) { y.remove(); }); }); var all = $("cerr"); if (!all) return toast(text); all.hidden = true; if (!text) return;
+      var at = k && document.querySelector('#cf [data-f="' + k + '"]');
+      if (!at) { all.textContent = text; all.hidden = false; return all.scrollIntoView({ block: "center" }); }
+      if (at.closest("details")) at.closest("details").open = true;
+      at.classList.add("bad"); at.insertAdjacentHTML("beforeend", '<small class="err" role="alert">' + esc(/^(is|needs|cannot|must|looks) /.test(text) ? at.querySelector("span").firstChild.textContent.trim() + " " + text : text) + "</small>"); at.scrollIntoView({ block: "center" }); at.querySelector("input").focus({ preventScroll: true });
+    }
+    function empty() {
+      var l = S.locked, out = [["Father", l.fatherName], ["Mother", tcOr(l.motherName)], ["Date of birth", KIND === "COLLEGE_STUDY" ? "-" : l.dob], ["Admission number", l.admissionNo]].concat(KIND === "SCHOOL_TC" ? [["Child ID", S.childId], ["UDISE code", D.settings.udise]] : []).filter(function (x) { return !x[1]; }).map(function (x) { return x[0]; });
+      return out.concat(FORMS[KIND].filter(function (f) { return f.k && !V[f.k] && f.k !== "guardian" && f.k !== "mole2"; }).map(function (f) { return f.l; }));
+    }
+    function tcOr(v) { return tc() ? v : "-"; }
+    function check() {
+      wrong();
+      if (tc() && !V.number) return wrong("number", "is required"); if (!V.date) return wrong("date", "is required"); if (tc() && !V.leftDate) return wrong("leftDate", "is required");
+      var e = empty(), t = tc(), owe = t && S.fees.balance;
+      openBox(t ? "Issue this TC?" : "Issue this certificate?", nice(S.locked.studentName) + ", " + kindName(KIND) + (V.number ? ", number " + V.number : ""), '<div class="say">' +
+        (e.length ? '<div class="warnbox"><b>' + plural(e.length, "line") + " will be empty:</b> " + esc(e.join(", ")) + ". Write them by hand, or go back and type them.</div>" : "") +
+        (t ? "<p>" + (S.left ? "This student is already marked as left. The TC number is added." : "The student is marked as <b>left on " + day(V.leftDate) + "</b> and goes out of the class lists, attendance and marks. A hostel bed or bus place ends on the same day.") + " The fees stay in the Fees page. " + (D.boss ? "A mistake can be taken back in Register, Cancel." : "Only Admin can take back a mistake.") + "</p>" : "") +
+        (owe ? '<label><input type="checkbox" id="okDues"> <span>' + rs(S.fees.balance) + " is not paid. Give the TC all the same.</span></label>" : "") + (t ? '<label><input type="checkbox" id="okLeave"> <span>Yes, ' + esc(nice(S.locked.studentName)) + " leaves. Issue the TC.</span></label>" : "") + '<div class="formerr" id="ierr" role="alert" hidden></div></div>',
+        '<span class="gap"></span><button type="button" class="btn btn-white" onclick="closeBox()">Go back</button><button type="button" class="btn btn-gold" id="issue">Issue</button>');
+      var ticks = [].slice.call($("box").querySelectorAll("input[type=checkbox]")), b = $("issue"), set = function () { b.disabled = ticks.some(function (x) { return !x.checked; }); }; ticks.forEach(function (x) { x.onchange = set; }); set();
+      b.onclick = function () {
+        b.disabled = true; b.textContent = "Issuing…";
+        var details = {}; FORMS[KIND].forEach(function (f) { if (f.k) details[f.k] = V[f.k]; });
+        api({ action: "issueCertificate", kind: KIND, studentId: S.id, stamp: S.stamp, date: V.date, number: V.number, details: details, reason: V.reason, duesOk: !!owe, confirm: t, requestKey: key }).then(function (d) {
+          closeBox(); S = null; KIND = ""; typedQ = ""; toast("Issued" + (d.ended.length ? ". Ended: " + d.ended.join(" and ") : "")); show(d.paper); load(true, true);
+        }).catch(function (er) {
+          var x = er.data || {}; if (x.code === "DUES") { S.fees = x.fees; closeBox(); form(); return wrong("", "The fees have changed: " + er.message + " Check and issue again."); }
+          if (x.field) { closeBox(); return wrong(x.field, er.message); }
+          b.disabled = false; b.textContent = "Issue"; $("ierr").textContent = er.message; $("ierr").hidden = false;
+        });
+      };
+    }
+
+    /* ---------- 3. the finished paper ---------- */
+    // Copy 1 is the original. While this view stays open the same copy may be printed and saved again (paper jam); opened again later it is a duplicate.
+    function show(p) {
+      var copy = 0, school = p.kind === "SCHOOL_TC", off = p.status === "CANCELLED", way = wayOf(p.kind); p.duplicate = p.copies > 0;
+      var paint = function () { $("leaf").innerHTML = GlobeCert.sheet(p, way === "only" ? "see" : "", pos(p.kind)).svg; $("leaf").className = "leaf" + (K[p.kind].wide ? "" : " tall"); if ($("pTip")) { $("pTip").textContent = tip(p, way); $("pPos").hidden = way !== "only"; } };
+      $("view").innerHTML = '<div class="panel card doc"><div class="stu" style="margin-bottom:14px"><div><h2 style="margin:0">' + esc(nice(p.studentName)) + (off ? ' <span class="pill bad">Cancelled</span>' : "") + "</h2><p>" + esc(kindName(p.kind) + (p.number ? " " + p.number : "") + ", " + day(p.date) + ", register " + p.id) + '</p></div></div>' + (off || p.half ? "" : '<fieldset class="ways" id="ways"><legend>What to print?</legend><label><input type="radio" name="way" value="full"><span><b>Full form</b><small>The whole form with the details, on plain paper</small></span></label><label><input type="radio" name="way" value="only"><span><b>Only the details</b><small>On the paper that is already printed</small></span></label></fieldset>') + '<div class="foot">' +
+        (off || p.half ? "" : '<button type="button" class="btn btn-gold" id="pPrint">Print</button><button type="button" class="btn btn-blue" id="pPdf">Download PDF</button><button type="button" class="btn btn-white" id="pPos">Printer position</button>' + (school ? '<button type="button" class="btn btn-white" id="pCopy">Print office copy</button>' : "")) + '<button type="button" class="btn btn-white" id="pReg">Register</button></div>' +
+        (p.half ? '<div class="warnbox" style="margin-bottom:14px"><b>TC issued, student not marked as left.</b> Press Finish in Register, then print.</div>' : off ? '<div class="warnbox" style="margin-bottom:14px">Cancelled on ' + day(p.cancelledAt) + ": " + esc(p.cancelReason) + "</div>" : p.duplicate ? '<div class="warnbox" style="margin-bottom:14px">The original was already printed. This copy carries the word DUPLICATE.</div>' : "") + (off || p.half ? "" : '<p class="note" id="pTip" style="margin-bottom:12px"></p>') +
+        '<div class="leaf" id="leaf"></div></div>';
+      paint(); $("pReg").onclick = function () { go("old"); }; if (off || p.half) return;
+      $("ways").querySelector('[value="' + way + '"]').checked = true; $("ways").onchange = function (e) { way = e.target.value; keepBox("certPrintWay", p.kind, way); paint(); }; $("pPos").onclick = function () { posBox(p.kind, paint); };
+      var counted = function (fn) {
+        return function () {
+          var b = this; b.disabled = true;
+          (copy ? Promise.resolve({ copy: copy }) : api({ action: "printCertificate", id: p.id })).then(function (d) {
+            if (!copy) { copy = d.copy; p.duplicate = copy > 1; paint(); D.issued.forEach(function (x) { if (x.id === p.id) x.copies = copy; }); } return fn();
+          }).catch(function (e) { toast(e.message); }).then(function () { b.disabled = false; });
+        };
+      };
+      var file = (p.kind.replace("_", " ") + " " + (p.number ? p.number + " " : "") + p.studentName).replace(/[^A-Za-z0-9 ]+/g, " ");
+      $("pPrint").onclick = counted(function () { return printIt(p, way === "only" ? "only" : "", file + (way === "only" ? " details" : "")); });
+      $("pPdf").onclick = counted(function () { return GlobeCert.pdf(GlobeCert.sheet(p, way === "only" ? "only" : "", pos(p.kind))).then(function (b) { var a = document.createElement("a"), u = URL.createObjectURL(b); a.href = u; a.download = file + (way === "only" ? " details" : "") + ".pdf"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); toast("The PDF is saved in Downloads"); }); });
+      if (school) $("pCopy").onclick = function () { printIt(p, "copy", file + " office copy"); };
+    }
+    function tip(p, way) {
+      var P = GlobeCert.PAPERS, size = way === "only" ? P[pos(p.kind).paper][0] : p.kind === "SCHOOL_TC" ? P.LEGAL[0] : P.A4[0], end = " In the print window choose " + size + ", margins None and scale 100%.";
+      if (way !== "only") return "Put plain paper in the printer." + end;
+      return "Put the printed paper" + (p.number ? " with the number " + p.number : "") + " in the printer." + end + " The first time, try on a plain paper: Printer position." + (K[p.kind].hand ? " " + K[p.kind].hand : "");
+    }
+    function printIt(p, mode, name) {
+      var s = GlobeCert.sheet(p, mode, pos(p.kind)), old = document.title, w = s.mm[0], h = s.mm[1];
+      $("printStage").innerHTML = "<style>@page{size:" + w + "mm " + h + "mm;margin:0}#printStage svg{width:" + w + "mm;height:" + (h - .4) + "mm}</style>" + s.svg; document.title = name;
+      window.addEventListener("afterprint", function () { document.title = old; $("printStage").innerHTML = ""; }, { once: true }); window.print();
+    }
+
+    /* ---------- where the printer puts the words (kept on this computer) ---------- */
+    function kept(k) { try { return JSON.parse(localStorage.getItem(k) || "{}") || {}; } catch (e) { return {}; } }
+    function keepBox(box, k, v) { var o = kept(box); o[k] = v; localStorage.setItem(box, JSON.stringify(o)); }
+    function pos(k) { return Object.assign({ paper: K[k].paper, right: 0, down: 0, wide: 100, tall: 100 }, kept("certPrintPos")[k]); }
+    function wayOf(k) { return kept("certPrintWay")[k] || (k === "SCHOOL_TC" ? "only" : "full"); }
+    function posPick() {
+      openBox("Printer position", "For “Only the details”. Which printed paper?", '<div class="kinds">' + Object.keys(K).map(function (k) { return '<button type="button" data-pos="' + k + '"><b>' + esc(kindName(k)) + "</b><small>" + esc(GlobeCert.PAPERS[pos(k).paper][0]) + "</small></button>"; }).join("") + "</div>", '<span class="gap"></span><button type="button" class="btn btn-white" onclick="closeBox()">Close</button>');
+      $("box").querySelectorAll("[data-pos]").forEach(function (b) { b.onclick = function () { closeBox(); posBox(b.dataset.pos); }; });
+    }
+    function posOf(v) { var n = function (x, d, a, b) { x = x === "" ? d : Number(x); if (isNaN(x) || x < a || x > b) throw new Error("Use a number from " + a + " to " + b); return x; }; return { paper: v.paper, right: n(v.right, 0, -60, 60), down: n(v.down, 0, -60, 60), wide: n(v.wide, 100, 70, 130), tall: n(v.tall, 100, 70, 130) }; }
+    function posBox(k, after) {
+      var keep = function (v) { keepBox("certPrintPos", k, posOf(v)); };
+      formBox({
+        title: "Printer position", small: kindName(k) + ", only the details. Saved on this computer.", values: pos(k),
+        fields: [{ k: "paper", l: "Size of the printed paper", t: "select", w: true, o: Object.keys(GlobeCert.PAPERS).map(function (k) { return [k, GlobeCert.PAPERS[k][0]]; }) }, { k: "right", l: "Move right, mm", t: "number", h: "Minus moves left" }, { k: "down", l: "Move down, mm", t: "number", h: "Minus moves up" }, { k: "wide", l: "Width, %", t: "number", h: "When the words come too close or too wide" }, { k: "tall", l: "Height, %", t: "number", h: "When the last lines are too high or too low" }],
+        html: '<p class="note">Print the test on a plain paper, hold it over the printed paper against the light, measure and correct. Do this once for each printer.</p>',
+        extra: [{ text: "Print a test", fn: function (v) { try { keep(v); } catch (e) { return toast(e.message); } printIt({ kind: k, number: "", date: D.today, details: sample(k) }, "only", "Test"); } }],
+        save: function (v) { return new Promise(function (ok) { keep(v); ok({}); }); }, done: function () { toast("Saved on this computer"); if (after) after(); }
+      });
+    }
+    function sample(k) { var o = { studentName: "NAME OF THE STUDENT", motherName: "NAME OF THE MOTHER", fatherName: "NAME OF THE FATHER", dob: "2015-05-14", className: "VI", admissionNo: "0000", childId: "0000000000", schoolLine: D.settings.schoolLine, udise: D.settings.udise || "00000000000" }; FORMS[k].forEach(function (f) { if (f.k) o[f.k] = f.t ? D.today : f.n ? "000" : "TEST"; }); return o; }
+
+    function setBox() {
+      formBox({ title: "Settings", values: Object.assign({}, D.settings, Object.keys(D.settings.usual || {}).reduce(function (o, k) { o["usual_" + k] = D.settings.usual[k]; return o; }, {})), fields: [{ k: "schoolLine", l: "School, place and district (line 1 of the school TC)", w: true, req: true }, { k: "udise", l: "UDISE code", h: "11 digits" }, { k: "medium", l: "Medium of instruction", h: "Filled in every TC" }, { k: "nextCollege", l: "Next college TC number", req: true }, { k: "nextSchool", l: "Next number on the official school TC paper", req: true },
+        { t: "head", l: "Days" }, { k: "yearStart", l: "First day of this school year", t: "date", h: "Printed as the day of promotion to this class" }, { k: "rollFrom", l: "Attendance in the portal counts from", t: "date", h: "Days before it are entered in Student details" },
+        { t: "head", l: "Usual values, looked at on each certificate" }].concat([["conduct", "Conduct"], ["course", "Course"], ["promoted", "Qualified for promotion"], ["medical", "Medical inspection this year"], ["scholarship", "Scholarship"], ["concession", "Concession"], ["secondYear", "Inter 1st year: qualified to study 2nd year"], ["eligible", "Inter 2nd year: eligible for University"]].map(function (x) { return { k: "usual_" + x[0], l: x[1], h: "Empty: asked each time" }; })),
+        save: function (v) { return api(Object.assign({ action: "saveCertSettings" }, v)); }, done: function (d) { D.settings = d.settings; toast("Saved"); if (S && KIND) { V.number = KIND === "COLLEGE_TC" ? d.settings.nextCollege : KIND === "SCHOOL_TC" ? d.settings.nextSchool : V.number; if (!V.medium) V.medium = d.settings.medium; form(); } } });
+    }
+
+    /* ---------- register ---------- */
+    function register() {
+      $("view").innerHTML = '<div class="panel tools"><label class="grow">Find<input class="inp" type="search" id="rq" placeholder="Name, TC number or admission number" autocomplete="off" value="' + esc(regQ) + '"></label><label>Certificate<select class="sel" id="rk">' + options([["", "All"]].concat(Object.keys(K).map(function (k) { return [k, kindName(k)]; })), regKind) + '</select></label></div><div class="panel" id="rows"></div>';
+      var draw = function () {
+        var w = regQ.toLowerCase().split(/\s+/).filter(Boolean), l = D.issued.filter(function (x) { var t = [x.studentName, x.number, x.admissionNo, place(x), x.id].join(" ").toLowerCase(); return (!regKind || x.kind === regKind) && w.every(function (q) { return t.indexOf(q) !== -1; }); });
+        $("rows").innerHTML = !l.length ? '<div class="empty"><h2>' + (D.issued.length ? "Nothing matches" : "No certificate yet") + "</h2><p>" + (D.issued.length ? "Change the search." : "Every certificate that is issued stays here, with its number, date and who issued it.") + "</p></div>" :
+          '<div class="tbl cards"><table><thead><tr><th>Student</th><th>Certificate</th><th>Date</th><th>Issued by</th><th>Printed</th><th></th></tr></thead><tbody>' + l.slice(0, 300).map(function (x) {
+            var off = x.status === "CANCELLED";
+            return "<tr><td><b>" + esc(nice(x.studentName)) + "</b><small>" + esc(place(x) + (x.admissionNo ? ", adm. no. " + x.admissionNo : "")) + "</small></td><td>" + esc(kindName(x.kind)) + (x.number ? " <b>" + esc(x.number) + "</b>" : "") + (off ? '<small><span class="pill bad">Cancelled</span> ' + esc(x.cancelReason) + "</small>" : x.half ? '<small class="c-bad">TC issued, student not marked as left</small>' : "") + '</td><td class="num">' + day(x.date) + "</td><td>" + esc(x.by) + "<small>" + when(x.at) + (x.dues ? '. <span class="c-soon">Dues ' + rs(x.dues) + "</span>" : "") + "</small></td><td>" + (x.copies ? x.copies === 1 ? "Original" : "Original and " + plural(x.copies - 1, "duplicate") : "Not yet") + '</td><td><button type="button" class="btn btn-white" data-open="' + esc(x.id) + '">Open</button>' + (x.half ? ' <button type="button" class="btn btn-gold" data-finish="' + esc(x.id) + '">Finish</button>' : "") + (off || !D.boss ? "" : ' <button type="button" class="btn btn-white" data-cancel="' + esc(x.id) + '">Cancel</button>') + "</td></tr>";
+          }).join("") + "</tbody></table></div>";
+      };
+      draw(); $("rq").oninput = function () { regQ = this.value; draw(); }; $("rk").onchange = function () { regKind = this.value; draw(); };
+      $("view").onclick = function (e) {
+        var o = e.target.closest("[data-open]"), c = e.target.closest("[data-cancel]"), f = e.target.closest("[data-finish]"); if (f) finish(D.issued.filter(function (x) { return x.id === f.dataset.finish; })[0]);
+        if (o) { busy(true, "Opening"); api({ action: "getCertPaper", id: o.dataset.open }).then(function (d) { show(d.paper); }).catch(function (er) { toast(er.message); }).finally(function () { busy(false); }); }
+        if (c) cancel(D.issued.filter(function (x) { return x.id === c.dataset.cancel; })[0]);
+      };
+    }
+    function finish(x) {
+      openBox("Finish this TC?", nice(x.studentName) + ", " + kindName(x.kind) + " " + x.number, '<div class="say"><p>The TC was saved, but the work stopped before the student was marked as left. Finish marks the student as left and ends a hostel bed or bus place. ' + (D.boss ? "If the student does not leave, press Cancel in Register instead." : "If the student does not leave, ask Admin to cancel the TC.") + '</p><div class="formerr" id="ferr" role="alert" hidden></div></div>',
+        '<span class="gap"></span><button type="button" class="btn btn-white" onclick="closeBox()">Go back</button><button type="button" class="btn btn-gold" id="fin">Finish</button>');
+      $("fin").onclick = function () {
+        var b = this; b.disabled = true;
+        api({ action: "finishCertificate", id: x.id, confirm: true }).then(function (d) { closeBox(); toast("Finished" + (d.ended.length ? ". Ended: " + d.ended.join(" and ") : "")); load(true, true).then(function () { show(d.paper); }); }).catch(function (e) { b.disabled = false; $("ferr").textContent = e.message; $("ferr").hidden = false; });
+      };
+    }
+    function cancel(x) {
+      var t = /_TC$/.test(x.kind);
+      formBox({ title: "Cancel this certificate", small: nice(x.studentName) + ", " + kindName(x.kind) + (x.number ? " " + x.number : ""), saveText: "Cancel the certificate",
+        fields: [{ k: "reason", l: "Why?", w: true, req: true, h: "It stays in the register as cancelled" }], html: t ? '<p class="warnbox">The student comes back into the class lists' + ". A hostel bed or bus place that ended has to be given again in Hostel or Buses. Take the paper back" + (x.copies ? "; this number is not used again" : "") + ".</p>" : "",
+        save: function (v) { return api({ action: "cancelCertificate", id: x.id, reason: v.reason }); }, done: function (d) { toast("Cancelled" + (d.back ? ". The student is in the class list again" : "")); load(true); } });
+    }
+    load();
+  </script>
+</body>
+</html>

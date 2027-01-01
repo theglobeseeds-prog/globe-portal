@@ -21,7 +21,7 @@
         '<div class="at-card" id="siCard"><div class="at-h"><h2>Staff sign-ins</h2><p id="siTop" role="status">Opening…</p></div>' +
         '<div class="at-bar"><label class="at-f">Show<select id="siShow" class="sel"><option value="ALL">All</option><option value="YES">Signed in</option><option value="NEVER">Never signed in</option></select></label>' +
         '<label class="at-f">Name or ID<input type="search" id="siFind" class="inp" autocomplete="off"></label></div>' +
-        '<div class="table-wrap"><table class="at-list"><thead><tr><th>Employee</th><th>Last sign-in</th><th>Phone for punch</th></tr></thead><tbody id="siList"></tbody></table></div><div class="at-bar" id="siMore" hidden><button type="button" class="btn btn-white" id="siAll"></button></div></div>' +
+        '<div class="table-wrap"><table class="at-list"><thead><tr><th>Employee</th><th>Last sign-in</th><th>Phone for punch</th><th></th></tr></thead><tbody id="siList"></tbody></table></div><div class="at-bar" id="siMore" hidden><button type="button" class="btn btn-white" id="siAll"></button></div></div>' +
         '<div class="at-card"><div class="at-h"><h2>Phones</h2><p>Each employee can punch only from one approved phone. If a phone is lost, broken or forgotten, allow any phone for today.</p></div>' +
         '<div class="at-bar"><label class="at-f wide">Employee without a phone today<select id="phHelpEmp" class="sel" style="min-width:240px;"></select></label>' +
         '<button class="btn btn-white" onclick="GlobePhoneAdmin.help()">Allow any phone today</button></div>' +
@@ -60,8 +60,8 @@
     el("siList").innerHTML = (all || q ? list : list.slice(0, FEW)).map(function (s) {
       return '<tr><td class="at-who full"><b>' + esc(s.name) + "</b><span>" + esc(s.empId) + '</span></td><td class="full" data-l="Last sign-in">' +
         (s.last ? dayText(s.last) + ", " + timeText(s.last) : '<b style="color:var(--danger);">Never signed in</b>') + (s.login ? "" : '<span class="at-sub">The login is not open</span>') +
-        '</td><td class="full" data-l="Phone for punch">' + (s.phone === "ACTIVE" ? "Registered" : s.phone ? "Waiting for your approval" : "Not registered") + "</td></tr>";
-    }).join("") || '<tr><td colspan="3" class="at-empty">' + (q ? "No employee matches." : show === "NEVER" ? "Everyone has signed in." : "Nobody here yet.") + "</td></tr>";
+        '</td><td class="full" data-l="Phone for punch">' + (s.phone === "ACTIVE" ? "Registered" : s.phone ? "Waiting for your approval" : "Not registered") + '</td><td class="full"><div class="at-acts"><button type="button" class="btn btn-sm btn-white" data-log="' + esc(s.empId) + '">See sign-ins</button></div></td></tr>';
+    }).join("") || '<tr><td colspan="4" class="at-empty">' + (q ? "No employee matches." : show === "NEVER" ? "Everyone has signed in." : "Nobody here yet.") + "</td></tr>";
     el("siMore").hidden = !!q || list.length <= FEW;
     el("siMore").style.display = el("siMore").hidden ? "none" : "";
     el("siAll").innerText = all ? "Show fewer" : "Show all " + list.length;
