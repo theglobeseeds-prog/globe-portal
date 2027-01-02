@@ -226,6 +226,27 @@
     .at-find .sel { min-height: 42px; }
     .at-who-fill { padding: 6px 10px; font-size: 14px; color: var(--muted); }
     .at-who-fill:empty { display: none; }
+    /* Selfie punches: who has not punched */
+    .at-seg { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 18px 14px; }
+    .at-seg button { min-height: 42px; padding: 8px 16px; border: 1px solid var(--border); border-radius: 12px; background: #fff; color: var(--text); font: 500 15px/1.2 Outfit, 'Segoe UI', sans-serif; cursor: pointer; }
+    .at-seg button b { margin-left: 6px; font-weight: 600; }
+    .at-seg button[aria-pressed="true"] { background: var(--blue-deep); border-color: var(--blue-deep); color: #fff; }
+    .at-apart { padding: 14px 18px 16px; border-top: 1px solid var(--border); font-size: 14.5px; line-height: 1.5; color: var(--muted); }
+    .at-apart:empty { display: none; }
+    .at-apart b { font-weight: 600; color: var(--text); }
+    #printStage { display: none; }
+    @media (max-width: 700px) { .at-seg { padding: 0 14px 14px; gap: 6px; } .at-seg button { flex: 1 1 auto; padding: 8px 10px; } .at-apart { padding: 14px; } }
+    @media print {
+      body.at-paper > *:not(#printStage) { display: none !important; }
+      body.at-paper #printStage { display: block; font-size: 11px; color: #142636; }
+      #printStage .lh { padding: 12px 16px; background: #12304a; color: #fff; }
+      #printStage .lh h2 { font-size: 19px; }
+      #printStage table { min-width: 0; margin-top: 10px; border-collapse: collapse; font-size: 11px; }
+      #printStage thead th { position: static; padding: 6px 8px; background: #1f5f8b; color: #fff; text-transform: none; font-size: 11px; }
+      #printStage tbody td { padding: 5px 8px; border: 1px solid #c3d0da; font-weight: 400; }
+      #printStage tr { break-inside: avoid; }
+      #printStage .at-apart { padding: 10px 0; border: 0; font-size: 11px; }
+    }
     @media (max-width: 700px) { .at-find { padding: 0 14px 14px; } .at-find { gap: 8px; } .at-find label { flex: 1 1 100%; } .at-find input { min-height: 46px; } .at-find label button { height: 44px; } .at-find .sel { flex: 1 1 calc(50% - 4px); min-width: 0; } .at-find span { flex: 1; } }
 
     @media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } .emp-sum-grid { grid-template-columns: 1fr; } }
@@ -377,6 +398,14 @@
         <div class="at-bar">
           <label class="at-f">Date<input type="date" id="logDate" class="inp" onchange="loadSelfieLogs()"></label>
           <button class="btn btn-white" onclick="loadSelfieLogs()">Load again</button>
+          <span class="grow"></span>
+          <button class="btn btn-white" id="npPrintBtn" onclick="printPunchReport()" hidden>Print</button>
+          <button class="btn btn-gold" id="npExcelBtn" onclick="excelPunchReport()" hidden>Excel</button>
+        </div>
+        <div class="at-seg" id="npSeg" role="group" aria-label="What to show">
+          <button type="button" id="npALL" aria-pressed="true" onclick="showPunches('ALL')">Punches<b></b></button>
+          <button type="button" id="npNOIN" aria-pressed="false" onclick="showPunches('NOIN')">Not punched in<b></b></button>
+          <button type="button" id="npNOOUT" aria-pressed="false" onclick="showPunches('NOOUT')">No punch out<b></b></button>
         </div>
         <div class="at-find" id="sFindBox">
           <label><input type="text" id="sFind" class="inp" placeholder="Search name or ID" aria-label="Search this list by name or ID" autocomplete="off" spellcheck="false" oninput="onFind('s')" onkeydown="if(event.key==='Escape')clearFind('s')"><button type="button" id="sFindX" aria-label="Clear search" onclick="clearFind('s')" hidden>✖</button></label>
@@ -387,10 +416,11 @@
         </div>
         <div class="table-wrap">
           <table class="at-list">
-            <thead><tr><th>Employee</th><th>Wing</th><th>Punch</th><th>Time</th><th>Distance</th><th>Selfie</th></tr></thead>
+            <thead id="selfieThead"><tr><th>Employee</th><th>Wing</th><th>Punch</th><th>Time</th><th>Distance</th><th>Selfie</th></tr></thead>
             <tbody id="selfieTbody"></tbody>
           </table>
         </div>
+        <div class="at-apart" id="npApart"></div>
       </div>
     </div>
   </div>
@@ -426,6 +456,7 @@
   </div>
 
   <div id="toast"></div>
+  <div id="printStage"></div>
 
   <script>
     var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx0ita_SccSbDP8W9B6DfAzNG6vuKZBUxCsh4YcYWfKXuXR3NTDecMpvuFnAxXbv1Hc/exec";
@@ -575,7 +606,7 @@
           var el = document.getElementById(id);
           if (el) el.classList.add("read-only-hide");
         });
-        ["dFindBox", "mFindBox", "sFindBox"].forEach(function (id) { document.getElementById(id).style.display = "none"; });
+        ["dFindBox", "mFindBox", "sFindBox", "npSeg"].forEach(function (id) { document.getElementById(id).style.display = "none"; });
         switchTab("CALENDAR");
       } else if (isViewAllReadOnly) {
         banner.style.display = "block";
@@ -753,6 +784,7 @@
       });
 
       renderAllViews();
+      if (selfieLogs) renderSelfieLogs();
     }
 
     function loadStaffAndSync(forceFresh) {
@@ -1257,7 +1289,73 @@
     }
 
     var selfieLogs = null;   // null while they load
+    // Who has not punched on the day of the Selfie punches tab. Only reads: the punches and the saved marks of that day, and the approved leaves without a mark (Loss of Pay), all fresh from the server.
+    var punchView = "ALL", dayMarks = {}, dayLeave = {}, punchAsk = 0, PUNCH_HEAD = "";
+    var LEAVE_NAMES = { CL: "Casual leave", L: "Casual leave", S: "Sick leave", SL: "Sick leave", EL: "Earned leave", PL: "Paternity leave", ML: "Maternity leave", OD: "On duty" };
+    function bareId(v) { return up(v).replace(/^'/, ""); }
+    function showPunches(v) { punchView = v; renderSelfieLogs(); }
+    function punchReport() {
+      var dt = document.getElementById("logDate").value, today = dayText(new Date()), ins = {}, outs = {}, o = findParts("s"), r = { noIn: [], noOut: [], leave: [], off: 0, all: { NOIN: 0, NOOUT: 0 }, later: dt > today };
+      if (!dt || r.later) return r;
+      selfieLogs.forEach(function (l) { (up(l.PunchType) === "PUNCH OUT" ? outs : ins)[bareId(l.EmpID)] = l.PunchTime || "-"; });
+      staffList.forEach(function (s) {
+        var id = bareId(s.EmpID), doj = String(s.DOJ || "").slice(0, 10), show = findPass(o, s.FullName, s.EmpID, s.Wing, s.Category), night = up(s.DutyShift).indexOf("NIGHT") >= 0 ? ", night shift" : "";
+        if (!GlobeLeft.on(s, dt) || (/^\d{4}-/.test(doj) && doj > dt)) return;      // had left, or had not joined yet
+        if (ins[id]) { if (!outs[id]) { r.all.NOOUT++; if (show) r.noOut.push({ s: s, note: "In at " + ins[id] + (dt === today ? ", not out yet" : "") + night }); } return; }
+        var mark = up(dayMarks[id]);
+        if (LEAVE_NAMES[mark]) { if (show) r.leave.push({ s: s, note: LEAVE_NAMES[mark] }); return; }
+        if (dayLeave[id] && !outs[id] && /^(|-|N|A|B)$/.test(mark)) { if (show) r.leave.push({ s: s, note: dayLeave[id] }); return; }
+        if (!outs[id] && (/^(H|PH|SS)$/.test(mark) || autoHolidayCode(dt, s.EmpID))) { if (show) r.off++; return; }
+        r.all.NOIN++; if (!show) return;
+        r.noIn.push({ s: s, note: (outs[id] ? "Only a punch out, at " + outs[id] : mark === "P" ? "Marked present by hand" : /^(HD|HALF|HALF DAY)$/.test(mark) ? "Half day" : /^(A|B)$/.test(mark) ? "Absent" : dt < today ? "Not marked" : "Not marked yet") + night });
+      });
+      return r;
+    }
+    function punchTitle() {
+      var dt = document.getElementById("logDate").value, now = new Date();
+      return (punchView === "NOIN" ? "Not punched in" : "No punch out") + ", " + new Date(dt + "T00:00:00").toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) +
+        (dt === dayText(now) ? ", at " + now.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }) : "");
+    }
+    function apartHtml(r) {
+      var t = r.leave.length ? "<p><b>On leave or on duty (" + r.leave.length + "):</b> " + r.leave.map(function (x) { return esc(x.s.FullName) + " (" + x.note + ")"; }).join(", ") + "</p>" : "";
+      return t + (r.off ? "<p><b>Holiday for " + r.off + (r.off === 1 ? " employee" : " employees") + "</b>, not in this list.</p>" : "");
+    }
+    // Draws the two reports. Gives false when the usual list of punches is asked for.
+    function drawPunchReport(tb) {
+      var head = document.getElementById("selfieThead"), apart = document.getElementById("npApart"), rep = punchView !== "ALL", r = selfieLogs && !isSelfOnly ? punchReport() : null, list = !r ? [] : punchView === "NOIN" ? r.noIn : r.noOut;
+      PUNCH_HEAD = PUNCH_HEAD || head.innerHTML;
+      ["ALL", "NOIN", "NOOUT"].forEach(function (v) { var b = document.getElementById("np" + v); b.setAttribute("aria-pressed", v === punchView); b.querySelector("b").textContent = !r || v === "ALL" || !staffList.length || r.later ? "" : (v === "NOIN" ? r.noIn : r.noOut).length; });
+      ["npPrintBtn", "npExcelBtn"].forEach(function (id) { var b = document.getElementById(id); b.style.display = rep ? "" : "none"; b.hidden = !rep; b.disabled = !list.length; });
+      head.innerHTML = rep ? "<tr><th>Employee</th><th>Wing and designation</th><th>" + (punchView === "NOIN" ? "Attendance" : "Punch") + "</th></tr>" : PUNCH_HEAD;
+      apart.innerHTML = rep && r && punchView === "NOIN" ? apartHtml(r) : "";
+      if (!rep) return false;
+      showFindCount("s", list.length, r ? r.all[punchView] : 0);
+      if (!r) return true;
+      var none = !staffList.length ? "Loading the staff..." : r.later ? "This day has not come yet." : r.all[punchView] ? "No employee found." : punchView === "NOOUT" ? "Nobody is without a punch out." : r.off ? "Holiday. Nobody else was to punch in." : "Everyone has punched in.";
+      tb.innerHTML = list.map(function (x) {
+        return '<tr><td class="at-who"><b>' + esc(x.s.FullName) + '</b><span>' + esc(x.s.EmpID) + '</span></td><td class="full">' + esc(x.s.Wing) + '<span class="at-sub">' + esc(x.s.Designation) + '</span></td><td class="full">' + esc(x.note) + '</td></tr>';
+      }).join("") || '<tr><td colspan="3" class="at-empty">' + none + '</td></tr>';
+      return true;
+    }
+    function printPunchReport() {
+      var r = punchReport(), list = punchView === "NOIN" ? r.noIn : r.noOut, stage = document.getElementById("printStage"), old = document.title; if (!list.length) return;
+      stage.innerHTML = GlobeGloss.letterhead(esc(punchTitle()) + ": " + list.length, findParts("s").wing) + '<table><thead><tr><th>S.No</th><th>Emp ID</th><th>Employee</th><th>Wing</th><th>Designation</th><th>' + (punchView === "NOIN" ? "Attendance" : "Punch") + '</th></tr></thead><tbody>' + list.map(function (x, i) {
+        return "<tr><td>" + (i + 1) + "</td><td>" + [x.s.EmpID, x.s.FullName, x.s.Wing, x.s.Designation, x.note].map(esc).join("</td><td>") + "</td></tr>";
+      }).join("") + "</tbody></table>" + (punchView === "NOIN" ? '<div class="at-apart">' + apartHtml(r) + "</div>" : "");
+      document.title = (punchView === "NOIN" ? "Not_punched_in_" : "No_punch_out_") + document.getElementById("logDate").value; document.body.classList.add("at-paper");
+      window.addEventListener("afterprint", function () { document.title = old; document.body.classList.remove("at-paper"); stage.innerHTML = ""; }, { once: true });
+      var logo = stage.querySelector("img"); (logo ? logo.decode().catch(function () {}) : Promise.resolve()).then(function () { window.print(); });
+    }
+    function excelPunchReport() {
+      var r = punchReport(), noIn = punchView === "NOIN", list = noIn ? r.noIn : r.noOut; if (!list.length) return;
+      var row = function (x, i) { var t = { "S.No": i + 1, "Emp ID": x.s.EmpID, "Employee Name": x.s.FullName, "Wing": x.s.Wing, "Category": x.s.Category, "Designation": x.s.Designation }; t[noIn ? "Attendance" : "Punch"] = x.note; return t; };
+      var ws = XLSX.utils.json_to_sheet(list.map(row)), wb = XLSX.utils.book_new(); ws["!title"] = punchTitle(); XLSX.utils.book_append_sheet(wb, ws, noIn ? "Not_punched_in" : "No_punch_out");
+      if (noIn && r.leave.length) { var w2 = XLSX.utils.json_to_sheet(r.leave.map(row)); w2["!title"] = punchTitle().replace("Not punched in", "On leave or on duty"); XLSX.utils.book_append_sheet(wb, w2, "On_leave"); }
+      XLSX.writeFile(wb, "Globe_" + (noIn ? "Not_punched_in_" : "No_punch_out_") + document.getElementById("logDate").value + ".xlsx");
+    }
+
     function renderSelfieLogs() {
+      if (drawPunchReport(document.getElementById("selfieTbody"))) return;
       var all = selfieLogs || [], o = findParts("s"), tb = document.getElementById("selfieTbody"), of = {};
       staffList.forEach(function (s) { of[up(s.EmpID)] = s; });
       var wing = function (l) { return l.Wing || (of[up(l.EmpID)] || {}).Wing; }, logs = o.on ? all.filter(function (l) { return findPass(o, l.FullName, l.EmpID, wing(l), (of[up(l.EmpID)] || {}).Category); }) : all;
@@ -1269,16 +1367,26 @@
     }
 
     function loadSelfieLogs() {
-      selfieLogs = null;
-      var dt = document.getElementById("logDate").value, tb = document.getElementById("selfieTbody"); tb.innerHTML = '<tr><td colspan="6" class="at-empty">Fetching logs...</td></tr>';
-      fetch(SCRIPT_URL + "?action=getSelfAttendanceLogs" + AMP + "date=" + encodeURIComponent(dt) + AMP + "t=" + Date.now(), { redirect: "follow" }).then(function (r) { return r.json(); }).then(function (res) {
-        var logs = (res && res.logs) || [];
+      selfieLogs = null; drawPunchReport(document.getElementById("selfieTbody"));
+      var dt = document.getElementById("logDate").value, tb = document.getElementById("selfieTbody"), ask = ++punchAsk; tb.innerHTML = '<tr><td colspan="6" class="at-empty">Fetching logs...</td></tr>';
+      var get = function (action) {
+        return fetch(SCRIPT_URL + "?action=" + action + AMP + "date=" + encodeURIComponent(dt) + AMP + "t=" + Date.now(), { redirect: "follow" }).then(function (r) { return r.json(); }).then(function (res) { if (!res || !res.ok) throw new Error((res && res.error) || "No answer"); return res; });
+      };
+      Promise.all([get("getSelfAttendanceLogs"), isSelfOnly ? null : get("getStaffAttendance"), isSelfOnly ? null : get("getLeaveRequests")]).then(function (both) {
+        if (ask !== punchAsk) return;      // another day was chosen meanwhile
+        dayMarks = {}; ((both[1] && both[1].attendance) || []).forEach(function (a) { dayMarks[bareId(a.EmpID)] = a.Status; });
+        // The server marks CL, HD, SL, EL, PL and ML itself when they are approved, and there the mark counts. Other types (LOP) are only in the requests.
+        dayLeave = {}; ((both[2] && both[2].requests) || []).forEach(function (q) {
+          var from = bareId(q.FromDate).slice(0, 10), to = bareId(q.ToDate).slice(0, 10), type = up(q.LeaveType || "CL");
+          if (up(q.Status) === "APPROVED" && /^\d{4}-/.test(from) && from <= dt && dt <= to && !/^(CL|HD|SL|EL|PL|ML)$/.test(type)) dayLeave[bareId(q.EmpID)] = type === "LOP" ? "Loss of pay leave" : "Approved leave";
+        });
+        var logs = both[0].logs || [];
         if (isSelfOnly && sessionUser && sessionUser.id) {
           var myId = up(sessionUser.id);
           logs = logs.filter(function (l) { return up(l.EmpID) === myId; });
         }
         selfieLogs = logs; renderSelfieLogs();
-      });
+      }).catch(function (e) { if (ask === punchAsk && !selfieLogs) tb.innerHTML = '<tr><td colspan="6" class="at-empty">The punches did not load (' + esc(e.message) + '). Press Load again.</td></tr>'; });
     }
 
     function roundRect(ctx, x, y, w, h, r) {
